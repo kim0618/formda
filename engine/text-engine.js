@@ -270,6 +270,34 @@
   // 문서 도구(app.js)는 download_pdf·create를 쏘지만 유틸 엔진은 지금까지 이벤트가 없어
   // 유입의 21%(증명사진·PDF 유틸 등)가 측정 밖이었다. 파일이 실제로 나가는 지점에서만 발사한다.
   // track.js 미로드·gtag 미설정이면 조용히 무시된다(스캐폴딩 안전).
+  // 11/30: PDF·사진 도구는 저장해도 아무 표시가 없어(특히 휴대폰) 받아졌는지 알기 어려웠다 → 성공 시 버튼에 잠깐 완료 표시
+  // 쪽 번호 입력('1-3, 5') → 0부터 시작하는 쪽 번호 배열. PDF 나누기·회전이 같이 쓴다
+  function parsePageRanges(str, max) {
+    var out = [], seen = {};
+    String(str).split(',').forEach(function (part) {
+      part = part.trim(); if (!part) return;
+      var m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (m) {
+        var a = +m[1], b = +m[2]; if (a > b) { var t = a; a = b; b = t; }
+        // b가 비정상적으로 큰 값(오타 등)이어도 실제 페이지 수(max)를 넘어서는 순회하지 않도록 상한을 건다.
+        for (var p = Math.max(a, 1); p <= b && p <= max; p++) { if (!seen[p]) { seen[p] = 1; out.push(p - 1); } }
+      } else if (/^\d+$/.test(part)) {
+        var n = +part; if (n >= 1 && n <= max && !seen[n]) { seen[n] = 1; out.push(n - 1); }
+      }
+    });
+    return out;
+  }
+
+  // 원래 버튼 이름은 처음 한 번 data-label에 저장해 둔다. 완료 표시 중에 다시 누르면 그때 글자('✓ 저장했어요')가
+  // label로 넘어와 버튼이 그 글자로 굳던 문제(11/30 재검증)를 막는다.
+  function doneBtn(btn, label, ok) {
+    if (!btn.getAttribute('data-label')) btn.setAttribute('data-label', label);
+    var orig = btn.getAttribute('data-label');
+    clearTimeout(btn._doneT); btn.classList.remove('is-done');
+    if (!ok) { btn.textContent = orig; return; }
+    btn.textContent = '✓ 저장했어요'; btn.classList.add('is-done');
+    btn._doneT = setTimeout(function () { btn.textContent = orig; btn.classList.remove('is-done'); }, 2500);
+  }
   function trackUtil(event, params) {
     try {
       var t = root.FORMDA_TEXT_TOOL || {};
@@ -491,6 +519,7 @@
         var a = document.createElement('a'); a.href = url; a.download = 'qrcode.png';
         trackUtil('download_util', { format: 'png' });
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        doneBtn(dl, dl.textContent, true);   // 저장 완료 표시(다른 PDF·사진 도구와 같게)
       });
       // 라이브러리가 늦게 로드될 수 있어 한 번 더 시도
       if (typeof QRCode === 'undefined') window.addEventListener('load', render);
@@ -530,7 +559,9 @@
       var ta = host.querySelector('#ttIn'), out = host.querySelector('#ttOut');
       function op(name) { var el = host.querySelector('[data-op=' + name + ']'); return el && el.checked; }
       function render() {
-        var lines = ta.value.split(/\r\n|\r|\n/);
+        // 빈 입력은 0줄, 끝의 줄바꿈 하나는 줄로 치지 않는다(붙여넣기 끝 줄바꿈 때문에 1줄 더 세고 빈 줄에 번호가 붙던 문제, 11/30)
+        var lines = ta.value === '' ? [] : ta.value.split(/\r\n|\r|\n/);
+        if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
         if (op('trim')) lines = lines.map(function (l) { return l.trim(); });
         if (op('blank')) lines = lines.filter(function (l) { return l.trim() !== ''; });
         if (op('dedup')) { var seen = Object.create(null); lines = lines.filter(function (l) { if (seen[l]) return false; seen[l] = 1; return true; }); }
@@ -718,7 +749,7 @@
       async function build() {
         if (busy || !entries.length) return;
         busy = true;
-        var label = makeBtn.textContent;
+        var failed = false, label = makeBtn.textContent;
         makeBtn.textContent = 'PDF 만드는 중...'; makeBtn.disabled = true;
         try {
           await ensureJsPDF();
@@ -751,10 +782,10 @@
           }
           pdf.save('formda-images.pdf');
           trackUtil('download_util', { format: 'pdf' });
-        } catch (e) {
+        } catch (e) { failed = true;
           alert('PDF 생성 중 오류가 발생했습니다: ' + (e && e.message ? e.message : e));
         } finally {
-          makeBtn.textContent = label; makeBtn.disabled = false; busy = false;
+          doneBtn(makeBtn, label, !failed); makeBtn.disabled = false; busy = false;
         }
       }
       makeBtn.addEventListener('click', build);
@@ -875,7 +906,7 @@
       async function merge() {
         if (busy || entries.length < 1) return;
         busy = true;
-        var label = makeBtn.textContent; makeBtn.textContent = '합치는 중...'; makeBtn.disabled = true;
+        var failed = false, label = makeBtn.textContent; makeBtn.textContent = '합치는 중...'; makeBtn.disabled = true;
         try {
           await ensurePdfLib();
           var PDFLib = window.PDFLib;
@@ -894,9 +925,9 @@
           trackUtil('download_util', { format: 'pdf' });
           document.body.appendChild(a); a.click(); document.body.removeChild(a);
           setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        } catch (e) {
+        } catch (e) { failed = true;
           alert('PDF 합치기 중 오류가 발생했습니다: ' + (e && e.message ? e.message : e));
-        } finally { makeBtn.textContent = label; makeBtn.disabled = false; busy = false; }
+        } finally { doneBtn(makeBtn, label, !failed); makeBtn.disabled = false; busy = false; }
       }
       makeBtn.addEventListener('click', merge);
       render();
@@ -990,21 +1021,7 @@
         syncMode();
       }
 
-      function parseRanges(str, max) {
-        var out = [], seen = {};
-        String(str).split(',').forEach(function (part) {
-          part = part.trim(); if (!part) return;
-          var m = part.match(/^(\d+)\s*-\s*(\d+)$/);
-          if (m) {
-            var a = +m[1], b = +m[2]; if (a > b) { var t = a; a = b; b = t; }
-            // b가 비정상적으로 큰 값(오타 등)이어도 실제 페이지 수(max)를 넘어서는 순회하지 않도록 상한을 건다.
-            for (var p = Math.max(a, 1); p <= b && p <= max; p++) { if (!seen[p]) { seen[p] = 1; out.push(p - 1); } }
-          } else if (/^\d+$/.test(part)) {
-            var n = +part; if (n >= 1 && n <= max && !seen[n]) { seen[n] = 1; out.push(n - 1); }
-          }
-        });
-        return out;
-      }
+      var parseRanges = parsePageRanges;   // 공용(회전 도구와 같이 씀)
 
       drop.addEventListener('click', function () { fileInput.click(); });
       drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
@@ -1031,7 +1048,7 @@
           if (!indices.length) { alert('추출할 페이지를 올바르게 입력하세요. (예: 1-3, 5) · 이 PDF는 1~' + cur.pages + '쪽입니다.'); return; }
         }
         busy = true;
-        var label = makeBtn.textContent; makeBtn.textContent = '처리 중...'; makeBtn.disabled = true;
+        var failed = false, label = makeBtn.textContent; makeBtn.textContent = '처리 중...'; makeBtn.disabled = true;
         try {
           await ensurePdfLib();
           var PDFLib = window.PDFLib;
@@ -1055,9 +1072,9 @@
             }
             saveBlob(await zip.generateAsync({ type: 'blob' }), 'formda-split.zip');
           }
-        } catch (e) {
+        } catch (e) { failed = true;
           alert('PDF 분할 중 오류가 발생했습니다: ' + (e && e.message ? e.message : e));
-        } finally { makeBtn.textContent = label; makeBtn.disabled = false; busy = false; }
+        } finally { doneBtn(makeBtn, label, !failed); makeBtn.disabled = false; busy = false; }
       }
       makeBtn.addEventListener('click', split);
       render();
@@ -1067,8 +1084,9 @@
     'idphoto': function (host) {
       var PRESETS = [
         { id: 'id34', label: '증명사진 3×4', w: 30, h: 40 },
-        { id: 'passport', label: '여권 3.5×4.5', w: 35, h: 45 },
-        { id: 'visa2', label: '미국비자 2×2in', w: 50.8, h: 50.8, maxKB: 240 }, // 미국 국무부 DS-160 파일 용량 상한
+        { id: 'passport', label: '여권 3.5×4.5', w: 35, h: 45, head: [32, 36] }, // 외교부: 머리 길이(정수리~턱) 3.2~3.6cm (가이드 id-photo-requirements)
+        // 미국 국무부(여권·비자 사진 페이지, 사진 구도 템플릿): 머리 1~1 3/8in(25~35mm), 눈 높이는 아래 끝에서 1 1/8~1 3/8in(28~35mm)
+        { id: 'visa2', label: '미국비자 2×2in', w: 50.8, h: 50.8, maxKB: 240, head: [25.4, 34.9], top: 5, eyeFromBottom: [28.6, 34.9] }, // 240KB = DS-160 파일 용량 상한
       ];
       // 화질 0.95 고정 저장 시 preset.maxKB(있다면)를 넘을 수 있어, 넘으면 화질을 단계적으로 낮춰 재인코딩한다.
       function jpegWithinSize(canvas, maxKB) {
@@ -1076,6 +1094,23 @@
         function kb(u) { return (u.length - u.indexOf(',') - 1) * 0.75 / 1024; }
         while (maxKB && kb(url) > maxKB && q > 0.4) { q -= 0.05; url = canvas.toDataURL('image/jpeg', q); }
         return url;
+      }
+      // 11/30: 캔버스 JPEG의 JFIF 머리에는 해상도 단위가 비어 있어 윈도우 등에서 96dpi로 보였다(픽셀은 300dpi 기준).
+      // 머리의 단위=dpi, 밀도=300으로 적는다. JFIF 머리가 없으면 SOI 바로 뒤에 넣는다.
+      function jpegSetDpi(dataUrl, dpi) {
+        var b64 = dataUrl.slice(dataUrl.indexOf(',') + 1), bin = atob(b64), n = bin.length, u = new Uint8Array(n);
+        for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+        var hasJfif = u[2] === 0xFF && u[3] === 0xE0 && u[6] === 0x4A && u[7] === 0x46 && u[8] === 0x49 && u[9] === 0x46 && u[10] === 0;
+        var out;
+        if (hasJfif) {
+          out = u; out[13] = 1; out[14] = dpi >> 8; out[15] = dpi & 255; out[16] = dpi >> 8; out[17] = dpi & 255;
+        } else {
+          var app0 = [0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 1, dpi >> 8, dpi & 255, dpi >> 8, dpi & 255, 0, 0];
+          out = new Uint8Array(n + app0.length); out[0] = u[0]; out[1] = u[1];
+          out.set(app0, 2); out.set(u.subarray(2), 2 + app0.length);
+        }
+        var s = ''; for (var j = 0; j < out.length; j += 8192) s += String.fromCharCode.apply(null, out.subarray(j, j + 8192));
+        return 'data:image/jpeg;base64,' + btoa(s);
       }
       var DPI = 300, CW = 320, CH = 420; // 미리보기 캔버스 논리 크기
       host.innerHTML =
@@ -1092,7 +1127,7 @@
             '<div class="idp-stage" id="idpStage" style="display:none">' +
               '<canvas id="idpCanvas" width="' + CW + '" height="' + CH + '"></canvas>' +
               '<div class="idp-zoom"><span>축소</span><input type="range" id="idpZoom" min="1" max="3" step="0.01" value="1"><span>확대</span></div>' +
-              '<p class="tt-hint">사진을 드래그해 위치를, 슬라이더로 크기를 맞추세요. 파란 테두리 안이 저장 영역입니다.</p>' +
+              '<p class="tt-hint">사진을 드래그해 위치를, 슬라이더로 크기를 맞추세요. 파란 테두리 안이 저장 영역이고, 흰 점선에 얼굴 가운데를 맞추세요. 여권·미국비자 규격은 정수리를 초록 선에, 턱을 초록 띠 안에 두세요(여권: 머리 길이 3.2~3.6cm 외교부 기준, 미국비자: 머리 길이 25~35mm(1~1⅜인치) 국무부 기준이며 눈은 파란 띠 안에). 정수리 선 위치는 규정을 맞추기 쉬운 권장 위치입니다. 안내선은 저장 사진에 들어가지 않습니다.</p>' +
             '</div>' +
           '</div>' +
           '<div class="tt-side">' +
@@ -1148,6 +1183,30 @@
         // 크롭 테두리
         ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2;
         ctx.strokeRect(crop.x + 1, crop.y + 1, crop.w - 2, crop.h - 2);
+        drawGuide();
+      }
+      // 11/30 얼굴 위치 안내선(미리보기에만, 저장 사진에는 없음). 가운데 세로선은 모든 규격,
+      // 정수리선·턱 범위 띠는 공식 머리 길이 규정이 확인된 규격(preset.head, mm)에만 그린다.
+      function drawGuide() {
+        var mm = crop.h / preset.h;
+        ctx.save();
+        ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.85)';
+        ctx.beginPath(); ctx.moveTo(crop.x + crop.w / 2, crop.y + 4); ctx.lineTo(crop.x + crop.w / 2, crop.y + crop.h - 4); ctx.stroke();
+        if (preset.head) {
+          var top = preset.top || 4, crownY = crop.y + top * mm, chin1 = crop.y + (top + preset.head[0]) * mm, chin2 = crop.y + (top + preset.head[1]) * mm;
+          ctx.fillStyle = 'rgba(16,185,129,.28)'; ctx.fillRect(crop.x + 2, chin1, crop.w - 4, chin2 - chin1);
+          ctx.strokeStyle = 'rgba(16,185,129,.95)';
+          ctx.beginPath(); ctx.moveTo(crop.x + 2, crownY); ctx.lineTo(crop.x + crop.w - 2, crownY); ctx.stroke();
+          ctx.setLineDash([]); ctx.font = '600 11px Pretendard, sans-serif'; ctx.textBaseline = 'bottom';
+          var tag = function (txt, y) { var w = ctx.measureText(txt).width + 8; ctx.fillStyle = 'rgba(6,95,70,.85)'; ctx.fillRect(crop.x + 4, y - 15, w, 15); ctx.fillStyle = '#fff'; ctx.fillText(txt, crop.x + 8, y - 2); };
+          if (preset.eyeFromBottom) {   // 눈 높이 띠(사진 아래 끝 기준)
+            var e1 = crop.y + crop.h - preset.eyeFromBottom[1] * mm, e2 = crop.y + crop.h - preset.eyeFromBottom[0] * mm;
+            ctx.fillStyle = 'rgba(59,130,246,.22)'; ctx.fillRect(crop.x + 2, e1, crop.w - 4, e2 - e1);
+          }
+          tag('정수리', crownY); tag('턱이 이 띠 안에', chin1);
+          if (preset.eyeFromBottom) { var tagE = crop.y + crop.h - preset.eyeFromBottom[1] * mm; var w2 = ctx.measureText('눈이 이 띠 안에').width + 8; ctx.fillStyle = 'rgba(30,64,175,.85)'; ctx.fillRect(crop.x + crop.w - 4 - w2, tagE - 15, w2, 15); ctx.fillStyle = '#fff'; ctx.fillText('눈이 이 띠 안에', crop.x + crop.w - w2, tagE - 2); }
+        }
+        ctx.restore();
       }
       function reset() {
         computeCrop();
@@ -1213,10 +1272,11 @@
         octx.imageSmoothingQuality = 'high';
         octx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
         var a = document.createElement('a');
-        a.href = jpegWithinSize(out, preset.maxKB);
+        a.href = jpegSetDpi(jpegWithinSize(out, preset.maxKB), DPI);
         a.download = '증명사진_' + preset.w + 'x' + preset.h + '.jpg';
         trackUtil('download_util', { format: 'jpg', preset: preset.w + 'x' + preset.h });
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        doneBtn(saveBtn, saveBtn.textContent, true);
       });
     },
 
@@ -1354,7 +1414,7 @@
         var text = (textInput.value || '').trim();
         if (!text) { alert('워터마크 문구를 입력하세요.'); return; }
         busy = true;
-        var label = makeBtn.textContent; makeBtn.textContent = '처리 중...'; makeBtn.disabled = true;
+        var failed = false, label = makeBtn.textContent; makeBtn.textContent = '처리 중...'; makeBtn.disabled = true;
         try {
           await ensurePdfLib();
           var PDFLib = window.PDFLib;
@@ -1388,9 +1448,9 @@
           trackUtil('download_util', { format: 'pdf' });
           document.body.appendChild(a); a.click(); document.body.removeChild(a);
           setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        } catch (e) {
+        } catch (e) { failed = true;
           alert('워터마크 삽입 중 오류가 발생했습니다: ' + (e && e.message ? e.message : e));
-        } finally { makeBtn.textContent = label; makeBtn.disabled = false; busy = false; }
+        } finally { doneBtn(makeBtn, label, !failed); makeBtn.disabled = false; busy = false; }
       }
       makeBtn.addEventListener('click', stamp);
       render();
@@ -1422,8 +1482,11 @@
                 '<label class="tt-chip"><input type="radio" name="rtscope" value="all" checked>전체 페이지</label>' +
                 '<label class="tt-chip"><input type="radio" name="rtscope" value="odd">홀수 쪽만</label>' +
                 '<label class="tt-chip"><input type="radio" name="rtscope" value="even">짝수 쪽만</label>' +
-              '</div></div>' +
-              '<p class="tt-hint">양면 스캔에서 뒷면만 거꾸로 나왔다면 홀수 쪽·짝수 쪽만 골라 회전하세요.</p>' +
+                '<label class="tt-chip"><input type="radio" name="rtscope" value="pick">쪽 지정</label>' +
+              '</div>' +
+              '<input id="rtPages" class="ps-range" placeholder="예: 1, 3-5" style="display:none;margin-top:8px" aria-label="회전할 쪽 번호">' +
+              '</div>' +
+              '<p class="tt-hint">양면 스캔에서 뒷면만 거꾸로 나왔다면 홀수 쪽·짝수 쪽만, 몇 장만 뒤집혔다면 쪽 지정으로 골라 회전하세요.</p>' +
             '</div>' +
             '<button class="mini-btn i2p-make" id="rtMake" disabled>회전하기</button>' +
             '<p class="tt-hint">처리는 모두 사용자 브라우저에서 이루어지며, 파일이 서버로 전송되지 않습니다.</p>' +
@@ -1489,8 +1552,13 @@
 
       async function rotate() {
         if (busy || !cur) return;
+        var pick = null;
+        if (opt('rtscope') === 'pick') {
+          pick = parsePageRanges(host.querySelector('#rtPages').value, cur.pages);
+          if (!pick.length) { alert('회전할 쪽을 올바르게 입력하세요. (예: 1, 3-5) · 이 PDF는 1~' + cur.pages + '쪽입니다.'); return; }
+        }
         busy = true;
-        var label = makeBtn.textContent; makeBtn.textContent = '처리 중...'; makeBtn.disabled = true;
+        var failed = false, label = makeBtn.textContent; makeBtn.textContent = '처리 중...'; makeBtn.disabled = true;
         try {
           await ensurePdfLib();
           var PDFLib = window.PDFLib;
@@ -1500,7 +1568,7 @@
           var scope = opt('rtscope') || 'all';
           src.getPages().forEach(function (page, idx) {
             var pageNum = idx + 1;
-            var apply = scope === 'all' || (scope === 'odd' && pageNum % 2 === 1) || (scope === 'even' && pageNum % 2 === 0);
+            var apply = pick ? pick.indexOf(idx) >= 0 : (scope === 'all' || (scope === 'odd' && pageNum % 2 === 1) || (scope === 'even' && pageNum % 2 === 0));
             if (!apply) return;
             var next = ((page.getRotation().angle + delta) % 360 + 360) % 360;
             page.setRotation(PDFLib.degrees(next));
@@ -1512,11 +1580,16 @@
           trackUtil('download_util', { format: 'pdf' });
           document.body.appendChild(a); a.click(); document.body.removeChild(a);
           setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        } catch (e) {
+        } catch (e) { failed = true;
           alert('PDF 회전 중 오류가 발생했습니다: ' + (e && e.message ? e.message : e));
-        } finally { makeBtn.textContent = label; makeBtn.disabled = false; busy = false; }
+        } finally { doneBtn(makeBtn, label, !failed); makeBtn.disabled = false; busy = false; }
       }
       makeBtn.addEventListener('click', rotate);
+      // '쪽 지정'을 고르면 쪽 번호 입력칸을 보여 준다(11/30: 스캔본 한 장만 뒤집힌 경우)
+      var rtPages = host.querySelector('#rtPages');
+      host.querySelectorAll('input[name=rtscope]').forEach(function (el) {
+        el.addEventListener('change', function () { var on = opt('rtscope') === 'pick'; rtPages.style.display = on ? '' : 'none'; if (on) rtPages.focus(); });
+      });
       render();
     },
   };

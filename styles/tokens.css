@@ -1529,3 +1529,6 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
   .g-table thead th { white-space: normal; }
   .g-table th, .g-table td { padding: 8px 8px; font-size: 13px; }
 }
+
+/* PDF·사진 도구 저장 완료 표시(engine/text-engine.js doneBtn) */
+.is-done { background: var(--ok, #059669) !important; border-color: var(--ok, #059669) !important; color: #fff !important; }
