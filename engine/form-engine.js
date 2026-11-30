@@ -71,7 +71,7 @@
 
       // 3. 품목과 금액
       '<div class="form-sec"><h2>품목과 금액</h2>' +
-        '<table class="items">' +
+        '<table class="items items-biz">' +
           '<colgroup><col style="width:32%"><col style="width:18%"><col style="width:13%"><col style="width:27%"><col style="width:10%"></colgroup>' +
           '<thead><tr><th>품목</th><th>규격</th><th>수량</th><th>단가</th><th></th></tr></thead>' +
           '<tbody id="rows"></tbody>' +
@@ -133,11 +133,11 @@
     return items.map(function (it, i) {
       var priceVal = it.price ? it.price.toLocaleString('ko-KR') : '';
       return '<tr>' +
-        '<td><input value="' + calc.esc(it.name) + '" placeholder="품목명" oninput="Formda.app.onName(' + i + ', this.value)"></td>' +
-        '<td><input value="' + calc.esc(it.spec || '') + '" placeholder="규격" oninput="Formda.app.onSpec(' + i + ', this.value)"></td>' +
+        '<td data-label="품목"><input value="' + calc.esc(it.name) + '" placeholder="품목명" oninput="Formda.app.onName(' + i + ', this.value)"></td>' +
+        '<td data-label="규격"><input value="' + calc.esc(it.spec || '') + '" placeholder="규격" oninput="Formda.app.onSpec(' + i + ', this.value)"></td>' +
         // 거래명세서는 반품 마이너스 수량을 받으므로 숫자 전용 키패드(마이너스 키 없음)를 쓰지 않는다
-        '<td><input inputmode="' + (retQty ? 'text' : 'numeric') + '" value="' + (it.qty || '') + '"' + (retQty ? ' placeholder="반품은 -2"' : '') + ' oninput="Formda.app.onQty(' + i + ', this)"></td>' +
-        '<td><input inputmode="numeric" value="' + priceVal + '" placeholder="0" oninput="Formda.app.onPrice(' + i + ', this)"></td>' +
+        '<td data-label="수량"><input inputmode="' + (retQty ? 'text' : 'numeric') + '" value="' + (it.qty || '') + '"' + (retQty ? ' placeholder="수량(반품 -2)"' : ' placeholder="수량"') + ' oninput="Formda.app.onQty(' + i + ', this)"></td>' +
+        '<td data-label="단가"><input inputmode="numeric" value="' + priceVal + '" placeholder="단가" oninput="Formda.app.onPrice(' + i + ', this)"></td>' +
         '<td style="text-align:center"><button class="del" type="button" onclick="Formda.app.delRow(' + i + ')">×</button></td>' +
         '</tr>';
     }).join('');
@@ -187,7 +187,7 @@
       var L = cfg.labels || {};
       var esc = function (t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); };
       var titleWord = String(cfg.docTitle || '상장').replace(/\s+/g, '');
-      var extra = (cfg.extraRows || []).map(function (r) { return lf(r.k, esc(r.label), esc(r.ph || ''), r.type); }).join('');
+      var extra = (cfg.extraRows || []).map(function (r) { return lf(r.k, esc(r.label), esc(root.Formda.calc.sampleText(r.ph || '', new Date())), r.type); }).join('');
       var chip = function (key, val, label) {
         return '<button type="button" data-aw="' + key + '" data-v="' + val + '" onclick="Formda.app.onAw(\'' + key + '\', \'' + val + '\')">' + label + '</button>';
       };
@@ -255,7 +255,7 @@
         lf('addr', '주소') +
         '<div class="row2">' + lf('dept', '소속·부서') + lf('position', '직위') + '</div>' +
         lf('period', '재직기간', '2018년 3월 1일 ~ 현재') +
-        (cfg.extraRows || []).map(function (r) { return lf(r.k, r.label, r.ph || ''); }).join('') +
+        (cfg.extraRows || []).map(function (r) { return lf(r.k, r.label, root.Formda.calc.sampleText(r.ph || '', new Date())); }).join('') +
       '</div>' +
       '<div class="form-sec"><h2>증명 내용</h2>' +
         '<div class="field"><label>증명 문구</label>' +
@@ -356,7 +356,7 @@
         '<div class="row2">' + lf('position', '직함', '팀장') + lf('dept', '부서 (선택)', '마케팅팀') + '</div>' +
       '</div>' +
       '<div class="form-sec"><h2>연락처</h2>' +
-        '<div class="row2">' + lf('tel', '휴대폰·연락처', '010-1234-5678') + lf('email', '이메일', 'hong@example.com') + '</div>' +
+        '<div class="row2 row2-m1">' + lf('tel', '휴대폰·연락처', '010-1234-5678') + lf('email', '이메일', 'hong@example.com') + '</div>' +
         lf('website', '웹사이트 (선택)', 'www.formda.kr') +
         lf('addr', '주소 (선택)', '서울특별시 강남구 테헤란로 1') +
       '</div>';
@@ -432,7 +432,7 @@
     return '' +
       '<div class="form-sec"><h2>인적사항</h2>' +
         '<div class="row2">' + af('name', '성명') + af('birth', '생년월일', '2004-05-21') + '</div>' +
-        '<div class="row2">' + af('tel', '연락처', '010-0000-0000') + af('email', '이메일 (선택)') + '</div>' +
+        '<div class="row2 row2-m1">' + af('tel', '연락처', '010-0000-0000') + af('email', '이메일 (선택)') + '</div>' +
         af('addr', '거주지', '예: 서울 마포구 합정동 (동까지만 적어도 됩니다)') +
         '<div class="field"><label>사진 (선택)</label>' +
           '<div class="seal-upload"><label class="seal-btn" for="f-photo">이미지 업로드</label>' +
@@ -442,8 +442,8 @@
       '</div>' +
       '<div class="form-sec"><h2>희망 근무 조건</h2>' +
         af('applyPart', '지원 업무·매장', '예: 카페 홀·음료 제조 / 합정점') +
-        '<div class="row2">' + af('availDays', '근무 가능 요일', '예: 월·수·금, 주말 가능') + af('availTime', '근무 가능 시간', '예: 평일 18:00~22:00') + '</div>' +
-        '<div class="row2">' + af('availStart', '근무 시작 가능일', '예: 즉시 가능 / 12월 1일부터') + af('availPeriod', '희망 근무 기간', '예: 6개월 이상') + '</div>' +
+        '<div class="row2 row2-m1">' + af('availDays', '근무 가능 요일', '예: 월·수·금, 주말 가능') + af('availTime', '근무 가능 시간', '예: 평일 18:00~22:00') + '</div>' +
+        '<div class="row2 row2-m1">' + af('availStart', '근무 시작 가능일', '예: 즉시 가능 / 12월 1일부터') + af('availPeriod', '희망 근무 기간', '예: 6개월 이상') + '</div>' +
         '<p class="field-help">사장님이 가장 먼저 보는 칸입니다. "협의 가능"보다 <b>요일과 시간을 숫자로</b> 적으면 연락 받을 확률이 높아집니다.</p>' +
       '</div>' +
       '<div class="form-sec"><h2>학력사항</h2>' +

@@ -47,8 +47,15 @@
     if (pages) pages.style.transform = 'none';
     var doc = document.getElementById('doc');
     if (doc) doc.classList.add('exporting'); // 도장 미등록 시 '(인)' 플레이스홀더를 캡처에서 제외
+    // 모바일 '입력' 탭에서는 미리보기 칸이 display:none이라 캡처가 0px → "Incomplete or corrupt PNG file"로 실패했다
+    // (11/27 발견, 운영 formda.kr 재현). 캡처 동안만 화면 밖에서 렌더되게 한다(화면 변화 없음).
+    var pv = document.querySelector('.pane-preview.hide');
+    if (pv) pv.classList.add('export-render');
     try { return await fn(); }
-    finally { if (pages) pages.style.transform = prev; if (doc) doc.classList.remove('exporting'); }
+    finally {
+      if (pages) pages.style.transform = prev; if (doc) doc.classList.remove('exporting');
+      if (pv) pv.classList.remove('export-render');
+    }
   }
 
   // 캡처 배율 = 선명도. A4 794px 기준 3배 ≈ 약 216DPI (화면 DPR이 더 높으면 그만큼).

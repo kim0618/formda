@@ -48,7 +48,7 @@ ${header('')}
     <h2 class="section-h">자주 쓰는 문서</h2>
     <a class="sec-more" href="#cats">전체 보기 →</a>
   </div>
-  <div class="grid reveal">${popularTools(live).map((t) => liveCard(t, thumbs)).join('')}</div>
+  <div class="grid grid-popular reveal">${popularTools(live).map((t) => liveCard(t, thumbs)).join('')}</div>
 
   <!-- 카테고리: 인기 바로 아래에서 전체 탐색 이어가기 -->
   <section class="home-sec reveal" id="cats">

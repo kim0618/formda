@@ -42,11 +42,16 @@ function blankThumb(tool) {
     `<div class="bl-table"><div class="bl-row head"></div>${bars}</div>` +
     '</div>';
 }
+// 예시값의 날짜 형식(engine/app.js resolveSample과 같은 규칙)을 THUMB_DATE 기준으로 풀어 썸네일에 그린다.
+// 11/27: 풀지 않아 차용증 썸네일에 "원금을 today+7m까지"가 그대로 찍혀 있었다.
+function resolveThumbSample(sample) {
+  const [Y, M, D] = THUMB_DATE.split('-').map(Number);
+  return ENGINE.calc.resolveSampleDates(JSON.parse(JSON.stringify(sample || {})), new Date(Y, M - 1, D));
+}
 function renderThumb(tool) {
   if (tool.stub) return blankThumb(tool);
   if (tool.toolType === 'text') return textThumb(tool);
-  const s = JSON.parse(JSON.stringify(tool.sample || {}));
-  if (s.date === 'today') s.date = THUMB_DATE;
+  const s = resolveThumbSample(tool.sample);
   if (!s.items || !s.items.length) s.items = [{ name: '', qty: 1, price: 0 }];
   s.sealImg = null;
   return ENGINE.docRender[tool.docType](s, tool.doc, { single: true });

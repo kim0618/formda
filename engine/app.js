@@ -101,7 +101,8 @@
     awGrade: function (g) { this.markInput(); this.state.grade = g; this.setVal('grade', g); this.renderDoc(); },
     awPhrase: function (k) {
       var ph = (this.cfg.phrases || [])[k]; if (!ph) return;
-      this.markInput(); this.state.body = ph.text; this.setVal('body', ph.text); this.renderDoc();
+      var tx = F.calc.sampleText(ph.text, new Date());   // 문구 속 {Y} 등 날짜 규칙
+      this.markInput(); this.state.body = tx; this.setVal('body', tx); this.renderDoc();
     },
     // 종류 바꾸기: 입력칸을 새 종류로 다시 그리고 그 종류 예시를 채운다.
     // 사용자가 이미 바꿔 적은 공통 칸(이름·기관 등, cfg.kindKeep)은 그대로 옮긴다.
@@ -134,11 +135,8 @@
 
     resolveSample: function (sample) {
       var s = JSON.parse(JSON.stringify(sample || {}));
-      if (s.date === 'today') s.date = new Date().toISOString().slice(0, 10);
-      // 예시 날짜가 작성일보다 앞서지 않게: firstMonth 'next'=다음 달, 'today+Nm'=N개월 뒤 말일
-      var nowD = new Date();
-      if (s.firstMonth === 'next') { var nx = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 1); s.firstMonth = nx.getFullYear() + '-' + String(nx.getMonth() + 1).padStart(2, '0'); }
-      Object.keys(s).forEach(function (k) { var mm = /^today\+(\d+)m$/.exec(String(s[k])); if (mm) { var dd = new Date(nowD.getFullYear(), nowD.getMonth() + 1 + parseInt(mm[1], 10), 0); s[k] = dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0'); } });
+      // 예시 날짜·번호 규칙(오늘 기준, 사용자 기기 날짜): engine/calc.js resolveSampleDates
+      F.calc.resolveSampleDates(s, new Date());
       if (this.docType === 'cover-letter') {
         if (!s.items || !s.items.length) s.items = [{ heading: '', body: '' }];
       } else if (this.docType === 'career') {
@@ -159,8 +157,10 @@
       return s;
     },
 
+    // 사용자 기기 날짜 기준 오늘. toISOString(UTC)을 쓰면 한국 시간 0~9시에 어제 날짜가 됐다(11/27 발견)
     today: function () {
-      return new Date().toISOString().slice(0, 10);
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     },
 
     // 크로스사이트 프리필: 제이퍼(jptcalc) 계산 결과를 ?d=<JSON>으로 받아 채움.
@@ -612,6 +612,9 @@
     nextDocNo: function (s) { return String(s).replace(/(\d+)(\D*)$/, function (_, d, tail) { return String(Number(d) + 1).padStart(d.length, '0') + tail; }); },
     applyNextDocNo: function () {
       var last = this.fetch(this.docnoKey());
+      // 저장된 번호가 'YYYY-'로 시작하는데 올해가 아니면(해가 바뀜, 또는 예전 예시 '2027-001'을 저장) 이어 붙이지 않고 예시 번호(올해-001)를 쓴다
+      var ly = /^(\d{4})-/.exec(String(last || ''));
+      if (ly && Number(ly[1]) !== new Date().getFullYear()) return;
       if (last) { var nx = this.nextDocNo(last); this.state.no = nx; this.setVal('no', nx); this.renderDoc(); }
     },
     recordDocNo: function () { if (this.state.no) this.store(this.docnoKey(), this.state.no); },
@@ -634,6 +637,7 @@
 
     onField: function (id, v) {
       this.markInput();
+      if (this._reqWarned === id) { this._reqWarned = null; var ne = document.getElementById('f-' + id); if (ne) ne.classList.remove('need'); }
       var prev = this.state[id];
       this.state[id] = v;
       this.renderDoc();
@@ -642,10 +646,18 @@
         this.state[id] = prev;
         this.setVal(id, prev == null ? '' : prev);
         this.renderDoc();
+        this.toast('문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.');
       }
     },
     // 캡 걸린 자유 텍스트 영역이 max-height를 넘쳤는지
     overflowing: function () {
+      // 모바일 '입력' 탭에서는 미리보기가 display:none이라 높이가 0으로 재져 검사가 늘 통과했다(11/27 발견:
+      // 휴대폰에서 길게 쓰면 PDF 아래가 잘림). 재는 동안만 화면 밖에서 렌더한다(export.js와 같은 방식).
+      var pv = document.querySelector('.pane-preview.hide');
+      if (pv) pv.classList.add('export-render');
+      try { return this._overflowing(); } finally { if (pv) pv.classList.remove('export-render'); }
+    },
+    _overflowing: function () {
       var els = document.querySelectorAll('#doc .rs-cell, #doc .nt-body, #doc .aw-body, #doc .ct-letter, #doc .ct-handover, #doc .ct-body, #doc .rs-etc, #doc .qt-note, #doc .lg-content, #doc .lg-special, #doc .lg-clauses, #doc .ps-note, #doc .ec-note, #doc .ho-note');
       for (var i = 0; i < els.length; i++) {
         if (els[i].scrollHeight > els[i].clientHeight + 2) return true;
@@ -653,6 +665,13 @@
       // 경위 문서(시말서 등)는 칸이 3~4개라 칸별 캡 안에서도 합계가 A4를 넘어 날짜·서명이 잘린다 → 페이지 전체도 검사
       var pg = document.querySelector('#doc .doc-page');
       if (pg && (pg.querySelector('.lg-incident') || pg.querySelector('.rs-page')) && pg.scrollHeight > pg.clientHeight + 2) return true;
+      // 모든 문서: 칸별 캡 안이어도 합계가 A4 아래 끝을 넘으면 맨 아래 줄(날짜·서명·안내)이 PDF에서 잘린다(11/27 점검:
+      // 청구서·발주서 비고, 합의서). scrollHeight에는 아래 여백(padding-bottom)이 포함되므로 빼고 실제 잘림만 본다.
+      var pages = document.querySelectorAll('#doc .doc-page');
+      for (var j = 0; j < pages.length; j++) {
+        var pb = parseFloat(getComputedStyle(pages[j]).paddingBottom) || 0;
+        if (pages[j].scrollHeight - pb > pages[j].clientHeight + 2) return true;
+      }
       return false;
     },
 
@@ -738,7 +757,7 @@
       var prev = this.state.career[i][f];
       this.state.career[i][f] = v; this.renderDoc();
       // 담당업무 칸(최대 3줄)이나 페이지가 넘치면 직전 값으로 되돌린다 (작성자 줄이 잘리지 않게)
-      if (el && this.overflowing()) { this.state.career[i][f] = prev; el.value = prev || ''; this.renderDoc(); }
+      if (el && this.overflowing()) { this.state.career[i][f] = prev; el.value = prev || ''; this.renderDoc(); this.toast('문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.'); }
     },
     onPhoto: function (input) {
       var file = input.files && input.files[0];
@@ -1000,14 +1019,23 @@
     },
 
     // 이력서: 여러 줄 칸 때문에 A4를 넘치면 빈 채움 행(rs-er)을 뒤에서부터 빼서 맞춘다
+    // 11/27: 견적서 계열(qt-er 빈 줄)도 같은 방식 - 비고 등이 길어져 종이 끝(아래 여백 제외)을 넘으면 빈 줄을 뒤에서부터 뺀다.
+    //        모바일 입력 탭에서는 미리보기가 숨겨져 높이 0으로 재지므로 재는 동안만 화면 밖 렌더(export-render).
     trimFillerRows: function () {
       var pg = document.querySelector('#doc .doc-page');
-      if (!pg || !pg.querySelector('.rs-page')) return;
-      while (pg.scrollHeight > pg.clientHeight + 2) {
-        var er = pg.querySelectorAll('.rs-er');
-        if (!er.length) break;
-        er[er.length - 1].parentNode.removeChild(er[er.length - 1]);
-      }
+      if (!pg) return;
+      var rs = !!pg.querySelector('.rs-page'), qt = !rs && !!pg.querySelector('.qt-er');
+      if (!rs && !qt) return;
+      var pv = document.querySelector('.pane-preview.hide');
+      if (pv) pv.classList.add('export-render');
+      try {
+        var pb = qt ? (parseFloat(getComputedStyle(pg).paddingBottom) || 0) : 0;
+        while (pg.scrollHeight - pb > pg.clientHeight + 2) {
+          var er = pg.querySelectorAll(rs ? '.rs-er' : '.qt-er');
+          if (!er.length) break;
+          er[er.length - 1].parentNode.removeChild(er[er.length - 1]);
+        }
+      } finally { if (pv) pv.classList.remove('export-render'); }
     },
     // 차용증 추가 조항(기한이익상실 기본 켜짐, 연대보증인)
     onLoanOpt: function (k) {
@@ -1139,8 +1167,32 @@
       base = base.replace(/[\\\/:*?"<>|]/g, '').trim() || this.cfg.fileName;
       return base + (this.state.no ? '_' + this.state.no : '');
     },
-    downloadPDF: function (btn) { this.recordDocNo(); if (F.track) F.track('download_pdf', { doc_type: this.slug || this.docType }); this.trackCreate(); F.exporter.downloadPDF(this.dlName(), btn, (this.cfg.variant === 'award' && this.state.awOrient === 'land') ? [297, 210] : this.cfg.pageSize); },
-    downloadPNG: function (btn) { this.recordDocNo(); if (F.track) F.track('download_png', { doc_type: this.slug || this.docType }); this.trackCreate(); F.exporter.downloadPNG(this.dlName(), btn); },
+    // 필수 칸(cfg.required = [[키, 안내문]])이 비었으면 첫 클릭은 그 칸으로 안내하고 멈춘다. 같은 칸으로 한 번 더 누르면 그대로 저장.
+    checkRequired: function () {
+      var req = this.cfg && this.cfg.required; if (!req) return true;
+      for (var i = 0; i < req.length; i++) {
+        var k = req[i][0];
+        if (String(this.state[k] == null ? '' : this.state[k]).trim()) continue;
+        if (this._reqWarned === k) return true;
+        this._reqWarned = k;
+        // 탭이 보이는 모바일에서만 입력 탭으로 전환(PC에서 호출하면 미리보기에 hide가 붙는다)
+        var tabs = document.querySelector('.tabs');
+        if (this.showPane && tabs && getComputedStyle(tabs).display !== 'none') this.showPane('input');
+        var el = document.getElementById('f-' + k);
+        if (el) { el.classList.add('need'); el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+        this.toast(req[i][1] + ' (비운 채로 저장하려면 한 번 더 누르세요)');
+        return false;
+      }
+      return true;
+    },
+    toast: function (msg) {
+      var t = document.getElementById('fdToast');
+      if (!t) { t = document.createElement('div'); t.id = 'fdToast'; t.className = 'fd-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+      t.textContent = msg; t.classList.add('on'); clearTimeout(this._tt);
+      this._tt = setTimeout(function () { t.classList.remove('on'); }, 3200);
+    },
+    downloadPDF: function (btn) { if (!this.checkRequired()) return; this.recordDocNo(); if (F.track) F.track('download_pdf', { doc_type: this.slug || this.docType }); this.trackCreate(); F.exporter.downloadPDF(this.dlName(), btn, (this.cfg.variant === 'award' && this.state.awOrient === 'land') ? [297, 210] : this.cfg.pageSize); },
+    downloadPNG: function (btn) { if (!this.checkRequired()) return; this.recordDocNo(); if (F.track) F.track('download_png', { doc_type: this.slug || this.docType }); this.trackCreate(); F.exporter.downloadPNG(this.dlName(), btn); },
     trackCreate: function () { if (F.trackCreate) F.trackCreate(this.slug || this.docType); },
 
     // ----- 모바일 탭 -----

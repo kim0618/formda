@@ -96,6 +96,58 @@
       .replace(/'/g, '&#39;');
   }
 
+
+  // ===== 예시값 날짜 규칙 (11/27) =====
+  // 예시가 지난 날짜·작년 번호가 되지 않게 오늘(base) 기준으로 계산한다. 앱(app.resolveSample)과 빌드 썸네일이 같이 쓴다.
+  // 값 전체: 'today' | 'today+Nm'(N개월 뒤 말일) | 'today+Nd'(N일 뒤) | 'month+N'(N개월 뒤 1일) | firstMonth:'next'
+  // 문장 속: {Y} {Y+1} 올해·내년, {FMT:±N(d|m|me)} — d=일, m=개월(같은 날, 말일 넘으면 말일), me=그 달 말일
+  //   FMT: iso 2026-12-11 · k 2026년 12월 11일 · kw 2026년 12월 11일(금, 주말이면 다음 월요일) · md 12월 11일
+  //        dot 2026. 12. 11. · ym 2026년 12월 · iso25 그 달 25일
+  var WD = '일월화수목금토';
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+  function shiftDate(base, n, unit) {
+    var y = base.getFullYear(), m = base.getMonth(), day = base.getDate();
+    if (unit === 'd') return new Date(y, m, day + n);
+    if (unit === 'me') return new Date(y, m + n + 1, 0);
+    var last = new Date(y, m + n + 1, 0).getDate();
+    return new Date(y, m + n, Math.min(day, last));
+  }
+  function fmtDate(fmt, d) {
+    if (fmt === 'kw') { var w = d.getDay(); if (w === 6) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2); else if (w === 0) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); }
+    var Y = d.getFullYear(), M = d.getMonth() + 1, D = d.getDate();
+    switch (fmt) {
+      case 'iso': return ymd(d);
+      case 'k': return Y + '년 ' + M + '월 ' + D + '일';
+      case 'kw': return Y + '년 ' + M + '월 ' + D + '일(' + WD.charAt(d.getDay()) + ')';
+      case 'md': return M + '월 ' + D + '일';
+      case 'dot': return Y + '. ' + M + '. ' + D + '.';
+      case 'ym': return Y + '년 ' + M + '월';
+      case 'iso25': return Y + '-' + p2(M) + '-25';
+    }
+    return ymd(d);
+  }
+  function sampleText(str, base) {
+    return String(str)
+      .replace(/\{Y\+(\d+)\}/g, function (_, n) { return String(base.getFullYear() + parseInt(n, 10)); })
+      .split('{Y}').join(String(base.getFullYear()))
+      .replace(/\{(iso25|iso|kw|k|md|dot|ym):([+-]\d+)(d|me|m)\}/g, function (_, fmt, n, unit) { return fmtDate(fmt, shiftDate(base, parseInt(n, 10), unit)); });
+  }
+  function resolveSampleDates(s, base) {
+    var t = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+    Object.keys(s).forEach(function (k) {
+      var v = s[k], m;
+      if (typeof v !== 'string') return;
+      if (v === 'today') s[k] = ymd(t);
+      else if ((m = /^today\+(\d+)m$/.exec(v))) s[k] = ymd(shiftDate(t, parseInt(m[1], 10), 'me'));
+      else if ((m = /^today\+(\d+)d$/.exec(v))) s[k] = ymd(shiftDate(t, parseInt(m[1], 10), 'd'));
+      else if ((m = /^month\+(\d+)$/.exec(v))) s[k] = ymd(new Date(t.getFullYear(), t.getMonth() + parseInt(m[1], 10), 1));
+      else if (k === 'firstMonth' && v === 'next') s[k] = ymd(new Date(t.getFullYear(), t.getMonth() + 1, 1)).slice(0, 7);
+      else if (v.indexOf('{') >= 0) s[k] = sampleText(v, t);
+    });
+    return s;
+  }
+
   var api = {
     MAX_PRICE_DIGITS: MAX_PRICE_DIGITS,
     MAX_QTY: MAX_QTY,
@@ -106,6 +158,8 @@
     korAmount: korAmount,
     totals: totals,
     esc: esc,
+    sampleText: sampleText,
+    resolveSampleDates: resolveSampleDates,
   };
 
   if (typeof module !== 'undefined' && module.exports) {
