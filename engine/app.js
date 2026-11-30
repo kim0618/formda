@@ -532,7 +532,7 @@
           });
         } else if (this.cfg.variant === 'incident') {
           this.applyState({
-            dept: '', position: '', name: '', tel: '', recipient: '', incDate: '', place: '',
+            dept: '', position: '', name: '', tel: '', addr: '', recipient: '', incDate: '', place: '',
             content: '', cause: '', action: '', pledge: '', attach: '', lead: '', date: this.today(), sealImg: null,
           });
         } else if (this.cfg.variant === 'travelconsent') {

@@ -160,7 +160,7 @@ date +"%Y-%m-%d (%a) u=%u"   # u: 1=월 2=화 3=수 4=목 5=금 6=토 7=일
 | [x] 2 (2026-11-20, `how-to-write-apology-letter`, 사례 비교형·FAQ4·같은 지각 좋은 글 대 아쉬운 글 표, 도구 `apology-letter` = legal variant `incident`) | 2026-11-20(금) | 시말서 | 시말서 양식 3,775 | 시말서·경위서·사유서 구분 |
 | [x] 3 (2026-11-23, `how-to-write-incident-report`, 단계 워크스루형·FAQ6·질문형·줄글 대 시간순 표+타임라인 SVG, 도구 `incident-report` = legal variant `incident`, 축은 실측으로 "경위서 작성방법" 3,384) | 2026-11-23(월) | 경위서 | 경위서 양식 3,308 | 시간순 기재 |
 | [x] 4 (2026-11-25, `how-to-write-reason-statement`, 허브·분기형·FAQ5·통념 반박·분기 SVG+제출처 표, 도구 `reason-statement` = legal variant `incident`, 축은 실측으로 "사유서 뜻" 962) | 2026-11-25(수) | 사유서 | 사유서 양식 2,475 | 제출처별(회사·학교·관공서) 쓰임 |
-| [ ] 5 | 2026-11-27(금) | 진술서 | 진술서 양식 2,086 | 사실과 의견 구분 |
+| [x] 5 (2026-11-27, `how-to-write-written-statement`, 전략·관점형·FAQ4·정의 직격·문장 고쳐 쓰기 표+세 갈래 분류 SVG, 도구 `written-statement` = legal variant `incident`(엔진 옵션 labels.dept·position·showAddr·signLabel·causeOptional·declWithCause 추가), 축은 "진술서 쓰는법" 1,935) | 2026-11-27(금) | 진술서 | 진술서 양식 2,086 | 사실과 의견 구분 |
 | [ ] 6 | 2026-11-30(월) | 해촉증명서 | 해촉증명서 양식 3,002(11월 8,170) | 퇴직증명서와의 차이, 기존 `how-to-get-resignation-certificate`와 겹치지 않게 |
 | [ ] 7 | 2026-12-02(수) | 반성문 | 반성문 양식 1,458 | 구성 순서 |
 

@@ -601,16 +601,17 @@
           '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>';
       }
       return '' +
-        '<div class="form-sec"><h2>작성자</h2>' +
-          '<div class="row2">' + lf('dept', '소속', '영업1팀') + lf('position', '직위', '사원') + '</div>' +
+        '<div class="form-sec"><h2>' + (cfg.signLabel || '작성자') + '</h2>' +
+          '<div class="row2">' + lf('dept', L.dept || '소속', cfg.deptPh || '영업1팀') + lf('position', L.position || '직위', cfg.positionPh || '사원') + '</div>' +
           '<div class="row2">' + lf('name', '성명', '홍길동') + lf('tel', '연락처 (선택)', '010-0000-0000') + '</div>' +
-          lf('recipient', '제출 대상', '예: 대표이사 / 영업1팀장 ○○○') +
-          sealField(cfg, '작성자 도장·서명 이미지 (선택)') +
+          (cfg.showAddr ? lf('addr', '주소 (선택)', cfg.addrPh || '서울시 ○○구 ○○로 12') : '') +
+          lf('recipient', '제출 대상', cfg.recipientPh || '예: 대표이사 / 영업1팀장 ○○○') +
+          sealField(cfg, (cfg.signLabel || '작성자') + ' 도장·서명 이미지 (선택)') +
         '</div>' +
         '<div class="form-sec"><h2>' + (L.content || '경위') + '</h2>' +
           '<div class="row2">' + lf('incDate', L.when || '발생 일시', cfg.whenPh || '2026-11-18 09:40') + lf('place', L.place || '발생 장소', cfg.placePh || '본사 3층 사무실') + '</div>' +
           ta('content', L.content || '경위', 6, cfg.contentPh || '', cfg.contentHelp) +
-          (cfg.showCause ? ta('cause', L.cause || '원인', 3, cfg.causePh || '', cfg.causeHelp) : '') +
+          (cfg.showCause ? ta('cause', (L.cause || '원인') + (cfg.causeOptional ? ' (선택)' : ''), 3, cfg.causePh || '', cfg.causeHelp) : '') +
           (cfg.showAction ? ta('action', L.action || '조치 및 영향', 3, cfg.actionPh || '') : '') +
           (cfg.showPledge ? ta('pledge', L.pledge || '재발 방지 다짐', 3, cfg.pledgePh || '', cfg.pledgeHelp) : '') +
           lf('attach', '첨부 (선택)', cfg.attachPh || '예: 거래처 확인 메일 1부') +

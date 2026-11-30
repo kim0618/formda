@@ -4,8 +4,8 @@
   "65134777ae64"
  ],
  "category/job.html": [
-  "2026-11-25",
-  "209ffb9cb317"
+  "2026-11-30",
+  "fc52b2fa038e"
  ],
  "category/life.html": [
   "2026-11-27",
@@ -16,8 +16,8 @@
   "e31aea5dfce4"
  ],
  "index.html": [
-  "2026-11-25",
-  "65ebdc480252"
+  "2026-11-30",
+  "bf0b9476c8b6"
  ],
  "pages/about.html": [
   "2026-08-25",
@@ -198,5 +198,9 @@
  "tools/travel-consent.html": [
   "2026-08-25",
   "2c065796ac59"
+ ],
+ "tools/written-statement.html": [
+  "2026-11-30",
+  "c9d314bc54dc"
  ]
 }
