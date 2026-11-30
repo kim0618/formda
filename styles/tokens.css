@@ -1517,3 +1517,15 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .fd-toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 980px) { body:has(.mobile-bar) .fd-toast { bottom: 92px; } }
 @media print { .fd-toast { display: none !important; } }
+
+/* ===== 11/30 가이드 3순위 C ===== */
+/* 경로 표시를 본문 폭(760px)에 맞춘다(전체 폭 틀에 있어 본문과 줄이 안 맞았다) */
+.article-wrap > .crumb { max-width: 760px; margin-left: auto; margin-right: auto; }
+/* 그림: 폰에서 680 폭 그림이 350px로 줄어 글자가 6px가 되던 것 → 최소 560px 유지하고 옆으로 밀어 보기(글자 약 10px) */
+.g-fig { overflow-x: auto; margin: 16px 0; }
+@media (max-width: 600px) { .g-fig-svg { min-width: var(--fig-min, 560px); } }
+/* 표: 폰에서 머리 칸 줄바꿈 금지 때문에 5열 표가 옆으로 밀렸다 → 머리 칸도 줄바꿈 허용, 여백·글자 약간 축소 */
+@media (max-width: 600px) {
+  .g-table thead th { white-space: normal; }
+  .g-table th, .g-table td { padding: 8px 8px; font-size: 13px; }
+}

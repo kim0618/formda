@@ -15,8 +15,23 @@ export function guidePage(guide) {
   const canonical = `/guides/${guide.slug}.html`;
   const tool = toolsBySlug[guide.tool];
 
+  // 그림(svg)은 폰에서 최소 폭을 유지하고 옆으로 밀어 보게 한다(.g-fig). 이미 overflow-x 상자에 든 그림은 그 상자가 대신한다.
+  // 넓은 그림(viewBox 600 이상)만 폰에서 최소 560px 유지
+  const figSvg = (svgEl) => {
+    const open = /^<svg\b[^>]*>/.exec(svgEl)[0];
+    const vb = /viewBox="\s*[\d.]+\s+[\d.]+\s+([\d.]+)/.exec(open);
+    const vbw = vb ? Math.round(Number(vb[1])) : 680;
+    if (vbw < 600) return svgEl;   // 원래 작은 그림(명함 규격 360 등)은 줄어도 읽히므로 최소 폭을 두지 않는다
+    const min = 560;
+    const tag = / style="/.test(open)
+      ? open.replace(' style="', ` style="--fig-min:${min}px;`)
+      : open.replace('<svg', `<svg style="--fig-min:${min}px"`);
+    return tag.replace('<svg', '<svg class="g-fig-svg"') + svgEl.slice(open.length);
+  };
+  const figWrap = (html) => html.replace(/(<div style="[^"]*overflow-x:auto[^"]*">)?(<svg\b[\s\S]*?<\/svg>)/g,
+    (m, box, svgEl) => box ? box + figSvg(svgEl) : `<div class="g-fig">${figSvg(svgEl)}</div>`);
   const sections = guide.sections
-    .map((s) => `<h2>${s.h}</h2>\n${s.html}`).join('\n');
+    .map((s) => `<h2>${s.h}</h2>\n${figWrap(s.html)}`).join('\n');
 
   const toc = (guide.toc && guide.toc.length)
     ? `<div class="article-toc"><div class="article-toc-h">이 글에서 확인할 수 있는 것</div><ul>${guide.toc.map((t) => `<li>${t}</li>`).join('')}</ul></div>`
@@ -46,7 +61,7 @@ export function guidePage(guide) {
         <b>${tool.navTitle}, 지금 바로 만들어 보세요</b>
         <p>${tool.summary || tool.use || ''}</p>
       </div>
-      <a class="btn-cta primary" href="/tools/${tool.slug}.html">${tool.navTitle} 만들기 →</a>
+      <a class="btn-cta primary" href="/tools/${tool.slug}.html">${tool.navTitle} ${tool.docType ? '만들기' : '도구 열기'} →</a>
     </aside>` : '';
 
   return `${head({ title: guide.seoTitle, description: guide.seoDescription, canonical, keywords: (guide.keywords || []).join(', '), ogType: 'article', publishedTime: guide.date, modifiedTime: guide.updated || guide.date })}
@@ -120,7 +135,7 @@ ${footer()}
 function relatedHTML(guide) {
   // 도구(만들기)와 가이드를 그룹으로 분리. 가이드는 긴 title 대신 짧은 navTitle로 통일.
   const toolPills = (guide.relatedTools || []).map((slug) => toolsBySlug[slug]).filter(Boolean)
-    .map((t) => `<a class="sibling-link" href="/tools/${t.slug}.html">${t.navTitle} 만들기</a>`);
+    .map((t) => `<a class="sibling-link" href="/tools/${t.slug}.html">${t.navTitle} ${t.docType ? '만들기' : '도구 열기'}</a>`);
   const guidePills = (guidesByCategory[guide.category] || []).filter((g) => g.slug !== guide.slug)
     .map((g) => `<a class="sibling-link" href="/guides/${g.slug}.html">${g.navTitle || g.title}</a>`);
   guidePills.push('<a class="sibling-link" href="/guides/">가이드 전체 ›</a>');
