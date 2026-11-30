@@ -1538,3 +1538,6 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 
 /* PDF·사진 도구 저장 완료 표시(engine/text-engine.js doneBtn) */
 .is-done { background: var(--ok, #059669) !important; border-color: var(--ok, #059669) !important; color: #fff !important; }
+
+/* 11/30 재직·위촉증명서 날짜 앞뒤 경고 */
+.field-help.need-text { color: #b91c1c; font-weight: 600; }

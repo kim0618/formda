@@ -306,6 +306,9 @@
       this.setVal('dept', s.dept);
       this.setVal('position', s.position);
       this.setVal('period', s.period);
+      // 재직·위촉증명서(empV2) 칸
+      ['hireDate', 'endDate', 'duty', 'pay', 'income'].forEach(function (k) { this.setVal(k, s[k]); }, this);
+      this.syncPick();
       this.setVal('body', s.body);
       this.setVal('purpose', s.purpose);
       this.setVal('orgName', s.orgName);
@@ -448,6 +451,7 @@
       if (this.docType === 'certificate') {
         this.applyState({
           name: '', birth: '', addr: '', dept: '', position: '', period: '', body: '', purpose: '',
+          hireDate: '', endDate: '', duty: '', pay: '', income: '', contractType: '',
           docNo: '', date: this.today(), orgName: '', orgCeo: '', orgReg: '', orgTel: '', orgAddr: '',
           hireDate: '', lastDay: '', recipient: '', handover: '',
           recipientSub: '', orgTitle: '', docTitle: '', sealImg: null,
@@ -635,11 +639,32 @@
     },
     onCheck: function (key, checked) { this.markInput(); this.state[key] = !!checked; this.renderDoc(); },
 
+    // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
+    pickVal: function (id, v) {
+      this.markInput();
+      if (id === 'contractType' && this.state[id] === v) v = '';
+      this.state[id] = v; this.setVal(id, v); this.syncPick(); this.renderDoc();
+    },
+    syncPick: function () {
+      var st = this.state || {};
+      var bs = document.querySelectorAll('[data-pick]');
+      for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', st[bs[i].getAttribute('data-pick')] === bs[i].getAttribute('data-v'));
+      var h = document.getElementById('ppHint'); if (h) h.style.display = /전세/.test(st.purpose || '') ? '' : 'none';
+      // 날짜 앞뒤가 바뀌었으면 입력칸 아래에 한 줄 경고(재직·위촉증명서)
+      var w = document.getElementById('empWarn');
+      if (w) {
+        var iss = st.date || '', msg = '';
+        if (st.hireDate && iss && st.hireDate > iss) msg = (this.cfg && this.cfg.entrust ? '위촉 시작일' : '입사일') + '이 발급일보다 뒤입니다. 날짜를 확인하세요.';
+        else if (st.hireDate && st.endDate && st.endDate < st.hireDate) msg = '위촉 종료일이 시작일보다 앞입니다. 날짜를 확인하세요.';
+        w.textContent = msg; w.style.display = msg ? '' : 'none';
+      }
+    },
     onField: function (id, v) {
       this.markInput();
       if (this._reqWarned === id) { this._reqWarned = null; var ne = document.getElementById('f-' + id); if (ne) ne.classList.remove('need'); }
       var prev = this.state[id];
       this.state[id] = v;
+      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'date') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
       if (this.overflowing()) {

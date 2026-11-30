@@ -269,9 +269,43 @@
   function ctRow(label, v) {
     return '<tr><td class="k">' + label + '</td><td class="v">' + (esc(v) || '&nbsp;') + '</td></tr>';
   }
+  // 입사일(시작일)부터 끝날(종료일 또는 발급일)까지 "N년 M개월"
+  // 근속은 입사일을 포함해 센다: 끝날 다음 날까지의 만 개월 수(2018-03-01~2026-11-30 = 8년 9개월, 2024-02-29~2025-02-28 = 1년)
+  function empSpan(from, to) {
+    var f = String(from || '').split('-'), t0 = String(to || '').split('-');
+    if (f.length !== 3 || t0.length !== 3) return '';
+    var nd = new Date(+t0[0], +t0[1] - 1, +t0[2] + 1), t = [nd.getFullYear(), nd.getMonth() + 1, nd.getDate()];
+    var m = (t[0] - +f[0]) * 12 + (t[1] - +f[1]) - (t[2] < +f[2] ? 1 : 0);
+    if (m < 0) return '';
+    var y = Math.floor(m / 12), r = m % 12;
+    return (y ? y + '년' : '') + (y && r ? ' ' : '') + (r ? r + '개월' : '') || '1개월 미만';
+  }
+  function todayIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function renderEmployment(state, cfg) {
     var s = state;
-    var info = '<table class="ct-info"><tbody>' +
+    var en = cfg.empV2 && cfg.entrust;
+    var v2 = '';
+    if (cfg.empV2) {
+      var issue = s.date || todayIso();
+      // 위촉 종료일이 발급일 이전이면 지난 위촉, 이후(계약 만료 예정)면 아직 위촉 중
+      var ended = !!(en && s.endDate && s.endDate <= issue);
+      var to = ended ? s.endDate : issue;
+      var span = s.hireDate ? empSpan(s.hireDate, to) : '';
+      var plan = (en && s.endDate && !ended) ? '계약 만료 예정 ' + korDate(s.endDate) : '';
+      var paren = [span, plan].filter(Boolean).join(', ');
+      var periodText = s.hireDate ? korDate(s.hireDate) + ' ~ ' + (ended ? korDate(s.endDate) : '현재') + (paren ? ' (' + paren + ')' : '') : s.period;
+      var opt = function (label, v) { return String(v || '').trim() ? ctRow(label, v) : ''; };
+      // 생년월일 칸에 주민등록번호 형태(앞 6자리-뒤 7자리, 뒤는 * 가림 허용)를 넣으면 줄 이름도 주민등록번호로
+      var idLabel = /^\s*\d{6}\s*-\s*[\d*]{1,7}\s*$/.test(String(s.birth || '')) ? '주민등록번호' : '생년월일';
+      v2 = en
+        ? ctRow('성　명', s.name) + ctRow(idLabel, s.birth) + ctRow('주　소', s.addr) +
+          ctRow('위촉 업무', s.duty) + opt('계약 형태', s.contractType) + opt('위촉 직함', s.position) +
+          ctRow('위촉 기간', periodText) + opt('소득 구분', s.income) + opt('보　수', s.pay)
+        : ctRow('성　명', s.name) + ctRow(idLabel, s.birth) + ctRow('주　소', s.addr) +
+          ctRow('소　속', s.dept) + ctRow('직　위', s.position) + opt('담당업무', s.duty) +
+          (s.hireDate ? ctRow('입사일자', korDate(s.hireDate)) : '') + ctRow('재직기간', periodText) + opt('급　여', s.pay);
+    }
+    var info = cfg.empV2 ? '<table class="ct-info"><tbody>' + v2 + '</tbody></table>' : '<table class="ct-info"><tbody>' +
       ctRow('성　명', s.name) + ctRow('생년월일', s.birth) +
       ctRow('주　소', s.addr) +
       ctRow('소　속', s.dept) + ctRow('직　위', s.position) +
@@ -287,7 +321,7 @@
       '<div class="ct-top">' +
         (String(s.docNo || '').trim() ? '<div class="ct-docno">' + esc(docNoText(s.docNo)) + '</div>' : '') +
         '<div class="ct-title">' + esc(cfg.docTitle) + '</div>' + info +
-        '<div class="ct-body">' + (esc(s.body) || cfg.bodyDefault || '위 사람은 당사에 위와 같이 재직하고 있음을 증명합니다.') + '</div>' +
+        '<div class="ct-body">' + (esc(s.body) || (en ? (ended ? '위 사람은 당사와 위촉계약을 맺고 위와 같이 업무를 수행하였음을 증명합니다.' : '위 사람은 당사와 위촉계약을 맺고 위와 같이 업무를 수행하고 있음을 증명합니다.') : '') || cfg.bodyDefault || '위 사람은 당사에 위와 같이 재직하고 있음을 증명합니다.') + '</div>' +
         (s.purpose ? '<div class="ct-purpose">용　도 : ' + esc(s.purpose) + '</div>' : '') +
       '</div>' +
       '<div class="ct-bottom">' +
