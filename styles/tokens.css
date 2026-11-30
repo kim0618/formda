@@ -1541,3 +1541,8 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 
 /* 11/30 재직·위촉증명서 날짜 앞뒤 경고 */
 .field-help.need-text { color: #b91c1c; font-weight: 600; }
+/* 11/30 사직서 회사 접수·확인란 */
+.rs-ack { margin-top: 18px; border: 1px solid #94a3b8; padding: 10px 14px; font-size: 13px; line-height: 1.7; text-align: left; }
+.rs-ack-h { font-weight: 700; margin-bottom: 4px; }
+.rs-ack-b { margin-bottom: 6px; }
+.rs-ack-s { white-space: pre; }

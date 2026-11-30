@@ -336,34 +336,77 @@
   }
   // 사유 칸을 비워 두면 위 칸(입사일자·소속·퇴직희망일) 값으로 본문을 만든다.
   // 예시 문장에 박힌 남의 날짜·부서가 문서에 찍히지 않게 하려는 것.
+  // 받침이 있으면 '으로', 없거나 ㄹ 받침이면 '로' (한글이 아니면 '(으)로')
+  function roJosa(w) {
+    var t = String(w).trim().replace(/\s*\([^)]*\)\s*$/, '');   // 끝의 괄호 설명은 건너뛰고 앞말로 판정
+    var last = t.slice(-1);
+    // 숫자로 끝나면 읽는 소리로: 1(일)·3(삼)·6(육)·7(칠)·8(팔)·0(영)은 받침, 1·7·8은 ㄹ받침이라 '로'
+    if (/\d/.test(last)) return '013678'.indexOf(last) >= 0 && '178'.indexOf(last) < 0 ? '으로' : '로';
+    var c = last.charCodeAt(0);
+    if (!(c >= 0xAC00 && c <= 0xD7A3)) return '(으)로';
+    var jong = (c - 0xAC00) % 28;
+    return (jong === 0 || jong === 8) ? '로' : '으로';
+  }
   function resignationBody(s, cfg) {
     var hire = String(s.hireDate || '').trim(), dept = String(s.dept || '').trim(), last = String(s.lastDay || '').trim();
     var head = '상기 본인은 ';
+    if (cfg && cfg.rsRec) {   // 권고사직서: 권고에 따른 퇴직임을 사실대로
+      var rd = String(s.recDate || '').trim(), rb = String(s.recBy || '').trim(), rr = String(s.recReason || '').trim();
+      if (hire && dept) head += hire + ' 입사하여 ' + dept + '에서 근무하여 왔으나, ';
+      else if (hire) head += hire + ' 입사하여 근무하여 왔으나, ';
+      else if (dept) head += dept + '에서 근무하여 왔으나, ';
+      rr = rr.replace(/\s*(으로|로)\s*$/, '');   // "경영상 이유로"처럼 쓴 경우 조사 정리
+      // 사유를 비우면 지어내지 않고 "회사의 퇴직 권고"로만 쓴다(사실과 다른 이직 사유 방지)
+      var t = head + (rd ? rd + '에 ' : '') + (rb ? rb + roJosa(rb) + '부터 ' : '') + '회사의 ' + (rr ? rr + '에 따른 ' : '') + '퇴직 권고를 받았고, 이를 받아들여 ' +
+        (last ? last + '자로 ' : '') + '퇴직하고자 본 사직서를 제출합니다. ' + (rr ? '이번 퇴직은 본인의 개인 사정이 아닌 회사의 권고에 따른 것입니다. ' : '');
+      if (String(s.rsTerms || '').trim()) t += '퇴직에 따른 조건은 아래 합의 사항과 같습니다. ';
+      return t + '퇴직 전까지 담당하던 업무를 후임자에게 차질 없이 인수인계하도록 하겠습니다.';
+    }
     if (hire && dept) head += hire + ' 입사하여 ' + dept + '에서 근무하여 왔으나, ';
     else if (hire) head += hire + ' 입사하여 근무하여 왔으나, ';
     else if (dept) head += dept + '에서 근무하여 왔으나, ';
-    var txt = head + ((cfg && cfg.reasonPhrase) || '일신상의 사유로 인하여 부득이 사직하고자') + ' 본 사직서를 제출합니다. ';
+    var word = /^(사직원|퇴직원)$/.test(s.rsTitle || '') ? s.rsTitle : '사직서';   // 제목을 사직원·퇴직원으로 고르면 본문도 맞춘다
+    var txt = head + ((cfg && cfg.reasonPhrase) || '일신상의 사유로 인하여 부득이 사직하고자') + ' 본 ' + word + (word === '사직서' ? '를' : '을') + ' 제출합니다. ';
     txt += last ? '퇴직 희망일은 ' + last + '이며, 그때까지 담당하던 업무를 후임자에게 차질 없이 인수인계하도록 하겠습니다. '
                 : '퇴직 전까지 담당하던 업무를 후임자에게 차질 없이 인수인계하도록 하겠습니다. ';
+    if (s.rsStyle === 'notice') {   // 퇴직 통보형: 회사 수리를 구하지 않고 퇴직 의사를 알린다
+      txt = head + ((cfg && cfg.reasonPhrase) || '일신상의 사유로') + ' 회사를 퇴직하고자 하여 본 ' + word + (word === '사직서' ? '로' : '으로') + ' 퇴직 의사를 통보합니다. ';
+      txt += last ? '퇴직일은 ' + last + '이며, 그때까지 담당하던 업무를 후임자에게 차질 없이 인수인계하도록 하겠습니다. '
+                  : '퇴직 전까지 담당하던 업무를 후임자에게 차질 없이 인수인계하도록 하겠습니다. ';
+      return txt + '재직 기간 동안 베풀어 주신 배려와 가르침에 깊이 감사드립니다.';
+    }
     return txt + '재직 기간 동안 베풀어 주신 배려와 가르침에 깊이 감사드리며, 회사의 무궁한 발전을 진심으로 기원합니다. 아무쪼록 재가하여 주시기 바랍니다.';
   }
   function renderResignation(state, cfg) {
     var s = state;
+    var rec = !!cfg.rsRec;
     var info = '<table class="ct-info"><tbody>' +
       ctRow('소　속', s.dept) + ctRow('직　위', s.position) +
       ctRow('성　명', s.name) + ctRow('생년월일', s.birth) +
-      ctRow('입사일자', s.hireDate) + ctRow('퇴직희망일', s.lastDay) + '</tbody></table>';
+      ctRow('입사일자', s.hireDate) + ctRow(rec ? '퇴 직 일' : '퇴직희망일', s.lastDay) +
+      '</tbody></table>';   // 권고일·권고자·사유는 본문 문장에 들어가므로 표에는 다시 넣지 않는다(A4 한 장 유지)
+    // 제목: 사직서 종류는 사직서·사직원·퇴직원 선택(글자 사이 띄움), 권고사직서는 고정
+    var title = (!rec && s.rsTitle && s.rsTitle !== '사직서') ? s.rsTitle.split('').join(' ') : cfg.docTitle;
+    var terms = rec && String(s.rsTerms || '').trim() ? '<div class="ct-sec">합의 사항</div><div class="ct-handover">' + esc(s.rsTerms) + '</div>' : '';
+    var ack = s.rsAck === 'on'
+      ? (rec
+        ? '<div class="rs-ack"><div class="rs-ack-h">회사 확인</div><div class="rs-ack-b">위 사람에게 퇴직을 권고하였고, 위 사람이 이를 받아들여 퇴직함을 확인합니다.' + (String(s.rsTerms || '').trim() ? ' 위 합의 사항을 이행하겠습니다.' : '') + '</div>' +
+          '<div class="rs-ack-s">확인일　　　　년　　월　　일　　　확인자　　　　　　　　(인)</div></div>'
+        : '<div class="rs-ack"><div class="rs-ack-h">회사 접수 확인</div><div class="rs-ack-s">접수일　　　　년　　월　　일　　　접수자　　　　　　　　(인)</div></div>')
+      : '';
     return '<div class="ct-page">' +
       '<div class="ct-top">' +
-        '<div class="ct-title">' + esc(cfg.docTitle) + '</div>' + info +
+        '<div class="ct-title">' + esc(title) + '</div>' + info +
         '<div class="ct-body ct-letter">' + (String(s.body || '').trim() ? esc(s.body) : esc(resignationBody(s, cfg))) + '</div>' +
         // 인수인계 칸이 비면 제목·상자 모두 생략 (인수인계서를 따로 내는 경우 빈 상자가 남지 않게)
+        terms +
         (String(s.handover || '').trim() ? '<div class="ct-sec">인수인계 사항</div><div class="ct-handover">' + esc(s.handover) + '</div>' : '') +
       '</div>' +
       '<div class="ct-bottom">' +
         '<div class="ct-date">' + korDate(s.date) + '</div>' +
         '<div class="ct-signer">작성자 : ' + (esc(s.name) || '&nbsp;') + sealHTML(s, cfg) + '</div>' +
         '<div class="ct-recipient">' + recvHTML(s.recipient, '귀하') + '</div>' +
+        ack +
       '</div>' +
     '</div>';
   }

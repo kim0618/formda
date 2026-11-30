@@ -307,7 +307,7 @@
       this.setVal('position', s.position);
       this.setVal('period', s.period);
       // 재직·위촉증명서(empV2) 칸
-      ['hireDate', 'endDate', 'duty', 'pay', 'income'].forEach(function (k) { this.setVal(k, s[k]); }, this);
+      ['hireDate', 'endDate', 'duty', 'pay', 'income', 'recDate', 'recBy', 'recReason', 'rsTerms'].forEach(function (k) { this.setVal(k, s[k]); }, this);
       this.syncPick();
       this.setVal('body', s.body);
       this.setVal('purpose', s.purpose);
@@ -452,6 +452,7 @@
         this.applyState({
           name: '', birth: '', addr: '', dept: '', position: '', period: '', body: '', purpose: '',
           hireDate: '', endDate: '', duty: '', pay: '', income: '', contractType: '',
+          recDate: '', recBy: '', recReason: '', rsTerms: '', rsAck: '', rsStyle: 'request', rsTitle: '사직서',
           docNo: '', date: this.today(), orgName: '', orgCeo: '', orgReg: '', orgTel: '', orgAddr: '',
           hireDate: '', lastDay: '', recipient: '', handover: '',
           recipientSub: '', orgTitle: '', docTitle: '', sealImg: null,
@@ -642,8 +643,15 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if (id === 'contractType' && this.state[id] === v) v = '';
-      this.state[id] = v; this.setVal(id, v); this.syncPick(); this.renderDoc();
+      if ((id === 'contractType' || id === 'rsAck') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      var prev = this.state[id];
+      this.state[id] = v; this.setVal(id, v); this.renderDoc();
+      // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙)
+      if (this.overflowing()) {
+        this.state[id] = prev; this.setVal(id, prev == null ? '' : prev); this.renderDoc();
+        this.toast('문서 한 장 분량을 넘어 넣을 수 없어요. 인수인계나 합의 사항을 줄이면 넣을 수 있어요.');
+      }
+      this.syncPick();
     },
     syncPick: function () {
       var st = this.state || {};
@@ -658,13 +666,27 @@
         else if (st.hireDate && st.endDate && st.endDate < st.hireDate) msg = '위촉 종료일이 시작일보다 앞입니다. 날짜를 확인하세요.';
         w.textContent = msg; w.style.display = msg ? '' : 'none';
       }
+      // 사직서: 퇴직일이 작성일 1개월 안이면 민법 660조 안내, 권고사직서에 "일신상" 문구면 경고
+      var rw = document.getElementById('rsWarn');
+      if (rw) {
+        var pd = function (t) { var m = String(t || '').match(/(\d{4})\s*[-.년]?\s*(\d{1,2})\s*[-.월]?\s*(\d{1,2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+        // 1개월 뒤: 다음 달에 같은 날이 없으면 그 달 말일(1/31 → 2/28)
+        var plus1m = function (d) { var last = new Date(d.getFullYear(), d.getMonth() + 2, 0).getDate(); return new Date(d.getFullYear(), d.getMonth() + 1, Math.min(d.getDate(), last)); };
+        var wd = pd(st.date), ld = pd(st.lastDay), rm = '';
+        if (this.cfg && this.cfg.rsRec && /일신상/.test((st.body || '') + (st.recReason || ''))) rm = '권고사직서에 "일신상의 사유"라고 쓰면 개인 사정으로 그만둔 것으로 읽힐 수 있습니다. 권고에 따른 퇴직임을 적으세요.';
+        else if (wd && ld && ld < wd) rm = '퇴직일이 작성일보다 앞입니다. 날짜를 확인하세요.';
+        else if (!(this.cfg && this.cfg.rsRec) && wd && ld && ld < plus1m(wd))
+          rm = '퇴직 희망일이 작성일부터 1개월이 안 됩니다. 회사가 수리하지 않으면 통고 후 1개월(월급제는 통고한 달의 다음 임금 기간)이 지나야 퇴직 효력이 생길 수 있으니(민법 제660조), 퇴직일을 회사와 합의해 두세요.';
+        rw.textContent = rm; rw.style.display = rm ? '' : 'none';
+      }
+      var sn = document.getElementById('rsStyleNote'); if (sn) sn.style.display = String(st.body || '').trim() ? '' : 'none';
     },
     onField: function (id, v) {
       this.markInput();
       if (this._reqWarned === id) { this._reqWarned = null; var ne = document.getElementById('f-' + id); if (ne) ne.classList.remove('need'); }
       var prev = this.state[id];
       this.state[id] = v;
-      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'date') this.syncPick();
+      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
       if (this.overflowing()) {
@@ -1183,6 +1205,7 @@
     // 내려받기 파일 이름. 상장은 여러 명 것을 연달아 받으므로 '상 이름_받는 사람'으로 (예: 우수상_홍길동)
     dlName: function () {
       var base = this.cfg.fileName;
+      if (this.cfg.variant === 'resignation' && !this.cfg.rsRec && /^(사직원|퇴직원)$/.test(this.state.rsTitle || '')) base = this.state.rsTitle;
       if (this.cfg.variant === 'award') {
         var title = String(this.state.docTitle || '').replace(/\s+/g, '') || base;
         var n = String(this.state.batch || '').split('\n').filter(function (l) { return l.trim(); }).length;

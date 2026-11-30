@@ -273,22 +273,49 @@
         awardOptions();
     }
     if (cfg.variant === 'resignation') {
+      // 11/30 종류: 사직서(문장 형식·제목·접수 확인란) / 권고사직서(권고일·권고자·사유·합의 조건·회사 확인)
+      var rec = !!cfg.rsRec;
+      var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
+      var REASONS = ['경영 악화', '사업 양도·인수·합병', '사업 일부 폐지·업종 전환', '직제 개편(조직 폐지·축소)', '신기술 도입 등 작업 형태 변화', '인사 적체'];
+      var recSec = rec
+        ? '<div class="form-sec"><h2>권고 내용</h2>' +
+            '<div class="row2">' + lf('recDate', '권고받은 날', '예: 2026년 11월 20일') + lf('recBy', '권고한 사람 (직위·성명)', '예: 인사팀장 김폼다') + '</div>' +
+            '<div class="field"><label>권고 사유</label><div class="aw-chips small" style="margin-bottom:8px">' + REASONS.map(function (r) { return pick('recReason', r); }).join('') + '</div>' +
+              '<input id="f-recReason" placeholder="직접 입력해도 됩니다" oninput="Formda.app.onField(\'recReason\', this.value)">' +
+              '<p class="field-help">회사 사정(경영 악화, 조직 축소, 사업 양도 등)으로 권고받은 퇴직은 실업급여를 받을 수 있는 정당한 이직 사유입니다(고용보험법 시행규칙 별표 2 제5호). 다만 본인의 중대한 잘못 때문에 해고 대신 권고로 그만두면 받지 못합니다(법 제58조).</p></div>' +
+            '<div class="field"><label>합의 조건 (선택)</label><textarea id="f-rsTerms" rows="3" placeholder="예: 위로금으로 통상임금 3개월분을 퇴직일에 지급한다. 퇴직금과 남은 연차휴가 수당은 별도로 정산한다." oninput="Formda.app.onField(\'rsTerms\', this.value)"></textarea>' +
+              '<p class="field-help">위로금 등을 약속받았다면 금액과 지급일을 적어 두세요. 퇴직금은 법에 따라 따로 받는 돈이라 위로금에 포함시키지 않도록 "별도 정산"을 적어 두는 것이 안전합니다. 회사 확인란을 넣으면 회사가 "위 합의 사항을 이행하겠습니다"에 서명하게 됩니다.</p></div>' +
+            '<p class="field-help"><b>실업급여는 회사가 신고한 이직 사유를 바탕으로 고용센터가 판단합니다.</b> 권고사직(경영상 이유)은 상실 사유 코드 23, 개인 사정 자진퇴사는 11입니다. 퇴사 전에 회사가 어떤 사유로 신고하는지 확인하고, 사실과 다르면 고용센터에 확인을 요청하세요. 사실과 다르게 신고하면 부정수급이 됩니다.</p>' +
+            '<p class="field-help"><b>이 문서는 회사의 권고를 받아들인다는 문서입니다.</b> 제출하면 합의로 퇴직하는 것이 되어 나중에 해고로 다투기 어려울 수 있으니, 위로금 등 조건에 동의하기 전에는 서명하지 마세요.</p>' +
+          '</div>'
+        : '';
+      var styleSec = rec ? ''
+        : '<div class="field"><label>문장 형식</label><div class="aw-chips small">' + pick('rsStyle', 'request', '수리 요청 (기본)') + pick('rsStyle', 'notice', '퇴직 통보') + '</div>' +
+            '<p class="field-help">수리 요청형은 회사의 승낙이 전달되기 전에 철회할 여지가 있고, 퇴직 통보형은 회사에 전달되면 회사 동의 없이 철회할 수 없습니다. 다만 법원은 사직서를 원칙적으로 일방적인 퇴직 통고로 보고 문구와 제출 경위를 함께 따지므로, 수리 요청형이라도 철회가 보장되지는 않습니다(대법원 99두8657).</p>' +
+            '<p class="field-help" id="rsStyleNote" style="display:none">아래 사직 문구 칸에 직접 쓴 글이 있으면 그 글이 그대로 들어가고 문장 형식은 적용되지 않습니다.</p></div>' +
+          '<div class="field"><label>문서 제목</label><div class="aw-chips small">' + pick('rsTitle', '사직서') + pick('rsTitle', '사직원') + pick('rsTitle', '퇴직원') + '</div></div>';
       return '' +
         '<div class="form-sec"><h2>작성자 정보</h2>' +
           '<div class="row2">' + lf('dept', '소속·부서') + lf('position', '직위') + '</div>' +
           '<div class="row2">' + lf('name', '성명') + lf('birth', '생년월일', '1990-05-20') + '</div>' +
-          '<div class="row2">' + lf('hireDate', '입사일자', '2018년 3월 1일') + lf('lastDay', '퇴직 희망일', '2026년 7월 31일') + '</div>' +
+          '<div class="row2">' + lf('hireDate', '입사일자', '2018년 3월 1일') + lf('lastDay', rec ? '퇴직일' : '퇴직 희망일', '2026년 7월 31일') + '</div>' +
+          '<p class="field-help need-text" id="rsWarn" style="display:none"></p>' +
         '</div>' +
+        recSec +
         '<div class="form-sec"><h2>사직 내용</h2>' +
-          '<div class="field"><label>사직 사유·문구</label>' +
-            '<textarea id="f-body" rows="4" placeholder="비워 두면 위의 입사일자·소속·퇴직 희망일로 기본 문장을 만들어 넣습니다. 사유를 직접 쓰려면 여기에 적으세요." oninput="Formda.app.onField(\'body\', this.value)"></textarea>' +
+          styleSec +
+          '<div class="field"><label>' + (rec ? '사직 문구' : '사직 사유·문구') + '</label>' +
+            '<textarea id="f-body" rows="4" placeholder="비워 두면 위 칸 값으로 기본 문장을 만들어 넣습니다. 직접 쓰려면 여기에 적으세요." oninput="Formda.app.onField(\'body\', this.value)"></textarea>' +
             (cfg.bodyHelp ? '<p class="field-help">' + cfg.bodyHelp + '</p>' : '') + '</div>' +
           '<div class="field"><label>인수인계 사항 (선택)</label>' +
-            '<textarea id="f-handover" rows="3" placeholder="담당 업무, 후임자, 인수인계 기간 등. 비워 두면 문서에서 이 항목을 뺍니다." oninput="Formda.app.onField(\'handover\', this.value)"></textarea></div>' +
+            '<textarea id="f-handover" rows="3" placeholder="담당 업무, 후임자, 인수인계 기간 등. 비워 두면 문서에서 이 항목을 뺍니다." oninput="Formda.app.onField(\'handover\', this.value)"></textarea>' +
+            (rec ? '<p class="field-help">권고사직서는 합의 사항·회사 확인란과 함께 한 장에 들어가야 해서 인수인계는 두세 줄만 들어갑니다. 길면 인수인계서를 따로 쓰세요.</p>' : '') + '</div>' +
           '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
         '</div>' +
         '<div class="form-sec"><h2>수신·서명</h2>' +
           lf('recipient', '수신', '예: 폼다 주식회사 대표이사') +
+          '<div class="field"><label>' + (rec ? '회사 확인란' : '회사 접수 확인란') + '</label><div class="aw-chips small">' + pick('rsAck', 'on', rec ? '회사 확인 서명란 넣기' : '접수 확인란 넣기') + '</div>' +
+            '<p class="field-help">' + (rec ? '회사가 퇴직을 권고한 사실을 확인하고 서명하는 칸입니다. 권고사직이었다는 증거가 되므로 받아 두는 것이 좋습니다.' : '회사가 사직서를 받은 날과 확인자를 적는 칸입니다. 제출한 날짜를 남겨 두면 퇴직 효력이 생기는 시점을 두고 다툼을 줄입니다.') + '</p></div>' +
           sealBlock +
         '</div>';
     }
