@@ -1085,6 +1085,9 @@
       var PRESETS = [
         { id: 'id34', label: '증명사진 3×4', w: 30, h: 40 },
         { id: 'passport', label: '여권 3.5×4.5', w: 35, h: 45, head: [32, 36] }, // 외교부: 머리 길이(정수리~턱) 3.2~3.6cm (가이드 id-photo-requirements)
+        // 11/30 운전면허: 도로교통법 시행규칙 57조 3.5×4.5. 경찰청·도로교통공단 "운전면허증·국제운전면허증 사진 규격"(안전운전 통합민원 사진규격 이미지):
+        // 머리 길이 정수리~턱 3.2~3.6cm, 온라인 500KB 이하 JPG, 413×531 권장(395~431×507~550만 업로드). ?kind=driver 로 미리 선택.
+        { id: 'driver', label: '운전면허 3.5×4.5', w: 35, h: 45, maxKB: 500, head: [32, 36], file: '운전면허사진' },
         // 미국 국무부(여권·비자 사진 페이지, 사진 구도 템플릿): 머리 1~1 3/8in(25~35mm), 눈 높이는 아래 끝에서 1 1/8~1 3/8in(28~35mm)
         { id: 'visa2', label: '미국비자 2×2in', w: 50.8, h: 50.8, maxKB: 240, head: [25.4, 34.9], top: 5, eyeFromBottom: [28.6, 34.9] }, // 240KB = DS-160 파일 용량 상한
       ];
@@ -1126,16 +1129,19 @@
             '</div>' +
             '<div class="idp-stage" id="idpStage" style="display:none">' +
               '<canvas id="idpCanvas" width="' + CW + '" height="' + CH + '"></canvas>' +
+              '<p class="idp-low" id="idpLow" style="display:none">원본 해상도가 낮아 저장 사진이 흐릴 수 있습니다. 여권·운전면허는 저해상도 사진을 받지 않으니 더 큰 원본을 쓰세요.</p>' +
               '<div class="idp-zoom"><span>축소</span><input type="range" id="idpZoom" min="1" max="3" step="0.01" value="1"><span>확대</span></div>' +
-              '<p class="tt-hint">사진을 드래그해 위치를, 슬라이더로 크기를 맞추세요. 파란 테두리 안이 저장 영역이고, 흰 점선에 얼굴 가운데를 맞추세요. 여권·미국비자 규격은 정수리를 초록 선에, 턱을 초록 띠 안에 두세요(여권: 머리 길이 3.2~3.6cm 외교부 기준, 미국비자: 머리 길이 25~35mm(1~1⅜인치) 국무부 기준이며 눈은 파란 띠 안에). 정수리 선 위치는 규정을 맞추기 쉬운 권장 위치입니다. 안내선은 저장 사진에 들어가지 않습니다.</p>' +
+              '<p class="tt-hint">사진을 드래그해 위치를, 슬라이더로 크기를 맞추세요. 파란 테두리 안이 저장 영역이고, 흰 점선에 얼굴 가운데를 맞추세요. 여권·운전면허·미국비자 규격은 정수리를 초록 선에, 턱을 초록 띠 안에 두세요(여권·운전면허: 머리 길이 3.2~3.6cm 외교부·경찰청 기준, 미국비자: 머리 길이 25~35mm(1~1⅜인치) 국무부 기준이며 눈은 파란 띠 안에). 정수리 선 위치는 규정을 맞추기 쉬운 권장 위치입니다. 안내선은 저장 사진에 들어가지 않습니다.</p>' +
             '</div>' +
           '</div>' +
           '<div class="tt-side">' +
             '<div class="i2p-opts"><div class="i2p-opt"><div class="i2p-opt-h">규격</div><div class="tt-opt-row" id="idpPresets">' +
               PRESETS.map(function (p, i) { return '<label class="tt-chip"><input type="radio" name="idpsize" value="' + i + '"' + (i === 0 ? ' checked' : '') + '>' + p.label + '</label>'; }).join('') +
             '</div></div></div>' +
+            '<div class="idp-note" id="idpNote" style="display:none"></div>' +
             '<button class="mini-btn i2p-make" id="idpSave" disabled>사진 저장 (JPG)</button>' +
-            '<p class="tt-hint">300DPI 규격 크기(예: 3×4cm=354×472px)로 저장됩니다. 배경은 원본 그대로이며, 사진 처리는 모두 브라우저에서 이루어져 서버로 전송되지 않습니다.</p>' +
+            '<button class="mini-btn i2p-make idp-sheet" id="idpSheet" disabled>인화용 저장 (4×6)</button>' +
+            '<p class="tt-hint">사진 저장은 300DPI 규격 크기(예: 3×4cm=354×472px) 한 장, 인화용 저장은 4×6인치(약 10×15cm) 인화지 한 장에 같은 사진을 여러 장 배치한 파일입니다. 사진관·편의점 인화기에서 4×6 크기로 확대나 자르기 없이 뽑은 뒤 회색 선 바로 안쪽을 따라 자르세요(회색 선이 남으면 테두리로 보여 반려될 수 있습니다). 배경은 원본 그대로이며, 사진 처리는 모두 브라우저에서 이루어져 서버로 전송되지 않습니다.</p>' +
           '</div>' +
         '</div>';
 
@@ -1147,7 +1153,37 @@
       var zoom = host.querySelector('#idpZoom');
       var saveBtn = host.querySelector('#idpSave');
       var reopenBtn = host.querySelector('[data-act=reopen]');
+      var sheetBtn = host.querySelector('#idpSheet');
+      var noteEl = host.querySelector('#idpNote');
+      var lowEl = host.querySelector('#idpLow');
       var img = null, preset = PRESETS[0];
+      // 규격별 안내(지금은 운전면허만). 근거: 공단 사진규격(면허민원처), 도로교통법 시행규칙 57·78·81·98조
+      var NOTES = {
+        driver: '<b>운전면허 사진 기준</b>(경찰청·도로교통공단)<ul>' +
+          '<li>온라인 신청: JPG 500KB 이하, 413 × 531픽셀 권장(가로 395~431, 세로 507~550픽셀만 업로드 가능). 사진 저장을 누르면 413×531로 맞춰집니다.</li>' +
+          '<li>방문 제출은 인화지에 뽑은 사진만 받습니다. 인화용 저장을 쓰세요.</li>' +
+          '<li>머리 길이는 정수리(머리카락 제외)부터 턱까지 3.2~3.6cm. 초록 안내선에 맞추세요.</li>' +
+          '<li>흰색 배경(균일하고 테두리 없이), 모자 벗은 상반신, 6개월 이내 촬영한 컬러 사진</li>' +
+          '<li>정면을 보고 무표정, 치아가 보이지 않게, 색안경·컬러렌즈로 눈을 가리지 않기</li>' +
+          '<li>인화 사진을 휴대전화로 다시 찍거나 신분증 사진을 스캔한 것, 저해상도 사진은 안 됩니다.</li>' +
+          '<li>AI나 사진 편집 프로그램으로 만들거나 합성·과도하게 보정한 사진은 인정되지 않습니다.</li>' +
+          '<li>필요 장수: 시험 응시 3장, 적성검사 2장, 갱신·영문 면허증·국제운전면허증 1장</li></ul>'
+      };
+      function sheetLayout() {   // 4×6인치(101.6×152.4mm) 인화지에 가장 많이 들어가는 배치(여백 3mm, 간격 2mm)
+        var best = null;
+        [[101.6, 152.4], [152.4, 101.6]].forEach(function (pg) {
+          var cols = Math.floor((pg[0] - 6 + 2) / (preset.w + 2)), rows = Math.floor((pg[1] - 6 + 2) / (preset.h + 2));
+          if (!best || cols * rows > best.n) best = { pw: pg[0], ph: pg[1], cols: cols, rows: rows, n: cols * rows };
+        });
+        return best;
+      }
+      function syncPreset() {
+        var n = NOTES[preset.id];
+        noteEl.innerHTML = n || ''; noteEl.style.display = n ? '' : 'none';
+        var sl = '인화용 저장 (4×6, ' + sheetLayout().n + '장)';
+        clearTimeout(sheetBtn._doneT); sheetBtn.classList.remove('is-done');   // 저장 직후 규격을 바꿔도 옛 장수로 되돌아가지 않게
+        sheetBtn.textContent = sl; sheetBtn.setAttribute('data-label', sl);   // doneBtn이 되돌릴 글자도 규격에 맞춘다
+      }
       var crop = { x: 0, y: 0, w: 0, h: 0 };
       var view = { scale: 1, min: 1, x: 0, y: 0 };
 
@@ -1184,6 +1220,9 @@
         ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2;
         ctx.strokeRect(crop.x + 1, crop.y + 1, crop.w - 2, crop.h - 2);
         drawGuide();
+        // 잘라 낼 원본 영역(px)이 저장 크기보다 작으면 확대 저장이라 흐려진다
+        var needW = Math.round(preset.w / 25.4 * DPI);
+        lowEl.style.display = (crop.w / view.scale) < needW * 0.9 ? '' : 'none';
       }
       // 11/30 얼굴 위치 안내선(미리보기에만, 저장 사진에는 없음). 가운데 세로선은 모든 규격,
       // 정수리선·턱 범위 띠는 공식 머리 길이 규정이 확인된 규격(preset.head, mm)에만 그린다.
@@ -1222,7 +1261,7 @@
         var im = new Image();
         im.onload = function () {
           img = im; drop.style.display = 'none'; stage.style.display = '';
-          reopenBtn.style.display = ''; saveBtn.disabled = false;
+          reopenBtn.style.display = ''; saveBtn.disabled = false; sheetBtn.disabled = false;
           reset();
           setTimeout(function () { URL.revokeObjectURL(url); }, 100);
         };
@@ -1257,11 +1296,18 @@
         clamp(); draw();
       });
       host.querySelectorAll('input[name=idpsize]').forEach(function (el) {
-        el.addEventListener('change', function () { preset = PRESETS[+el.value]; if (img) reset(); });
+        el.addEventListener('change', function () { preset = PRESETS[+el.value]; syncPreset(); if (img) reset(); });
       });
+      // ?kind=driver 처럼 규격 id로 들어오면 그 규격을 미리 고른다(블로그 링크용)
+      (function () {
+        var k = ''; try { k = new URLSearchParams(location.search).get('kind') || ''; } catch (e) {}
+        for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === k) {
+          preset = PRESETS[i]; var r = host.querySelector('input[name=idpsize][value="' + i + '"]'); if (r) r.checked = true;
+        }
+        syncPreset();
+      })();
 
-      saveBtn.addEventListener('click', function () {
-        if (!img) return;
+      function cropCanvas() {
         var outW = Math.round(preset.w / 25.4 * DPI), outH = Math.round(preset.h / 25.4 * DPI);
         // 크롭 창(캔버스 좌표) → 원본 이미지 좌표
         var sx = (crop.x - view.x) / view.scale, sy = (crop.y - view.y) / view.scale;
@@ -1271,12 +1317,36 @@
         octx.fillStyle = '#fff'; octx.fillRect(0, 0, outW, outH);
         octx.imageSmoothingQuality = 'high';
         octx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
-        var a = document.createElement('a');
-        a.href = jpegSetDpi(jpegWithinSize(out, preset.maxKB), DPI);
-        a.download = '증명사진_' + preset.w + 'x' + preset.h + '.jpg';
-        trackUtil('download_util', { format: 'jpg', preset: preset.w + 'x' + preset.h });
+        return out;
+      }
+      function fileBase() { return preset.file || ('증명사진_' + preset.w + 'x' + preset.h); }
+      function download(url, name) {
+        var a = document.createElement('a'); a.href = url; a.download = name;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      }
+      saveBtn.addEventListener('click', function () {
+        if (!img) return;
+        download(jpegSetDpi(jpegWithinSize(cropCanvas(), preset.maxKB), DPI), fileBase() + '.jpg');
+        trackUtil('download_util', { format: 'jpg', preset: preset.w + 'x' + preset.h, size_id: preset.id });
         doneBtn(saveBtn, saveBtn.textContent, true);
+      });
+      // 인화용: 4×6인치 300DPI 한 장에 규격 사진을 격자로 배치하고, 자르기 쉽게 회색 테두리 선을 그린다
+      sheetBtn.addEventListener('click', function () {
+        if (!img) return;
+        var L = sheetLayout(), px = DPI / 25.4, one = cropCanvas();
+        var sheet = document.createElement('canvas'); sheet.width = Math.round(L.pw * px); sheet.height = Math.round(L.ph * px);
+        var c = sheet.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, sheet.width, sheet.height);
+        var gw = L.cols * preset.w + (L.cols - 1) * 2, gh = L.rows * preset.h + (L.rows - 1) * 2;
+        var x0 = (L.pw - gw) / 2, y0 = (L.ph - gh) / 2;
+        c.strokeStyle = '#b8bcc4'; c.lineWidth = 1;
+        for (var r = 0; r < L.rows; r++) for (var k = 0; k < L.cols; k++) {
+          var x = Math.round((x0 + k * (preset.w + 2)) * px), y = Math.round((y0 + r * (preset.h + 2)) * px);
+          c.drawImage(one, x, y, one.width, one.height);
+          c.strokeRect(x - 0.5, y - 0.5, one.width + 1, one.height + 1);
+        }
+        download(jpegSetDpi(sheet.toDataURL('image/jpeg', 0.95), DPI), fileBase() + '_인화용_4x6.jpg');
+        trackUtil('download_util', { format: 'sheet', preset: preset.w + 'x' + preset.h, size_id: preset.id });
+        doneBtn(sheetBtn, sheetBtn.textContent, true);
       });
     },
 

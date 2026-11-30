@@ -807,6 +807,12 @@ table + .lg-sec, .lg-parties + .lg-sec { margin-top: 18px; }   /* 11/27: 표에 
 .idp-stage canvas:active { cursor: grabbing; }
 .idp-zoom { display: flex; align-items: center; gap: 10px; max-width: 320px; margin: 12px auto 4px; font-size: 12px; color: var(--gray); }
 .idp-zoom input { flex: 1; accent-color: var(--accent); }
+/* 11/30 증명사진 규격별 안내(운전면허)와 인화용 저장 버튼 */
+.idp-note { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; background: #f8fafc; font-size: 13px; line-height: 1.6; color: var(--ink, #1f2937); }
+.idp-note ul { margin: 6px 0 0; padding-left: 18px; }
+.idp-note li { margin: 2px 0; }
+.idp-low { max-width: 320px; margin: 8px auto 0; padding: 8px 10px; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 12.5px; line-height: 1.5; }
+.i2p-make.idp-sheet { margin-top: 8px; background: #fff; color: var(--accent); border: 1px solid var(--accent); }
 
 /* ===== 가이드 아티클 ===== */
 .article { max-width: 760px; margin: 0 auto; }
