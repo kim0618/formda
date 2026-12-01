@@ -238,6 +238,7 @@ const HOWTO_INPUT_SLUG = {
   'apology-letter': '작성자 정보와 발생 일시·경위·원인, 재발 방지 다짐을 입력합니다.',
   'incident-report': '작성자 정보와 발생 일시·장소, 시간순 경위·원인, 조치 및 결과를 입력합니다.',
   'reason-statement': '작성자 정보와 해당 일시·구분, 사유와 처리 요청을 입력합니다.',
+  'termination-certificate': '위촉받은 사람 정보와 위촉 업무, 위촉 시작일·해촉일, 발급 회사 정보를 입력합니다.',
   'written-statement': '진술인 정보와 사건 일시·장소, 직접 본 사실과 확인하지 못한 부분을 나눠 입력합니다.',
 };
 const HOWTO_INPUT_TYPE = {

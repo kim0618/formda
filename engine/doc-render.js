@@ -297,6 +297,15 @@
       var opt = function (label, v) { return String(v || '').trim() ? ctRow(label, v) : ''; };
       // 생년월일 칸에 주민등록번호 형태(앞 6자리-뒤 7자리, 뒤는 * 가림 허용)를 넣으면 줄 이름도 주민등록번호로
       var idLabel = /^\s*\d{6}\s*-\s*[\d*]{1,7}\s*$/.test(String(s.birth || '')) ? '주민등록번호' : '생년월일';
+      if (cfg.haechok) {
+        // 해촉증명서: 위촉 기간은 시작일~해촉일(근속 개월), 해촉일·사유·마지막 보수 지급일은 따로 줄
+        var hspan = (s.hireDate && s.endDate) ? empSpan(s.hireDate, s.endDate) : '';
+        var hperiod = s.hireDate ? korDate(s.hireDate) + ' ~ ' + (s.endDate ? korDate(s.endDate) : '') + (hspan ? ' (' + hspan + ')' : '') : '';
+        v2 = ctRow('성　명', s.name) + ctRow(idLabel, s.birth) + ctRow('주　소', s.addr) +
+          ctRow('위촉 업무', s.duty) + opt('계약 형태', s.contractType) + opt('위촉 직함', s.position) +
+          ctRow('위촉 기간', hperiod) + ctRow('해촉일', s.endDate ? korDate(s.endDate) : '') + opt('해촉 사유', s.hcReason) +
+          opt('소득 구분', s.income) + (s.lastPay ? ctRow('마지막 보수 지급일', korDate(s.lastPay)) : '');
+      } else
       v2 = en
         ? ctRow('성　명', s.name) + ctRow(idLabel, s.birth) + ctRow('주　소', s.addr) +
           ctRow('위촉 업무', s.duty) + opt('계약 형태', s.contractType) + opt('위촉 직함', s.position) +
@@ -321,7 +330,8 @@
       '<div class="ct-top">' +
         (String(s.docNo || '').trim() ? '<div class="ct-docno">' + esc(docNoText(s.docNo)) + '</div>' : '') +
         '<div class="ct-title">' + esc(cfg.docTitle) + '</div>' + info +
-        '<div class="ct-body">' + (esc(s.body) || (en ? (ended ? '위 사람은 당사와 위촉계약을 맺고 위와 같이 업무를 수행하였음을 증명합니다.' : '위 사람은 당사와 위촉계약을 맺고 위와 같이 업무를 수행하고 있음을 증명합니다.') : '') || cfg.bodyDefault || '위 사람은 당사에 위와 같이 재직하고 있음을 증명합니다.') + '</div>' +
+        '<div class="ct-body">' + (esc(s.body) || (cfg.haechok ? '위 사람은 당사와 위촉계약을 맺고 업무를 수행하다가 ' + (s.endDate ? korDate(s.endDate) + '자로 ' : '') + '해촉되었음을 증명합니다.' : en ? (ended ? '위 사람은 당사와 위촉계약을 맺고 위와 같이 업무를 수행하였음을 증명합니다.' : '위 사람은 당사와 위촉계약을 맺고 위와 같이 업무를 수행하고 있음을 증명합니다.') : '') || cfg.bodyDefault || '위 사람은 당사에 위와 같이 재직하고 있음을 증명합니다.') +
+          (cfg.haechok && s.noPayAfter === 'on' ? '<br>해촉일 이후 당사가 위 사람에게 지급할 보수는 없습니다.' : '') + '</div>' +
         (s.purpose ? '<div class="ct-purpose">용　도 : ' + esc(s.purpose) + '</div>' : '') +
       '</div>' +
       '<div class="ct-bottom">' +

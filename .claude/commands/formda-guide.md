@@ -161,7 +161,7 @@ date +"%Y-%m-%d (%a) u=%u"   # u: 1=월 2=화 3=수 4=목 5=금 6=토 7=일
 | [x] 3 (2026-11-23, `how-to-write-incident-report`, 단계 워크스루형·FAQ6·질문형·줄글 대 시간순 표+타임라인 SVG, 도구 `incident-report` = legal variant `incident`, 축은 실측으로 "경위서 작성방법" 3,384) | 2026-11-23(월) | 경위서 | 경위서 양식 3,308 | 시간순 기재 |
 | [x] 4 (2026-11-25, `how-to-write-reason-statement`, 허브·분기형·FAQ5·통념 반박·분기 SVG+제출처 표, 도구 `reason-statement` = legal variant `incident`, 축은 실측으로 "사유서 뜻" 962) | 2026-11-25(수) | 사유서 | 사유서 양식 2,475 | 제출처별(회사·학교·관공서) 쓰임 |
 | [x] 5 (2026-11-27, `how-to-write-written-statement`, 전략·관점형·FAQ4·정의 직격·문장 고쳐 쓰기 표+세 갈래 분류 SVG, 도구 `written-statement` = legal variant `incident`(엔진 옵션 labels.dept·position·showAddr·signLabel·causeOptional·declWithCause 추가), 축은 "진술서 쓰는법" 1,935) | 2026-11-27(금) | 진술서 | 진술서 양식 2,086 | 사실과 의견 구분 |
-| [ ] 6 | 2026-11-30(월) | 해촉증명서 | 해촉증명서 양식 3,002(11월 8,170) | 퇴직증명서와의 차이, 기존 `how-to-get-resignation-certificate`와 겹치지 않게 |
+| [x] 6 (2026-12-01 화, 사용자 지시로 비발행일 진행·11/30 밀림, `what-is-termination-certificate`, 단계 워크스루형·FAQ6·리스크 환기·4단계 타임라인 SVG+쓰는 곳별 판단표, 도구 `termination-certificate` = certificate employment empV2+entrust+haechok, 축은 실측 "해촉 뜻" 3,482·"해촉증명서 뜻" 1,392·발급 940(`~/tools/kwsound/runs/formda-20261201-haechok/`)) | 2026-11-30(월) | 해촉증명서 | 해촉증명서 양식 3,002(11월 8,170) | 퇴직증명서와의 차이, 기존 `how-to-get-resignation-certificate`와 겹치지 않게 |
 | [ ] 7 | 2026-12-02(수) | 반성문 | 반성문 양식 1,458 | 구성 순서 |
 
 - 작성유형·도입부·FAQ 개수는 회차마다 "직전 2편과 다르게" 규칙으로 그때 정한다(직전 2편 = `how-to-write-alba-resume` 전략형·FAQ5, `how-to-choose-pdf-tool` 허브형·FAQ4).

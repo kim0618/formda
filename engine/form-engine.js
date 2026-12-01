@@ -180,7 +180,21 @@
     var en = !!cfg.entrust;
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
     var dateF = function (id, label) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" type="date" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
-    var who = en
+    var hc = !!cfg.haechok;
+    // 12/1 해촉증명서(새 도구): 위촉증명서 칸 + 해촉일(필수)·해촉 사유·마지막 보수 지급일·"이후 보수 없음" 문구
+    var who = hc
+      ? lf('duty', '위촉 업무', '예: 보험 모집 / 학원 강의') +
+        '<div class="row2">' + dateF('hireDate', '위촉 시작일') + dateF('endDate', '해촉일 (계약이 끝난 날)') + '</div>' +
+        '<p class="field-help" style="margin-top:-6px">해촉일은 위촉 계약이 끝난 날입니다. 위촉 기간 옆의 "○년 ○개월"은 시작일부터 해촉일까지(첫날 포함)로 자동 계산됩니다.</p>' +
+        '<p class="field-help need-text" id="empWarn" style="display:none"></p>' +
+        '<div class="field"><label>해촉 사유 (선택)</label><div class="aw-chips small">' + pick('hcReason', '계약 기간 만료') + pick('hcReason', '본인 요청') + pick('hcReason', '합의 해지') + pick('hcReason', '회사 사정') + '</div>' +
+          '<p class="field-help">다시 누르면 빠집니다. 제출처가 사유를 묻지 않으면 넣지 않아도 됩니다.</p></div>' +
+        '<div class="field"><label>계약 형태</label><div class="aw-chips small">' + pick('contractType', '위촉') + pick('contractType', '용역') + pick('contractType', '도급') + '</div></div>' +
+        '<div class="row2">' + lf('income', '소득 구분 (선택)', '사업소득(3.3% 원천징수)') + lf('position', '위촉 직함 (선택)', '예: 보험설계사') + '</div>' +
+        '<div class="row2">' + dateF('lastPay', '마지막 보수 지급일 (선택)') +
+          '<div class="field"><label>해촉 뒤 보수</label><div class="aw-chips small">' + pick('noPayAfter', 'on', '"이후 지급할 보수 없음" 넣기') + '</div></div></div>' +
+        '<p class="field-help">해촉 뒤에도 수수료·잔여 보수가 나올 예정이면 "이후 지급할 보수 없음"은 넣지 마세요. 건강보험료를 조정받아도 나중에 실제 소득이 확인되면 정산해 덜 낸 보험료를 다시 냅니다(국민건강보험법 시행령 제41조의2).</p>'
+      : en
       ? lf('duty', '위촉 업무', '예: 온라인 강의 콘텐츠 제작') +
         '<div class="row2">' + dateF('hireDate', '위촉 시작일') + dateF('endDate', '위촉 종료일 (선택)') + '</div>' +
         '<p class="field-help" style="margin-top:-6px">실제로 업무를 시작한 날을 넣으세요. 종료일을 비우거나 발급일 뒤 날짜(계약 만료 예정일)를 넣으면 "현재"까지 위촉 중으로 적히고, 이미 끝난 날짜를 넣으면 지난 위촉으로 적힙니다. 계약이 끝난 사실 자체를 증명할 때는 해촉증명서를 쓰세요.</p>' +
@@ -196,7 +210,7 @@
         lf('pay', '급여 (선택)', '예: 연 3,600만원') +
         '<p class="field-help">근로기준법 제39조에 따라 증명서에는 근로자가 요구한 사항만 적습니다. 급여는 본인이 요청한 경우에만 넣으세요.</p>';
     return '' +
-      '<div class="form-sec"><h2>' + (en ? '위촉받은 사람' : '대상자 정보') + '</h2>' +
+      '<div class="form-sec"><h2>' + (hc ? '해촉된 사람' : en ? '위촉받은 사람' : '대상자 정보') + '</h2>' +
         '<div class="row2">' + lf('name', '성명') + lf('birth', '생년월일 또는 주민등록번호', '1990-05-20') + '</div>' +
         '<p class="field-help" style="margin-top:-6px">보통은 생년월일이면 됩니다. 제출처가 주민등록번호를 요구하면 900520-1234567처럼 넣으세요. 문서의 줄 이름이 자동으로 주민등록번호로 바뀝니다.</p>' +
         lf('addr', '주소') + who +
@@ -205,7 +219,9 @@
         '<div class="field"><label>증명 문구</label>' +
           '<textarea id="f-body" rows="3" placeholder="비워 두면 기본 문구가 들어갑니다." oninput="Formda.app.onField(\'body\', this.value)"></textarea></div>' +
         '<div class="field"><label>용도</label>' +
-          '<div class="aw-chips small" style="margin-bottom:8px">' + pick('purpose', '대출 제출용', '대출') + pick('purpose', '전세자금대출 제출용', '전세대출') + pick('purpose', '관공서 제출용', '관공서') + pick('purpose', '어린이집 제출용', '어린이집') + pick('purpose', '비자 신청용', '비자') + '</div>' +
+          '<div class="aw-chips small" style="margin-bottom:8px">' + (hc
+            ? pick('purpose', '건강보험료 조정 신청용', '건강보험료 조정') + pick('purpose', '관공서 제출용', '관공서') + pick('purpose', '금융기관 제출용', '금융기관') + pick('purpose', '경력 증빙용', '경력 증빙')
+            : pick('purpose', '대출 제출용', '대출') + pick('purpose', '전세자금대출 제출용', '전세대출') + pick('purpose', '관공서 제출용', '관공서') + pick('purpose', '어린이집 제출용', '어린이집') + pick('purpose', '비자 신청용', '비자')) + '</div>' +
           '<input id="f-purpose" placeholder="직접 입력해도 됩니다" oninput="Formda.app.onField(\'purpose\', this.value)">' +
           '<p class="field-help" id="ppHint" style="display:none">전세자금대출은 사업자등록증 사본을 함께 내라고 하는 곳이 많고(버팀목 전세자금대출 등), 1개월 이내 발급분을 요구하기도 합니다. 제출처에 먼저 확인하세요.</p></div>' +
         '<div class="row2">' + dateF('date', '발급일자') + lf('docNo', '발급번호 (선택)', '예: 2026-001') + '</div>' +

@@ -307,7 +307,7 @@
       this.setVal('position', s.position);
       this.setVal('period', s.period);
       // 재직·위촉증명서(empV2) 칸
-      ['hireDate', 'endDate', 'duty', 'pay', 'income', 'recDate', 'recBy', 'recReason', 'rsTerms'].forEach(function (k) { this.setVal(k, s[k]); }, this);
+      ['hireDate', 'endDate', 'lastPay', 'duty', 'pay', 'income', 'recDate', 'recBy', 'recReason', 'rsTerms'].forEach(function (k) { this.setVal(k, s[k]); }, this);
       this.syncPick();
       this.setVal('body', s.body);
       this.setVal('purpose', s.purpose);
@@ -451,7 +451,7 @@
       if (this.docType === 'certificate') {
         this.applyState({
           name: '', birth: '', addr: '', dept: '', position: '', period: '', body: '', purpose: '',
-          hireDate: '', endDate: '', duty: '', pay: '', income: '', contractType: '',
+          hireDate: '', endDate: '', duty: '', pay: '', income: '', contractType: '', hcReason: '', lastPay: '', noPayAfter: '',
           recDate: '', recBy: '', recReason: '', rsTerms: '', rsAck: '', rsStyle: 'request', rsTitle: '사직서',
           docNo: '', date: this.today(), orgName: '', orgCeo: '', orgReg: '', orgTel: '', orgAddr: '',
           hireDate: '', lastDay: '', recipient: '', handover: '',
@@ -643,7 +643,7 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if ((id === 'contractType' || id === 'rsAck') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter') && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id];
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙)
@@ -661,9 +661,11 @@
       // 날짜 앞뒤가 바뀌었으면 입력칸 아래에 한 줄 경고(재직·위촉증명서)
       var w = document.getElementById('empWarn');
       if (w) {
-        var iss = st.date || '', msg = '';
+        var iss = st.date || this.today(), msg = '';   // 발급일 칸이 비면 문서처럼 오늘 날짜로 본다
         if (st.hireDate && iss && st.hireDate > iss) msg = (this.cfg && this.cfg.entrust ? '위촉 시작일' : '입사일') + '이 발급일보다 뒤입니다. 날짜를 확인하세요.';
-        else if (st.hireDate && st.endDate && st.endDate < st.hireDate) msg = '위촉 종료일이 시작일보다 앞입니다. 날짜를 확인하세요.';
+        else if (st.hireDate && st.endDate && st.endDate < st.hireDate) msg = (this.cfg && this.cfg.haechok ? '해촉일' : '위촉 종료일') + '이 시작일보다 앞입니다. 날짜를 확인하세요.';
+        else if (this.cfg && this.cfg.haechok && st.endDate && iss && st.endDate > iss) msg = '해촉일이 발급일보다 뒤입니다. 해촉증명서는 계약이 끝난 뒤에 발급하는 서류입니다. 날짜를 확인하세요.';
+        else if (this.cfg && this.cfg.haechok && st.lastPay && st.hireDate && st.lastPay < st.hireDate) msg = '마지막 보수 지급일이 위촉 시작일보다 앞입니다. 날짜를 확인하세요.';
         w.textContent = msg; w.style.display = msg ? '' : 'none';
       }
       // 사직서: 퇴직일이 작성일 1개월 안이면 민법 660조 안내, 권고사직서에 "일신상" 문구면 경고
@@ -686,7 +688,7 @@
       if (this._reqWarned === id) { this._reqWarned = null; var ne = document.getElementById('f-' + id); if (ne) ne.classList.remove('need'); }
       var prev = this.state[id];
       this.state[id] = v;
-      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason') this.syncPick();
+      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
       if (this.overflowing()) {

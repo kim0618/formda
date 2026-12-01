@@ -4,8 +4,8 @@
   "8f0d3882d364"
  ],
  "category/job.html": [
-  "2026-11-30",
-  "38d7831a2e3f"
+  "2026-12-01",
+  "6f85d5db2fc4"
  ],
  "category/life.html": [
   "2026-11-27",
@@ -16,8 +16,8 @@
   "e31aea5dfce4"
  ],
  "index.html": [
-  "2026-11-27",
-  "bf0b9476c8b6"
+  "2026-12-01",
+  "24fcc7fa7d50"
  ],
  "pages/about.html": [
   "2026-08-25",
@@ -176,8 +176,8 @@
   "abaefe42b0b7"
  ],
  "tools/resignation-certificate.html": [
-  "2026-11-17",
-  "83f2e12ec7cd"
+  "2026-12-01",
+  "0d224546aaec"
  ],
  "tools/resignation.html": [
   "2026-11-30",
@@ -190,6 +190,10 @@
  "tools/statement.html": [
   "2026-08-25",
   "4852428e4cd8"
+ ],
+ "tools/termination-certificate.html": [
+  "2026-12-01",
+  "4bd4436ca0d0"
  ],
  "tools/text-align.html": [
   "2026-08-25",
