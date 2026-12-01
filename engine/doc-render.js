@@ -835,27 +835,37 @@
       // 소재지가 없으면 '아래'가 가리킬 줄이 없으므로 빼고, 권한을 하나도 안 골랐으면 목록 없이 끝맺는다
       return (s.reAddr ? '아래 ' : '') + '부동산의 ' + vb[0] + ' 계약에 관하여 ' + (t ? '위임인(' + t + ')을 대리하여 ' : '') + (list.length ? '다음 행위를 할 권한\n' + list.join('\n') : '그 계약에 관한 행위를 할 권한');
     }
+    if (mk === 'inh') {
+      var IT = { pay: '상속예금의 해지와 지급 청구', docs: '지급청구서·손해담보약정서 등 은행 서류의 작성과 서명', rename: '상속예금의 명의변경', cont: '상속예금의 계속거래', cert: '잔액증명서·거래내역 등 관련 서류의 발급' };
+      var it = ['pay', 'docs', 'rename', 'cont', 'cert'].filter(function (k) { return mdMulti(s.inhTasks).indexOf(k) >= 0; });
+      // 지역농협 안내: 위임장에 "상속예금의 일체 지급을 ○○○에게 위임한다"는 내용이 있어야 함. 피상속인·은행은 아래 표에만 적는다(한 장 분량)
+      var who = s.agName ? s.agName + '에게' : '위 대리인에게';
+      var head = (s.decName || s.bankName ? '아래 ' : '') + '상속예금' + (it.indexOf('pay') >= 0 ? '의 지급 일체를 ' + who + ' 위임하며, 이를 위하여 다음 행위를 할 권한을 위임합니다.' : '에 관하여 ' + (it.length ? '다음 행위를 할 권한을 위임합니다.' : '그 상속예금에 관한 행위를 할 권한을 위임합니다.'));
+      return head + (it.length ? '\n' + it.map(function (k, n) { return (n + 1) + '. ' + IT[k]; }).join('\n') : '');
+    }
     if (mk === 'car') {
       var tasks = mdMulti(s.carTasks);
       return ((s.carNo || s.carModel || s.carVin) ? '아래 ' : '') + '자동차의 ' + (tasks.length ? tasks.join('·') : '등록') + ' 신청 및 이와 관련된 서류의 제출·수령에 관한 일체의 행위';
     }
     return '';
   }
+  // 법인 옵션은 일반·부동산·자동차에만 있다(가족관계·상속예금은 개인만). 다른 종류에서 켠 값이 넘어와도 무시
+  function mdCorp(s, cfg) { var k = (cfg && cfg.mdKind) || 'general'; return s.prCorp === 'on' && k !== 'fam' && k !== 'inh'; }
   function mdPrincipal(s, cfg) {
-    if (s.prCorp === 'on') return lgParty('위임인 (법인)', [['상　호', vOr(s.prName)], ['법인등록번호', vOr(s.prId)], ['본점 소재지', vOr(s.prAddr)], ['대 표 자', vOr(s.prCeo)], ['연　락　처', vOr(s.prTel)]]);
+    if (mdCorp(s, cfg)) return lgParty('위임인 (법인)', [['상　호', vOr(s.prName)], ['법인등록번호', vOr(s.prId)], ['본점 소재지', vOr(s.prAddr)], ['대 표 자', vOr(s.prCeo)], ['연　락　처', vOr(s.prTel)]]);
     var PL = cfg.prLabels || {};
-    return lgParty(cfg.prHead || '위임인 (본인)', [
+    return lgParty(cfg.prHead || (cfg.mdKind === 'inh' ? '위임인 (상속인)' : '위임인 (본인)'), [
       [PL.name || '성　명', vOr(s.prName)], [PL.id || '주민등록번호', vOr(s.prId)],
       [PL.addr || '주　소', vOr(s.prAddr)], [PL.tel || '연　락　처', vOr(s.prTel)],
     ]);
   }
-  function mdSignName(s) { return s.prCorp === 'on' ? vOr(s.prName) + (s.prCeo ? '　대표자 ' + esc(s.prCeo) : '') : vOr(s.prName); }
+  function mdSignName(s, cfg) { return mdCorp(s, cfg) ? vOr(s.prName) + (s.prCeo ? '　대표자 ' + esc(s.prCeo) : '') : vOr(s.prName); }
   function renderMandateReg(s, cfg) {
     var rows = [['부동산의 표시', vOr(s.reAddr)], ['등기원인과 그 연월일', vOr(s.regCause)], ['등 기 의 목 적', vOr(s.regPurpose)]];
     rows.push(['이 전 할 지 분', vOr(s.regShare)]);   // 공식 양식은 ④란이 늘 있다
     rows.push(['대　리　인', vOr(s.agName) + (s.agAddr ? '<br>' + esc(s.agAddr) : '')]);
     // 법인은 상호·본점과 대표자의 성명·주소(인터넷등기소 위임장 기재요령 ⑦)
-    var who = s.prCorp === 'on' ? vOr(s.prName) + (s.prAddr ? '<br>' + esc(s.prAddr) : '') + '<br>대표자 ' + vOr(s.prCeo) + (s.prCeoAddr ? '<br>' + esc(s.prCeoAddr) : '') : vOr(s.prName) + (s.prAddr ? '<br>' + esc(s.prAddr) : '');
+    var who = mdCorp(s, cfg) ? vOr(s.prName) + (s.prAddr ? '<br>' + esc(s.prAddr) : '') + '<br>대표자 ' + vOr(s.prCeo) + (s.prCeoAddr ? '<br>' + esc(s.prCeoAddr) : '') : vOr(s.prName) + (s.prAddr ? '<br>' + esc(s.prAddr) : '');
     return '<div class="lg-page md-reg">' +
       '<div class="lg-title">위 임 장</div>' +
       '<table class="lg-terms md-reg-tbl"><tbody>' + lgRows(rows) + '</tbody></table>' +
@@ -893,13 +903,17 @@
     var agent = lgParty('수임인 (대리인)', [
       ['성　명', vOr(s.agName)], ['주민등록번호', vOr(s.agId)],
       ['주　소', vOr(s.agAddr)], ['연　락　처', vOr(s.agTel)],
-      [s.prCorp === 'on' ? '소속·직위' : (cfg.relLabel || '위임인과의 관계'), vOr(s.relation)],
+      [mdCorp(s, cfg) ? '소속·직위' : (cfg.relLabel || '위임인과의 관계'), vOr(s.relation)],
     ]);
     var extra = [];
     if (mk === 're') {
       if (s.reAddr) extra.push(['부동산 소재지', esc(s.reAddr)]);
       if (s.reAmount) extra.push(['금　　액', esc(s.reAmount)]);
       if (s.reCounter) extra.push(['계약 상대방', esc(s.reCounter)]);
+    }
+    if (mk === 'inh') {
+      if (s.decName || s.decDate || s.decBirth) extra.push(['피 상 속 인', vOr(s.decName) + (s.decBirth ? '　(생년월일 ' + esc(s.decBirth) + ')' : '') + (s.decDate ? '　' + korDate(s.decDate) + ' 사망' : '')]);
+      if (s.bankName || s.bankAcct) extra.push(['금융기관·계좌', vOr(s.bankName) + (s.bankAcct ? '　' + esc(s.bankAcct) : '')]);
     }
     if (mk === 'car') {
       if (s.carNo) extra.push(['자동차등록번호', esc(s.carNo)]);
@@ -917,10 +931,11 @@
       '<div class="lg-sec">위임 내용</div>' +
       '<div class="lg-content">' + (esc(content) || '&nbsp;') + '</div>' +
       (extra.length ? '<table class="lg-terms"><tbody>' + lgRows(extra) + '</tbody></table>' : '') +
-      '<div class="lg-decl">' + (esc(s.lead) || (s.prCorp === 'on' ? '위 법인은' : '위 본인은') + ' 위 사람을 대리인으로 정하여, 위 위임 내용에 관한 일체의 권한을 위임합니다.') + '</div>' +
+      '<div class="lg-decl">' + (esc(s.lead) || (mdCorp(s, cfg) ? '위 법인은' : '위 본인은') + ' 위 사람을 대리인으로 정하여, 위 위임 내용에 관한 일체의 권한을 위임합니다.') + '</div>' +
       '<div class="lg-date">' + korDate(s.date) + '</div>' +
-      '<div class="lg-signline">위임인　<span class="lg-sign">' + mdSignName(s) + sealHTML(s, cfg) + '</span></div>' +
+      '<div class="lg-signline">위임인　<span class="lg-sign">' + mdSignName(s, cfg) + sealHTML(s, cfg) + '</span></div>' +
       (mk === 'car' && String(s.office || '').trim() ? '<div class="md-office">' + esc(s.office) + ' 귀하</div>' : '') +
+      (mk === 'inh' && String(s.bankName || '').trim() ? '<div class="md-office">' + esc(s.bankName) + ' 귀중</div>' : '') +
     '</div>';
   }
   // 지불각서(지불확약서) - 채무자가 채권자에게 일정 기일·방법으로 지불을 확약

@@ -130,6 +130,13 @@
         if (cur[k] !== undefined && JSON.stringify(cur[k]) !== JSON.stringify(oldSample[k])) next[k] = cur[k];
       });
       next.sealImg = cur.sealImg || null;
+      // 위임장: 개인만 쓰는 종류(가족관계·상속예금)로 오면 법인 상태를 끄고, 법인 예시 값은 개인 예시로 되돌린다
+      if (this.cfg.variant === 'mandate' && (this.cfg.mdKind === 'fam' || this.cfg.mdKind === 'inh') && next.prCorp === 'on') {
+        next.prCorp = '';
+        if (next.prName === '폼다 주식회사' || !next.prName) next.prName = this.sampleState.prName;
+        if (!next.prId) next.prId = this.sampleState.prId;
+        if (!next.relation) next.relation = this.sampleState.relation;
+      }
       this.applyState(next);
       var nm = document.getElementById('sealName');
       if (nm && next.sealImg) nm.textContent = '도장 적용됨';
@@ -364,7 +371,7 @@
       this.setVal('relation', s.relation); this.setVal('content', s.content); this.setVal('attach', s.attach); this.setVal('lead', s.lead);
       this.setVal('prName', s.prName); this.setVal('prId', s.prId); this.setVal('prAddr', s.prAddr); this.setVal('prTel', s.prTel);
       // 위임장 종류 칸(12/01)
-      ['prCeo', 'prCeoAddr', 'reAddr', 'reAmount', 'reCounter', 'reAccount', 'regCause', 'regShare', 'regPurpose', 'carNo', 'carModel', 'carVin', 'carFrom', 'carTo', 'office'].forEach(function (k) { this.setVal(k, s[k]); }, this);
+      ['decName', 'decBirth', 'decDate', 'bankName', 'bankAcct', 'prCeo', 'prCeoAddr', 'reAddr', 'reAmount', 'reCounter', 'reAccount', 'regCause', 'regShare', 'regPurpose', 'carNo', 'carModel', 'carVin', 'carFrom', 'carTo', 'office'].forEach(function (k) { this.setVal(k, s[k]); }, this);
       // 위임장: 법인 여부·계약/등기 구분에 따라 입력칸 구성이 달라지므로, 바뀌었으면 입력폼을 다시 그리고 값을 다시 넣는다
       if (this.cfg && this.cfg.variant === 'mandate' && !this._mdRe) {
         var mdKey = (this.cfg.mdKind || '') + '|' + (s.prCorp === 'on') + '|' + (s.reMode || '');
@@ -543,7 +550,7 @@
             period: '', attach: '', date: this.today(), prName: '', prId: '', prAddr: '', prTel: '', sealImg: null,
             // 종류별 칸(12/01). 계약/등기 구분과 법인 여부는 지금 화면 그대로 둔다
             prCeo: '', prCeoAddr: '', reMode: this.state.reMode, prCorp: this.state.prCorp, reType: '', reAddr: '', reAmount: '', reCounter: '', reRights: '', reAccount: '',
-            regCause: '', regPurpose: '', regShare: '', regSub: this.state.regSub, carNo: '', carModel: '', carVin: '', carTasks: '', carFrom: '', carTo: '', office: '', famRel: '',
+            regCause: '', regPurpose: '', regShare: '', regSub: this.state.regSub, carNo: '', carModel: '', carVin: '', carTasks: '', carFrom: '', carTo: '', office: '', famRel: '', decName: '', decBirth: '', decDate: '', bankName: '', bankAcct: '', inhTasks: '',
           });
         } else if (this.cfg.variant === 'pledge') {
           this.applyState({
@@ -713,6 +720,8 @@
       // 위임장: 공식 서식이 따로 있는 업무 안내, 가족관계증명서 위임장이 필요한 관계인지
       var ob = document.getElementById('mdOffBox');
       if (ob) { var oc = MD_OFFICIAL[st.mdOff]; ob.innerHTML = oc || ''; ob.style.display = oc ? '' : 'none'; }
+      var mw = document.getElementById('mdWarn');
+      if (mw) { var bad = st.decDate && st.date && st.date < st.decDate; mw.textContent = bad ? '작성일이 사망일보다 앞입니다. 사망일 이후에 작성·발급한 위임장과 인감증명서를 요구하는 은행이 있습니다.' : ''; mw.style.display = bad ? '' : 'none'; }
       var fh = document.getElementById('famRelHelp');
       if (fh) fh.innerHTML = st.famRel === 'self' ? '<b>위임장이 필요 없습니다.</b> 배우자와 직계혈족(부모·자녀·조부모·손자녀)은 본인처럼 직접 신청할 수 있습니다(가족관계등록법 제14조). 신분증만 가지고 가세요. 인터넷(전자가족관계등록시스템)으로는 본인·배우자·부모·자녀만 발급할 수 있어 조부모·손자녀는 창구를 이용합니다(법 제14조의2).'
         : st.famRel === 'other' ? '<b>위임장이 필요합니다.</b> 형제자매나 그 밖의 사람은 이 위임장 원본과 위임인의 신분증 사본을 함께 내야 합니다.' : '';
@@ -747,7 +756,7 @@
       if (this._reqWarned === id) { this._reqWarned = null; var ne = document.getElementById('f-' + id); if (ne) ne.classList.remove('need'); }
       var prev = this.state[id];
       this.state[id] = v;
-      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason') this.syncPick();
+      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
       // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)

@@ -262,7 +262,6 @@ export const PAGES = [
     <ul>
       <li>개인정보침해 신고센터(한국인터넷진흥원): <a href="https://privacy.kisa.or.kr" target="_blank" rel="noopener">privacy.kisa.or.kr</a> / 국번없이 118</li>
       <li>개인정보 분쟁조정위원회: <a href="https://www.kopico.go.kr" target="_blank" rel="noopener">www.kopico.go.kr</a> / 국번없이 1833-6972</li>
-      <li>대검찰청 사이버수사과: <a href="https://www.spo.go.kr" target="_blank" rel="noopener">www.spo.go.kr</a> / 국번없이 1301</li>
       <li>경찰청 사이버수사국: <a href="https://ecrm.police.go.kr" target="_blank" rel="noopener">ecrm.police.go.kr</a> / 국번없이 182</li>
     </ul>
     <h2>9. 고지의 의무</h2>

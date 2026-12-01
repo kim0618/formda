@@ -30,21 +30,43 @@ ${footer()}
 `;
 }
 
-// 결제 painted-door 블록 (수요검증). 단건=전 문서 도구, 구독=비즈니스 문서만(WTP 높음).
+// 미리보기 아래 블록(2026-12-01 개편): 도구에 맞는 제휴 카드 하나(없으면 블록 없음).
+// 워터마크는 전면 폐지(tokens.css), 저장 직후 프리미엄 기능 출시 알림 팝업은 engine/pay.js.
+// 제휴 카드는 제이퍼 제휴 카드와 같은 모양: 아이콘 타일·제목·설명·'광고' 알약·›, 아래 한 줄 고지.
+const AFF_ICON = {
+  briefcase: '<path d="M10 6V5a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v1"/><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 12h18"/>',
+  receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+};
+// 도구 slug → 제휴. 링크는 텐핑에서 페이지별로 발급('소문 URL 추가하기'), 받기 전에는 표시만 확인용.
+const ALBAMON = { icon: 'briefcase', title: '직원 구할 땐 알바몬', desc: '알바몬 기업회원 · 가입 시 쿠폰 증정', disc: '※ 가입 시 폼다가 텐핑을 통해 수수료를 받습니다.' };
+// 링크프라이스 바로빌(전자세금계산서 14%, PC 결제만 인정, 쿠키 20일). 폼다 사이트 A100710911로 12/1 승인. 카드가 PC에서만 보여 조건과 맞음
+const BAROBILL = { icon: 'receipt', title: '세금계산서 발행은 바로빌', desc: '바로빌 · 전자세금계산서 발행 서비스', href: 'https://lase.kr/click.php?m=barobill&a=A100710911&l=0000', disc: '※ 결제 시 폼다가 링크프라이스를 통해 수수료를 받습니다.' };
+const AFF = {
+  // 거래 서류를 만드는 사업자 = 세금계산서도 발행
+  'estimate': BAROBILL, 'statement': BAROBILL, 'receipt': BAROBILL, 'invoice': BAROBILL, 'order': BAROBILL,
+  // 텐핑 알바몬 기업회원가입(42,000원, 2026-12-31 종료). 사장님·인사 담당이 쓰는 문서에만. 링크는 문서별로 따로 발급(cpa\\tenping_links3.md)
+  'employment-contract': { ...ALBAMON, href: 'https://iryan.kr/t8hg0mjghf' },
+  'payslip': { ...ALBAMON, href: 'https://iryan.kr/t8hg0mjghg' },
+  'resignation-certificate': { ...ALBAMON, title: '빈자리 채울 직원, 알바몬에서', href: 'https://iryan.kr/t8hg0mjn68' },
+  'employment': { ...ALBAMON, href: 'https://iryan.kr/t8hg0mjvw4' },
+  'career-certificate': { ...ALBAMON, href: 'https://iryan.kr/t8hg0mjghh' },
+};
+function affHTML(tool) {
+  const a = AFF[tool.slug];
+  if (!a) return '';
+  const ico = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AFF_ICON[a.icon] || AFF_ICON.briefcase}</svg>`;
+  return `<div class="fd-aff">
+      <a class="fd-aff-card" href="${a.href}" target="_blank" rel="noopener noreferrer sponsored" onclick="Formda.track && Formda.track('affiliate_click', { doc_type: '${tool.slug}' })">
+        <span class="fd-aff-ico">${ico}</span>
+        <span class="fd-aff-txt"><b>${a.title}</b><span>${a.desc}</span></span>
+      </a>
+      <p class="fd-aff-disc">${a.disc}</p>
+    </div>`;
+}
 function pricingBlock(tool) {
-  return `<div class="fd-pricing no-print" data-doc="${tool.slug}">
-    <span class="fd-price-lead">더 깔끔하게, 반복 작업은 더 빠르게</span>
-    <div class="fd-price-btns">
-      <button type="button" class="fd-price-btn single" onclick="Formda.pay.open('single')">
-        <span class="fp-t">워터마크 없이 저장</span><span class="fp-p">건당 1,000원</span>
-        <span class="fp-note">지금 보는 문서 1건</span>
-      </button>
-      <button type="button" class="fd-price-btn sub" onclick="Formda.pay.open('subscribe')">
-        <span class="fp-t">무제한 저장</span><span class="fp-p">월 4,900원</span>
-        <span class="fp-note">전체 문서 워터마크 제거 무제한</span>
-      </button>
-    </div>
-  </div>`;
+  const aff = affHTML(tool);
+  if (!aff) return '';
+  return `<div class="fd-pricing no-print" data-doc="${tool.slug}">${aff}</div>`;
 }
 
 export function toolPage(tool) {
@@ -80,7 +102,7 @@ ${header(tool.category)}
   <div class="crumb"><a href="/">홈</a> › <a href="/category/${cat.slug}.html">${cat.label}</a> › ${tool.navTitle}</div>
   <h1 class="title">${tool.navTitle} 작성기</h1>
   <p class="use-lead"><b>${tool.use}</b>${tool.example ? ` <span class="use-eg">예: ${tool.example}</span>` : ''}</p>
-  <p class="subtitle">입력만 하면 ${tool.navTitle} PDF·PNG로 바로 완성됩니다. 가입 없이 무료.</p>
+  <p class="subtitle">입력만 하면 ${tool.navTitle} PDF·PNG로 바로 완성됩니다. 가입 없이 무료, 워터마크 없이 저장됩니다.</p>
   ${trustBadge()}
   ${steps()}
 
@@ -108,8 +130,11 @@ ${header(tool.category)}
       <div class="pane-head">
         <span class="pv-label">미리보기</span>
         <div class="head-actions no-print">
-          <button class="mini-btn pv-exp" type="button" onclick="Formda.app.downloadPNG(this)">PNG 저장</button>
-          <button class="mini-btn primary pv-exp" type="button" onclick="Formda.app.downloadPDF(this)">PDF 다운로드</button>
+          <div class="save-group" role="group" aria-label="워터마크 없이 저장">
+            <button class="sg-label" type="button" title="저장한 PDF·PNG에 로고나 사이트 주소가 붙지 않습니다" onclick="Formda.app.downloadPDF(this.parentNode.querySelector('.sg-pdf'))">워터마크 없이 저장</button>
+            <button class="sg-btn" type="button" onclick="Formda.app.downloadPNG(this)">PNG</button>
+            <button class="sg-btn sg-pdf" type="button" onclick="Formda.app.downloadPDF(this)">PDF</button>
+          </div>
           <div class="zoom">
             <button type="button" onclick="Formda.app.zoomOut()" aria-label="축소">−</button>
             <button type="button" class="zoom-pct" onclick="Formda.app.zoomReset()" aria-label="맞춤"><span id="zoomLabel">100%</span></button>
@@ -132,8 +157,7 @@ ${header(tool.category)}
 <!-- 모바일 하단 고정 다운로드 바 -->
 <div class="mobile-bar no-print">
   <button class="btn btn-ghost" onclick="Formda.app.downloadPNG(this)">PNG</button>
-  <button class="btn btn-primary btn-pdf" onclick="Formda.app.downloadPDF(this)">PDF 다운로드</button>
-  <button class="btn btn-buy" onclick="Formda.pay.open('single')" aria-label="워터마크 제거">✦ 제거</button>
+  <button class="btn btn-primary btn-pdf" onclick="Formda.app.downloadPDF(this)">PDF 저장 · 워터마크 없음</button>
 </div>
 
 ${footer()}
@@ -163,12 +187,11 @@ function guideIco(key) {
 }
 
 // 저장·요금 안내 공통 FAQ (전 도구 동일). 무료/워터마크 경계를 정직하게 명시하되,
-// 워터마크 제거는 수요검증(painted-door)이라 "준비 중·알림 신청"으로 안내한다.
+// 2026-12-01부터 워터마크 전면 폐지: 모든 저장본에 로고·사이트 주소가 붙지 않는다.
 const SAVE_FAQ = [
   { q: '저장은 무료인가요?', a: '네. 가입이나 결제 없이 완성한 문서를 PDF·PNG로 무료 저장할 수 있습니다. 문서 내용과 작성 기능에는 제한이 없습니다.' },
   { q: 'PDF와 PNG 둘 다 무료인가요?', a: '네, 두 형식 모두 무료입니다. 인쇄용은 PDF, 카톡·메일 첨부용은 PNG로 저장하시면 됩니다.' },
-  { q: '무료로 저장하면 워터마크가 붙나요?', a: '무료 저장본에는 폼다 로고 워터마크와 하단에 사이트 주소가 옅게 표기됩니다. 문서 자체는 그대로 사용할 수 있습니다.' },
-  { q: '워터마크만 없앨 수는 없나요?', a: '워터마크 없이 저장하는 기능을 준비하고 있습니다. 미리보기 아래 버튼에서 알림을 신청하시면 출시 시 가장 먼저 안내해 드립니다.' },
+  { q: '저장한 문서에 워터마크가 붙나요?', a: '아니요. 무료로 저장한 PDF·PNG에도 폼다 로고나 사이트 주소가 붙지 않습니다. 작성한 내용 그대로 저장됩니다.' },
 ]
   .map((f) => `<div class="g-faq-item"><p class="faq-q">Q. ${f.q}</p><p>${f.a}</p></div>`)
   .join('\n');

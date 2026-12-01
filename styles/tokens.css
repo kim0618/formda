@@ -204,7 +204,7 @@ img { max-width: 100%; }
 .addrow:disabled { opacity: .5; cursor: default; border-style: solid; color: var(--gray-soft); }
 
 /* ---------- 미리보기 (A4 문서) ---------- */
-.preview-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px; }
+.preview-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 16px; }   /* 12/1 위아래 회색 여백 16→10px */
 .pv-label { font-size: 13px; font-weight: 700; color: var(--ink); display: inline-flex; align-items: center; gap: 7px; }
 .pv-label::before { content: ''; width: 7px; height: 7px; border-radius: 2px; background: var(--point); }
 .zoom { display: flex; align-items: center; gap: 2px; background: var(--white); border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
@@ -242,6 +242,9 @@ body.fd-premium .doc-wm { display: none; }
   font-size: 9px; letter-spacing: .03em; color: #c2c8d0; pointer-events: none; }
 .doc-page.card .doc-url { bottom: 8px; font-size: 7px; }
 body.fd-premium .doc-url { display: none; }
+/* 2026-12-01 워터마크 전면 폐지(사업자등록 전 결제 없음): 미리보기·인쇄·저장 모두 로고·하단 주소 숨김. 되살리려면 이 두 줄만 지우면 됨 */
+.doc-wm { display: none !important; }
+.doc-url { display: none !important; }
 /* 장식용 미리보기(홈 히어로·기능·썸네일)는 워터마크·URL 제외 */
 .hero-doc .doc-wm, .feat-doc .doc-wm, .thumb-doc .doc-wm,
 .hero-doc .doc-url, .feat-doc .doc-url, .thumb-doc .doc-url { display: none; }
@@ -1304,7 +1307,7 @@ table + .lg-sec, .lg-parties + .lg-sec { margin-top: 18px; }   /* 11/27: 표에 
    ============================================================ */
 
 /* 도구 페이지: 다운로드 버튼 아래 가격 옵션 */
-.fd-pricing { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.fd-pricing { margin-top: 10px; }   /* 12/1 제휴 카드 한 줄로 바뀌며 점선·위 여백(12+12px) 제거 */
 .fd-price-lead { display: block; font-size: 12px; color: var(--gray); margin-bottom: 7px; }
 .fd-price-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .fd-price-btn { flex: 1; min-width: 130px; display: flex; flex-direction: column; gap: 1px;
@@ -1318,6 +1321,49 @@ table + .lg-sec, .lg-parties + .lg-sec { margin-top: 18px; }   /* 11/27: 표에 
 /* 혜택 한 줄: 가격 아래 담백한 둘째 줄(카드 크기 유지, 상자·구분선 없음) */
 .fd-price-btn .fp-note { margin-top: 2px; font-size: 11px; line-height: 1.3; color: var(--gray); }
 .fd-price-btn.sub .fp-note { color: var(--point-dark); font-weight: 600; }
+
+/* 2026-12-01 미리보기 아래 제휴 카드(제이퍼 제휴 카드와 같은 모양). 맞는 제휴가 없는 도구는 블록 없음 */
+.fd-aff { display: flex; flex-direction: column; gap: 4px; }
+/* 얇고 긴 한 줄 카드: 아이콘·제목·설명 한 줄, 오른쪽에 회색 '광고' 알약과 › */
+.fd-aff-card { position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 86px 8px 10px;
+  border-radius: var(--radius-sm); text-decoration: none; color: var(--ink);
+  background: linear-gradient(100deg, var(--white) 55%, var(--point-soft) 100%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--point) 22%, transparent); transition: box-shadow .15s; }
+.fd-aff-card:hover { box-shadow: 0 0 0 1.5px var(--point); }
+.fd-aff-card::before { content: '광고'; position: absolute; right: 32px; top: 50%; transform: translateY(-50%); padding: 0 7px;
+  border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); background: var(--white); color: var(--gray);
+  font-size: 11px; font-weight: 700; line-height: 17px; }
+.fd-aff-card::after { content: ''; position: absolute; right: 15px; top: 50%; width: 7px; height: 7px; margin-top: -4px;
+  border-top: 2px solid #9ca3af; border-right: 2px solid #9ca3af; transform: rotate(45deg); }
+.fd-aff-ico { flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px;
+  background: linear-gradient(145deg, var(--point-soft), color-mix(in srgb, var(--point) 16%, #fff)); color: var(--point); }
+.fd-aff-ico svg { width: 18px; height: 18px; }
+.fd-aff-txt { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 1px; }
+.fd-aff-txt b { font-size: 13.5px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+.fd-aff-txt span { font-size: 12px; color: var(--gray); }
+.fd-aff-disc { margin: 0; padding: 0 2px; font-size: 11px; color: #9ca3af; }
+/* 저장 버튼 묶음(12/1): [워터마크 없이 저장 | PNG | PDF] 한 테두리. 제목 부분을 누르면 PDF 저장. 980px 이하는 하단 바가 대신함 */
+.save-group { display: inline-flex; align-items: stretch; border: 1px solid #c7cdf7; border-radius: 8px; overflow: hidden; background: var(--white); }
+.save-group button { border: 0; margin: 0; font-family: inherit; line-height: 1.2; cursor: pointer; }
+.sg-label { display: inline-flex; align-items: center; gap: 5px; padding: 0 11px; font-size: 12.5px; font-weight: 600; color: var(--ink); background: var(--white); white-space: nowrap; }
+.sg-label::before { content: '✓'; color: #059669; font-weight: 800; }
+.sg-btn { padding: 7px 13px; font-size: 12.5px; font-weight: 700; color: var(--point); background: var(--point-soft); border-left: 1px solid #c7cdf7 !important; white-space: nowrap; }
+.sg-btn.sg-pdf { color: #fff; background: var(--point); border-left-color: var(--point) !important; }
+.sg-btn:hover { background: #e0e7ff; } .sg-btn.sg-pdf:hover { background: var(--point-dark); }
+.sg-btn:disabled { opacity: .7; cursor: default; }
+@media (max-width: 980px) { .save-group { display: none; } }
+/* 저장 뒤 프리미엄 알림 팝업 */
+.fd-feat-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; padding: 0; }
+.fd-feat-list li { display: flex; align-items: flex-start; gap: 11px; padding: 10px 12px; border-radius: 10px; background: var(--bg); }
+.fd-feat-ico { flex-shrink: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--white);
+  box-shadow: 0 0 0 1px var(--line); color: var(--point); }
+.fd-feat-ico svg { width: 17px; height: 17px; }
+.fd-feat-list b { display: block; font-size: 14px; font-weight: 700; color: var(--ink); }
+.fd-feat-list em { display: block; margin-top: 2px; font-style: normal; font-size: 12.5px; line-height: 1.45; color: var(--gray); }
+.fd-modal-badge.ok { color: #047857; background: #ecfdf5; }
+.fd-opt { color: var(--gray); font-weight: 400; }
+.fd-snooze { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 12.5px; color: var(--gray); cursor: pointer; }
+.fd-snooze[hidden] { display: none; }
 
 /* 모바일 하단바 워터마크 제거 버튼 */
 .mobile-bar .btn-buy { flex: .8; background: var(--point-soft); color: var(--point-dark); font-size: 13px; }

@@ -238,7 +238,7 @@
   // 가족관계등록예규(문서 양식) 별지 12호, 부동산등기규칙 60·62·67조·인터넷등기소 위임장 양식, 자동차등록규칙 33조
   function mandateForm(cfg) {
     var st = cfg._st || {}, mk = cfg.mdKind || 'general';
-    var corp = st.prCorp === 'on' && mk !== 'fam', reg = mk === 're' && st.reMode === 'reg';
+    var corp = st.prCorp === 'on' && mk !== 'fam' && mk !== 'inh', reg = mk === 're' && st.reMode === 'reg';
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
     var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
     var ta = function (id, label, ph, rows, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
@@ -261,8 +261,8 @@
           '<p class="field-help">대법원 예규가 정한 <b>위임장 서식(제12호)</b> 그대로 만들어집니다. 위임인이 서명하거나 도장을 찍은 <b>원본</b>과 <b>위임인의 신분증 사본</b>을 함께 내야 합니다. 서식 맨 위 "접수공무원의 수임인 신분확인" 칸은 비워 두세요(창구 공무원이 날인합니다).</p>' +
         '</div>';
     }
-    var prSec = '<div class="form-sec"><h2>위임인 (맡기는 사람)</h2>' +
-      (mk === 'fam' ? '' : '<div class="aw-chips small" style="margin-bottom:10px">' + pick('prCorp', 'on', '위임인이 법인') + '</div>') +
+    var prSec = '<div class="form-sec"><h2>' + (mk === 'inh' ? '위임인 (오지 못하는 상속인)' : '위임인 (맡기는 사람)') + '</h2>' +
+      (mk === 'fam' || mk === 'inh' ? '' : '<div class="aw-chips small" style="margin-bottom:10px">' + pick('prCorp', 'on', '위임인이 법인') + '</div>') +
       (corp
         ? '<div class="row2">' + lf('prName', '상호(법인명)', '폼다 주식회사') + lf('prCeo', '대표자', '김폼다') + '</div>' +
           (reg ? '' : '<div class="row2">' + lf('prId', '법인등록번호', '110111-1234567') + lf('prTel', '연락처', '02-0000-0000') + '</div>') +
@@ -302,6 +302,19 @@
             '<p class="field-help">부동산을 파는 일이면 매수인의 성명·주소·주민등록번호가 적힌 <b>부동산 매도용 인감증명서</b>가 필요합니다(인감증명법 시행령 제13조). 위임장에는 인감도장을 찍고, 인감증명서와 위임인 신분증 사본을 함께 주세요. 대금은 위임인 명의 계좌로 받도록 적어 두는 것이 안전합니다.</p>' +
             ta('content', '추가로 적을 내용 (선택)', '비워 두면 위 칸으로 위임 내용을 만듭니다.', 2)) +
         '</div>';
+    } else if (mk === 'inh') {
+      // 12/01 상속예금 위임장: 오지 못하는 상속인이 대표상속인 등에게 상속예금 처리를 맡김(KB·IBK·농협·신한 안내)
+      body = '<div class="form-sec"><h2>상속예금 위임 내용</h2>' +
+        '<div class="row2">' + lf('decName', '돌아가신 분(피상속인) 성명', '홍판서') + lf('decBirth', '피상속인 생년월일 (선택)', '1940-03-15') + '</div>' +
+        '<div class="field"><label>사망일</label><input id="f-decDate" type="date" oninput="Formda.app.onField(\'decDate\', this.value)"></div>' +
+        '<div class="row2">' + lf('bankName', '금융기관·지점', '○○은행 ○○지점') + lf('bankAcct', '계좌번호 (선택)', '예: 123-456-789012') + '</div>' +
+        '<div class="field"><label>맡길 업무</label><div class="aw-chips small">' +
+          multi('inhTasks', 'pay', '지급·해지') + multi('inhTasks', 'docs', '청구서·약정서 서명') + multi('inhTasks', 'rename', '명의변경') + multi('inhTasks', 'cont', '계속거래') + multi('inhTasks', 'cert', '잔액증명·거래내역 발급') + '</div></div>' +
+        '<p class="field-help need-text" id="mdWarn" style="display:none"></p>' +
+        '<p class="field-help">은행은 보통 위임장에 <b>인감증명서와 일치하는 인감</b>을 찍고 인감증명서를 첨부하거나, 본인서명사실확인서와 같은 서명을 하게 합니다. 이 서류는 <b>3개월 이내 발급분</b>을 요구하는 은행이 많고, <b>사망일 이후에 작성·발급</b>한 것을 요구하는 곳도 있습니다(지역농협·우리은행 안내). 본인서명사실확인서는 발급받을 때 용도(상속예금 지급 위임)와 위임받는 사람 정보를 적어 달라고 하세요. 금융기관에 낼 인감증명서는 온라인으로 발급받을 수 없습니다(인감증명법 시행령 제13조).</p>' +
+        '<p class="field-help">은행이 지급청구서·손해담보약정서에 상속인 서명을 받기도 하니 그 권한도 맡기려면 "청구서·약정서 서명"을 켜세요. 오지 못하는 상속인이 여럿이면 각자 한 장씩 만드세요(은행 양식은 한 장에 여러 명이 적기도 합니다). 은행마다 자체 양식·전자위임장이 있으니 미리 지점에 확인하세요. 소액(예: 300만원 이하)은 상속인 한 명이 찾을 수 있게 하는 은행도 있지만, 대리인 신청은 받지 않는 은행도 있습니다.</p>' +
+        ta('content', '추가로 적을 내용 (선택)', '비워 두면 위 칸으로 위임 내용을 만듭니다.', 2) +
+        '</div>';
     } else if (mk === 'car') {
       body = '<div class="form-sec"><h2>자동차 위임 내용</h2>' +
         '<div class="row2">' + lf('carNo', '자동차등록번호', '12가 3456') + lf('carModel', '차명 (선택)', '쏘나타') + '</div>' +
@@ -317,7 +330,7 @@
     var tail = '<div class="form-sec"><h2>작성·서명</h2>' +
       lf('date', '작성일자', '', 'date') +
       (mk === 're' && !reg ? '<div class="row2">' + lf('period', '위임 기간 (선택)', '2026-12-01 ~ 2026-12-31') + lf('attach', '첨부서류 (선택)', '인감증명서 1부') + '</div>' : '') +
-      (mk === 'car' ? lf('attach', '첨부서류 (선택)', '위임자 신분증 사본 1부') : '') +
+      (mk === 'car' || mk === 'inh' ? lf('attach', '첨부서류 (선택)', mk === 'inh' ? '위임인 인감증명서 1부' : '위임자 신분증 사본 1부') : '') +
       sealField(cfg, corp ? '법인인감 (선택)' : '위임인 인감·도장 (선택)') +
       '</div>';
     var off = mk === 'general'
@@ -325,7 +338,7 @@
           '<p class="field-help" style="margin-top:0">아래 업무는 법령이 정한 서식만 받아 폼다 위임장으로는 처리되지 않습니다. 누르면 써야 할 서식을 알려 드립니다.</p>' +
           '<div class="aw-chips small">' + pick('mdOff', 'ingam', '인감증명서 발급') + pick('mdOff', 'jumin', '주민등록 등·초본') + pick('mdOff', 'jeonip', '전입신고') + pick('mdOff', 'med', '병원 진료기록') + '</div>' +
           '<div class="md-off-box" id="mdOffBox" style="display:none"></div>' +
-          '<p class="field-help">가족관계증명서·부동산·자동차는 위 종류 버튼에서 고르면 그 용도에 맞는 위임장이 만들어집니다.</p>' +
+          '<p class="field-help">가족관계증명서·부동산·상속예금·자동차는 위 종류 버튼에서 고르면 그 용도에 맞는 위임장이 만들어집니다.</p>' +
         '</div>'
       : '';
     return off + prSec + agSec + body + tail;
