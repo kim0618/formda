@@ -1546,3 +1546,29 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .rs-ack-h { font-weight: 700; margin-bottom: 4px; }
 .rs-ack-b { margin-bottom: 6px; }
 .rs-ack-s { white-space: pre; }
+/* 12/01 위임장 종류 */
+.md-off-box { margin: 10px 0 6px; padding: 12px 14px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; background: #f8fafc; font-size: 13px; line-height: 1.65; }
+.md-off-box a { color: var(--accent, #4338ca); font-weight: 600; }
+.md-office { text-align: right; font-size: 15px; font-weight: 700; margin-top: 18px; }
+.md-reg-tbl .k { width: 24%; }
+.md-reg .lg-title { margin-bottom: 26px; }
+.md-seal { margin-left: 8px; }
+.md-fam { font-size: 13.5px; }
+.md-fam-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.md-fam-no { font-size: 12px; color: #444; }
+.md-fam-chk { border-collapse: collapse; font-size: 11px; }
+.md-fam-chk td { border: 1px solid #888; padding: 4px 8px; text-align: center; line-height: 1.4; }
+.md-fam-chk .md-fam-stamp { width: 52px; }
+.md-fam-h { font-weight: 700; margin: 10px 0 6px; }
+.md-fam-tbl .k { width: 26%; }
+.md-fam-p { line-height: 1.9; margin: 14px 0; word-break: keep-all; }
+.md-fam-c { text-align: center; font-weight: 700; margin: 10px 0; }
+.md-fam-sg { color: #666; font-size: 12px; }
+.md-fam-att { margin: 14px 0 10px; line-height: 1.8; }
+.md-fam-note { font-size: 11.5px; line-height: 1.7; color: #333; border-top: 1px solid #ccc; padding-top: 8px; word-break: keep-all; }
+.md-fam-box { border: 1px solid #c6cad1; padding: 8px 12px; }
+.md-fam-line { line-height: 1.95; }
+.md-fam-k { display: inline-block; min-width: 92px; color: #333; }
+.md-fam-u { text-decoration: underline; text-underline-offset: 3px; }
+.md-reg-sign .md-reg-stamp { width: 18%; text-align: center; vertical-align: middle; }
+.md-reg-stamp-h { font-size: 12px; color: #555; margin-bottom: 6px; letter-spacing: 2px; }

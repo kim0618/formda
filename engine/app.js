@@ -5,6 +5,15 @@
   root.Formda = root.Formda || {};
   var F = root.Formda;
 
+  // 12/01 위임장: 법령이 서식을 정해 둔 업무 안내(법제처 서식 페이지 링크는 개정돼도 현행 서식이 열리는 형식)
+  var MD_LAW = 'https://www.law.go.kr/LSW/lsBylInfoPLinkR.do?', MD_TAIL = '&bylCls=BF&bylEfYd=&bylEfYdYn=Y';
+  var mdLink = function (q, t) { return '<a href="' + MD_LAW + q + MD_TAIL + '" target="_blank" rel="noopener">' + t + '</a>'; };
+  var MD_OFFICIAL = {
+    ingam: '<b>인감증명서 발급 위임장</b>은 인감증명법 시행령 별지 제13호서식(재외국민 등은 제13호의2·제13호의3서식)을 써야 합니다(시행령 제13조). ' + mdLink('lsNm=인감증명법시행령&bylNo=0013&bylBrNo=00', '서식 받기') + '<br>위임자 본인이 직접 자필로 써야 하고, 대리인이 대신 쓰거나 컴퓨터로 출력한 위임장은 받아 주지 않습니다(법제처 법령해석 23-0997, 행정안전부 인감증명 사무편람). 서명은 사인 형태도 되며 날인은 인감도장이 아니어도 됩니다. 위임장은 6개월 동안 유효하고, 대리인은 17세 이상이어야 하며 위임자와 대리인의 주민등록증 등을 함께 냅니다.',
+    jumin: '<b>주민등록 등·초본 대리 발급</b>은 주민등록법 시행규칙 별지 제9호서식 "주민등록표 열람 또는 등·초본 교부 신청서(위임용)"를 씁니다. ' + mdLink('lsNm=주민등록법시행규칙&bylNo=0009&bylBrNo=00', '서식 받기') + '<br>주민센터에도 있습니다. 정부24 온라인은 대리 신청이 안 됩니다.',
+    jeonip: '<b>전입신고</b>는 별도 위임장이 아니라 주민등록법 시행령 별지 제15호의2서식(위임용 전입신고서) 안의 위임 칸에 세대주가 서명합니다. ' + mdLink('lsNm=주민등록법시행령&bylNo=0015&bylBrNo=02', '서식 받기') + '<br>전입하는 본인이나 세대를 관리하는 사람은 직접 신고할 수 있습니다. 세대주의 위임을 받아 신고할 수 있는 사람은 세대주의 배우자, 직계혈족, 배우자의 직계혈족, 직계혈족의 배우자로 한정되어 친구나 지인은 위임받을 수 없고(법 제11조), 세대주의 신분증을 함께 제시해야 합니다.',
+    med: '<b>병원 진료기록 열람·사본 발급</b>은 환자가 자필 서명한 의료법 시행규칙 별지 제9호의2서식 동의서와 제9호의3서식 위임장 두 장을 냅니다(시행규칙 제13조의3). ' + mdLink('lsNm=의료법시행규칙&bylNo=0009&bylBrNo=02', '동의서') + ' · ' + mdLink('lsNm=의료법시행규칙&bylNo=0009&bylBrNo=03', '위임장') + '<br>환자와 대리인의 신분증 사본도 함께 냅니다. 병원 원무과에도 서식이 있습니다.'
+  };
   var app = {
     cfg: null,       // doc 설정 (라벨/문서명)
     docType: null,
@@ -130,6 +139,7 @@
         if (kind.id === this.kinds[0].id) u.searchParams.delete('kind'); else u.searchParams.set('kind', kind.id);
         window.history.replaceState(null, '', u.pathname + u.search + u.hash);
       } catch (e) {}
+      if (this.overflowing && this.overflowing()) this.toast('이 종류에서는 한 장을 넘습니다. 긴 칸을 줄여 주세요.');
       if (F.track) F.track('select_kind', { doc_type: this.slug || this.docType, kind: kind.id });
     },
 
@@ -353,6 +363,18 @@
       this.setVal('agName', s.agName); this.setVal('agId', s.agId); this.setVal('agAddr', s.agAddr); this.setVal('agTel', s.agTel);
       this.setVal('relation', s.relation); this.setVal('content', s.content); this.setVal('attach', s.attach); this.setVal('lead', s.lead);
       this.setVal('prName', s.prName); this.setVal('prId', s.prId); this.setVal('prAddr', s.prAddr); this.setVal('prTel', s.prTel);
+      // 위임장 종류 칸(12/01)
+      ['prCeo', 'prCeoAddr', 'reAddr', 'reAmount', 'reCounter', 'reAccount', 'regCause', 'regShare', 'regPurpose', 'carNo', 'carModel', 'carVin', 'carFrom', 'carTo', 'office'].forEach(function (k) { this.setVal(k, s[k]); }, this);
+      // 위임장: 법인 여부·계약/등기 구분에 따라 입력칸 구성이 달라지므로, 바뀌었으면 입력폼을 다시 그리고 값을 다시 넣는다
+      if (this.cfg && this.cfg.variant === 'mandate' && !this._mdRe) {
+        var mdKey = (this.cfg.mdKind || '') + '|' + (s.prCorp === 'on') + '|' + (s.reMode || '');
+        if (mdKey !== this._mdKey) {
+          this._mdKey = mdKey; this._mdRe = true;
+          var fp = document.getElementById('formPanel');
+          if (fp) { var c2 = JSON.parse(JSON.stringify(this.cfg)); c2._st = s; fp.innerHTML = F.formEngine[this.docType](c2); }
+          this.applyState(s); this._mdRe = false; return;
+        }
+      }
       // 내용증명 (content-proof) 필드
       this.setVal('subject', s.subject); this.setVal('deadline', s.deadline);
       this.setVal('srName', s.srName); this.setVal('srId', s.srId); this.setVal('srAddr', s.srAddr); this.setVal('srTel', s.srTel);
@@ -519,6 +541,9 @@
           this.applyState({
             agName: '', agId: '', agAddr: '', agTel: '', relation: '', content: '',
             period: '', attach: '', date: this.today(), prName: '', prId: '', prAddr: '', prTel: '', sealImg: null,
+            // 종류별 칸(12/01). 계약/등기 구분과 법인 여부는 지금 화면 그대로 둔다
+            prCeo: '', prCeoAddr: '', reMode: this.state.reMode, prCorp: this.state.prCorp, reType: '', reAddr: '', reAmount: '', reCounter: '', reRights: '', reAccount: '',
+            regCause: '', regPurpose: '', regShare: '', regSub: this.state.regSub, carNo: '', carModel: '', carVin: '', carTasks: '', carFrom: '', carTo: '', office: '', famRel: '',
           });
         } else if (this.cfg.variant === 'pledge') {
           this.applyState({
@@ -643,20 +668,54 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter') && this.state[id] === v) v = '';   // 다시 누르면 해제
-      var prev = this.state[id];
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      var prev = this.state[id], ov0 = this.overflowAmount();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
-      // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙)
-      if (this.overflowing()) {
+      // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
+      if (this.overflowing() && this.overflowAmount() > ov0) {
         this.state[id] = prev; this.setVal(id, prev == null ? '' : prev); this.renderDoc();
-        this.toast('문서 한 장 분량을 넘어 넣을 수 없어요. 인수인계나 합의 사항을 줄이면 넣을 수 있어요.');
+        this.toast(this.cfg && this.cfg.variant === 'resignation' ? '문서 한 장 분량을 넘어 넣을 수 없어요. 인수인계나 합의 사항을 줄이면 넣을 수 있어요.' : '문서 한 장 분량을 넘어 바꿀 수 없어요. 다른 칸을 줄이면 바꿀 수 있어요.');
       }
       this.syncPick();
+      if (id === 'prCorp' && this.state.prCorp !== prev) {
+        // 주민번호↔법인등록번호, 관계↔소속은 뜻이 달라 비운다. 이름·첨부가 예시 그대로면 법인용 예시로 바꾼다
+        var ex = this.sampleState || {}, on = this.state.prCorp === 'on';
+        this.state.prId = ''; this.state.relation = '';
+        if (on && (this.state.prName === ex.prName || !this.state.prName)) { this.state.prName = '폼다 주식회사'; this.state.prCeo = this.state.prCeo || '김폼다'; }
+        if (!on && this.state.prName === '폼다 주식회사') { this.state.prName = ex.prName || ''; this.state.prCeo = ''; }
+        var at = String(this.state.attach || '');
+        if (on && at && at === String(ex.attach || '')) this.state.attach = '법인인감증명서 1부';
+        if (!on && at === '법인인감증명서 1부') this.state.attach = ex.attach || '';
+      }
+      if (id === 'prCorp' || id === 'reMode') this.applyState(this.state);   // 입력칸 구성이 바뀌는 선택(위임장)
+    },
+    // 여러 개 고르는 버튼(위임장 맡길 권한·자동차 업무): 값은 '|'로 잇는다
+    pickMulti: function (id, v) {
+      this.markInput();
+      var cur = String(this.state[id] || '').split('|').filter(Boolean), k = cur.indexOf(v), prev = this.state[id], ov0 = this.overflowAmount();
+      if (k >= 0) cur.splice(k, 1); else cur.push(v);
+      this.state[id] = cur.join('|'); this.renderDoc();
+      if (this.overflowing() && this.overflowAmount() > ov0) { this.state[id] = prev; this.renderDoc(); this.toast('문서 한 장 분량을 넘어 더 넣을 수 없어요.'); }
+      this.syncPick();
+    },
+    // 문서가 A4를 넘친 높이(px, 넘치지 않으면 0 이하)
+    overflowAmount: function () {
+      var pg = document.querySelector('#doc .doc-page'); if (!pg) return 0;
+      var pb = parseFloat(getComputedStyle(pg).paddingBottom) || 0;
+      return pg.scrollHeight - pb - pg.clientHeight;
     },
     syncPick: function () {
       var st = this.state || {};
       var bs = document.querySelectorAll('[data-pick]');
       for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', st[bs[i].getAttribute('data-pick')] === bs[i].getAttribute('data-v'));
+      var ms = document.querySelectorAll('[data-multi]');
+      for (var mi = 0; mi < ms.length; mi++) ms[mi].classList.toggle('on', String(st[ms[mi].getAttribute('data-multi')] || '').split('|').indexOf(ms[mi].getAttribute('data-v')) >= 0);
+      // 위임장: 공식 서식이 따로 있는 업무 안내, 가족관계증명서 위임장이 필요한 관계인지
+      var ob = document.getElementById('mdOffBox');
+      if (ob) { var oc = MD_OFFICIAL[st.mdOff]; ob.innerHTML = oc || ''; ob.style.display = oc ? '' : 'none'; }
+      var fh = document.getElementById('famRelHelp');
+      if (fh) fh.innerHTML = st.famRel === 'self' ? '<b>위임장이 필요 없습니다.</b> 배우자와 직계혈족(부모·자녀·조부모·손자녀)은 본인처럼 직접 신청할 수 있습니다(가족관계등록법 제14조). 신분증만 가지고 가세요. 인터넷(전자가족관계등록시스템)으로는 본인·배우자·부모·자녀만 발급할 수 있어 조부모·손자녀는 창구를 이용합니다(법 제14조의2).'
+        : st.famRel === 'other' ? '<b>위임장이 필요합니다.</b> 형제자매나 그 밖의 사람은 이 위임장 원본과 위임인의 신분증 사본을 함께 내야 합니다.' : '';
       var h = document.getElementById('ppHint'); if (h) h.style.display = /전세/.test(st.purpose || '') ? '' : 'none';
       // 날짜 앞뒤가 바뀌었으면 입력칸 아래에 한 줄 경고(재직·위촉증명서)
       var w = document.getElementById('empWarn');
@@ -691,7 +750,8 @@
       if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
-      if (this.overflowing()) {
+      // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)
+      if (this.overflowing() && String(v == null ? '' : v).length >= String(prev == null ? '' : prev).length) {
         this.state[id] = prev;
         this.setVal(id, prev == null ? '' : prev);
         this.renderDoc();

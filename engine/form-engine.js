@@ -233,6 +233,103 @@
         sealBlock +
       '</div>';
   }
+  // 12/01 위임장 종류: 일반(공식 서식 업무 안내) / 부동산(계약·등기) / 가족관계증명서(예규 서식 제12호 그대로) / 자동차, 법인 위임인 옵션.
+  // 근거: 인감증명법 시행령 13조, 주민등록법 시행규칙 별지 9호·시행령 별지 15호의2, 의료법 시행규칙 13조의3,
+  // 가족관계등록예규(문서 양식) 별지 12호, 부동산등기규칙 60·62·67조·인터넷등기소 위임장 양식, 자동차등록규칙 33조
+  function mandateForm(cfg) {
+    var st = cfg._st || {}, mk = cfg.mdKind || 'general';
+    var corp = st.prCorp === 'on' && mk !== 'fam', reg = mk === 're' && st.reMode === 'reg';
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
+    var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
+    var ta = function (id, label, ph, rows, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
+    if (mk === 'fam') {
+      return '' +
+        '<div class="form-sec"><h2>누가 떼러 가나요?</h2>' +
+          '<div class="field"><label>증명서 주인과 떼러 갈 사람의 관계</label><div class="aw-chips small">' +
+            pick('famRel', 'self', '배우자·부모·자녀 등 직계혈족') + pick('famRel', 'other', '형제자매·그 밖의 사람') + '</div>' +
+            '<p class="field-help" id="famRelHelp"></p></div>' +
+        '</div>' +
+        '<div class="form-sec"><h2>위임받은 사람 (대리인)</h2>' +
+          '<div class="row2">' + lf('agName', '성명', '김대리') + lf('agId', '주민등록번호', '900101-1******') + '</div>' +
+          lf('agAddr', '주소', '서울시 강남구 ...') +
+        '</div>' +
+        '<div class="form-sec"><h2>위임인 (증명서의 주인)</h2>' +
+          '<div class="row2">' + lf('prName', '성명', '홍길동') + lf('prId', '주민등록번호', '600101-1******') + '</div>' +
+          lf('prAddr', '주소', '서울시 ...') +
+          '<div class="row2">' + lf('prTel', '전화번호', '010-0000-0000') + lf('date', '작성일자', '', 'date') + '</div>' +
+          sealField(cfg, '위임인 도장·서명 (선택)') +
+          '<p class="field-help">대법원 예규가 정한 <b>위임장 서식(제12호)</b> 그대로 만들어집니다. 위임인이 서명하거나 도장을 찍은 <b>원본</b>과 <b>위임인의 신분증 사본</b>을 함께 내야 합니다. 서식 맨 위 "접수공무원의 수임인 신분확인" 칸은 비워 두세요(창구 공무원이 날인합니다).</p>' +
+        '</div>';
+    }
+    var prSec = '<div class="form-sec"><h2>위임인 (맡기는 사람)</h2>' +
+      (mk === 'fam' ? '' : '<div class="aw-chips small" style="margin-bottom:10px">' + pick('prCorp', 'on', '위임인이 법인') + '</div>') +
+      (corp
+        ? '<div class="row2">' + lf('prName', '상호(법인명)', '폼다 주식회사') + lf('prCeo', '대표자', '김폼다') + '</div>' +
+          (reg ? '' : '<div class="row2">' + lf('prId', '법인등록번호', '110111-1234567') + lf('prTel', '연락처', '02-0000-0000') + '</div>') +
+          lf('prAddr', '본점 소재지', '서울시 ...') +
+          (reg ? lf('prCeoAddr', '대표자 주소', '서울시 ...') : '') +
+          '<p class="field-help">법인이 맡길 때는 <b>법인인감</b>을 찍고 <b>법인인감증명서</b>를 함께 냅니다(등기는 등기소가 증명한 대표자 인감).</p>'
+        : (reg ? lf('prName', '성명', '홍길동') : '<div class="row2">' + lf('prName', '성명', '홍길동') + lf('prId', '주민등록번호', '600101-1******') + '</div>') +
+          lf('prAddr', '주소', '서울시 ...') + (reg ? '' : lf('prTel', '연락처', '010-0000-0000'))) +
+      '</div>';
+    var agSec = '<div class="form-sec"><h2>' + (corp ? '수임인 (맡을 직원·대리인)' : '수임인 (대리인)') + '</h2>' +
+      (reg ? lf('agName', '성명', '김대리') : '<div class="row2">' + lf('agName', '성명', '김대리') + lf('agId', '주민등록번호', '900101-1******') + '</div>') +
+      lf('agAddr', '주소', '서울시 강남구 ...') +
+      (reg ? '' : '<div class="row2">' + lf('agTel', '연락처', '010-0000-0000') + lf('relation', corp ? '소속·직위' : '위임인과의 관계', corp ? '총무팀 과장' : '본인의 자녀') + '</div>') +
+      '</div>';
+    var body = '';
+    if (mk === 'general') {
+      body = '<div class="form-sec"><h2>위임 내용</h2>' +
+        ta('content', '위임할 사항', '예) ○○은행 ○○지점에서 위임인 명의 예금계좌(123-456-7890)의 해지 및 잔액 수령에 관한 권한', 5, '어디에서 어떤 업무를 맡기는지 구체적으로 적을수록 처리 기관에서 인정받기 쉽습니다.') +
+        '<div class="row2">' + lf('period', '위임 기간 (선택)', '2026-07-01 ~ 2026-07-31') + lf('attach', '첨부서류 (선택)', '인감증명서 1부') + '</div>' +
+        '</div>';
+    } else if (mk === 're') {
+      body = '<div class="form-sec"><h2>부동산 위임 내용</h2>' +
+        '<div class="field"><label>무엇을 맡기나요?</label><div class="aw-chips small">' + pick('reMode', 'contract', '계약 (매매·임대차)') + pick('reMode', 'reg', '등기 신청') + '</div></div>' +
+        (reg
+          ? ta('reAddr', '부동산의 표시', '예) 서울특별시 마포구 월드컵로 100, 101동 1001호 (○○아파트)', 3, '등기사항증명서(등기부등본)에 적힌 대로 쓰세요.') +
+            '<div class="row2">' + lf('regCause', '등기원인과 그 연월일', '2026년 12월 15일 매매') + lf('regShare', '이전할 지분 (선택)', '예: 2분의 1') + '</div>' +
+            '<div class="field"><label>등기의 목적</label><div class="aw-chips small" style="margin-bottom:8px">' + pick('regPurpose', '소유권이전') + pick('regPurpose', '근저당권설정') + pick('regPurpose', '근저당권말소') + pick('regPurpose', '전세권설정') + '</div>' +
+              '<input id="f-regPurpose" placeholder="직접 입력해도 됩니다" oninput="Formda.app.onField(\'regPurpose\', this.value)"></div>' +
+            '<div class="aw-chips small">' + pick('regSub', 'on', '복대리인 선임 허락') + '</div>' +
+            '<p class="field-help">인터넷등기소 위임장 양식대로 만들어집니다. 매도인처럼 인감증명서를 내야 하는 등기는 위임장에 <b>인감도장</b>을 찍고 인감증명서를 내거나, 서명하고 본인서명사실확인서를 냅니다(부동산등기규칙 제60조·제60조의2). 이런 첨부서류는 <b>발행 3개월 이내</b>여야 합니다(제62조). 변호사나 법무사가 아닌 사람은 반복해서 대리할 수 없고(법무사법 제3조), 전자신청은 대리할 수 없어 등기소에 직접 가서 신청합니다. 인터넷등기소 양식은 한 장에 매도인·매수인처럼 위임인 여러 명을 적을 수 있는데, 폼다는 위임인을 한 명만 넣으므로 여러 명이 함께 맡길 때는 인터넷등기소 양식을 쓰세요.</p>'
+          : '<div class="field"><label>위임인은</label><div class="aw-chips small">' + pick('reType', '매도인') + pick('reType', '매수인') + pick('reType', '임대인') + pick('reType', '임차인') + '</div></div>' +
+            ta('reAddr', '부동산 소재지', '예) 서울특별시 마포구 월드컵로 100, 101동 1001호', 2) +
+            '<div class="row2">' + lf('reAmount', '금액', '예: 매매대금 5억원 / 보증금 3억원') + lf('reCounter', '계약 상대방 (선택)', '예: 김철수') + '</div>' +
+            '<div class="field"><label>맡길 권한</label><div class="aw-chips small">' +
+              multi('reRights', 'sign', '계약 체결·서명날인') + multi('reRights', 'money', '대금 주고받기') + multi('reRights', 'special', '특약 협의') + multi('reRights', 'change', '계약 변경·해제 협의') + '</div></div>' +
+            lf('reAccount', '대금 받을 위임인 계좌 (선택)', '예: 국민은행 123-45-6789 홍길동') +
+            '<p class="field-help">부동산을 파는 일이면 매수인의 성명·주소·주민등록번호가 적힌 <b>부동산 매도용 인감증명서</b>가 필요합니다(인감증명법 시행령 제13조). 위임장에는 인감도장을 찍고, 인감증명서와 위임인 신분증 사본을 함께 주세요. 대금은 위임인 명의 계좌로 받도록 적어 두는 것이 안전합니다.</p>' +
+            ta('content', '추가로 적을 내용 (선택)', '비워 두면 위 칸으로 위임 내용을 만듭니다.', 2)) +
+        '</div>';
+    } else if (mk === 'car') {
+      body = '<div class="form-sec"><h2>자동차 위임 내용</h2>' +
+        '<div class="row2">' + lf('carNo', '자동차등록번호', '12가 3456') + lf('carModel', '차명 (선택)', '쏘나타') + '</div>' +
+        lf('carVin', '차대번호 (선택, 신규 등록이면 필수)', 'KMHxxxxxxxxxxxxxx') +
+        '<div class="field"><label>맡길 업무</label><div class="aw-chips small">' +
+          ['이전등록', '신규등록', '변경등록', '말소등록', '등록증 재발급', '번호판 발급', '저당권 설정·말소'].map(function (t) { return multi('carTasks', t); }).join('') + '</div></div>' +
+        '<div class="row2">' + lf('carFrom', '양도인 (이전등록이면)', '홍길동') + lf('carTo', '양수인 (이전등록이면)', '김철수') + '</div>' +
+        lf('office', '제출할 등록관청', '예: 서울특별시 차량등록사업소장 / ○○구청장') +
+        '<p class="field-help">대리인이 신청할 때는 위임장과 <b>위임한 사람의 신분증 사본</b>을 냅니다(법인은 법인인감증명서, 자동차등록규칙 제33조 등). 매매 이전이면 양도인의 자동차 매도용 인감증명서나 본인서명사실확인서(양수인 인적사항 기재)가 필요합니다. 위임장에 인감도장을 요구하는지는 등록관청마다 다르니 미리 확인하세요.</p>' +
+        ta('content', '추가로 적을 내용 (선택)', '비워 두면 위 칸으로 위임 내용을 만듭니다.', 2) +
+        '</div>';
+    }
+    var tail = '<div class="form-sec"><h2>작성·서명</h2>' +
+      lf('date', '작성일자', '', 'date') +
+      (mk === 're' && !reg ? '<div class="row2">' + lf('period', '위임 기간 (선택)', '2026-12-01 ~ 2026-12-31') + lf('attach', '첨부서류 (선택)', '인감증명서 1부') + '</div>' : '') +
+      (mk === 'car' ? lf('attach', '첨부서류 (선택)', '위임자 신분증 사본 1부') : '') +
+      sealField(cfg, corp ? '법인인감 (선택)' : '위임인 인감·도장 (선택)') +
+      '</div>';
+    var off = mk === 'general'
+      ? '<div class="form-sec md-off"><h2>공식 서식이 따로 있는 업무</h2>' +
+          '<p class="field-help" style="margin-top:0">아래 업무는 법령이 정한 서식만 받아 폼다 위임장으로는 처리되지 않습니다. 누르면 써야 할 서식을 알려 드립니다.</p>' +
+          '<div class="aw-chips small">' + pick('mdOff', 'ingam', '인감증명서 발급') + pick('mdOff', 'jumin', '주민등록 등·초본') + pick('mdOff', 'jeonip', '전입신고') + pick('mdOff', 'med', '병원 진료기록') + '</div>' +
+          '<div class="md-off-box" id="mdOffBox" style="display:none"></div>' +
+          '<p class="field-help">가족관계증명서·부동산·자동차는 위 종류 버튼에서 고르면 그 용도에 맞는 위임장이 만들어집니다.</p>' +
+        '</div>'
+      : '';
+    return off + prSec + agSec + body + tail;
+  }
   function certificateForm(cfg) {
     var sealBlock = cfg.showSeal
       ? '<div class="field"><label>도장·서명 이미지 (선택)</label><div class="seal-upload">' +
@@ -628,28 +725,7 @@
           '<p class="field-help">한쪽만 작성하는 각서라면 상대(을)만 채우고 갑은 비워 두어도 됩니다. 중요한 합의는 <b>공증</b>을 권장합니다.</p>' +
         '</div>';
     }
-    if (cfg.variant === 'mandate') {
-      return '' +
-        '<div class="form-sec"><h2>' + (cfg.prHead || '위임인 (본인)') + '</h2>' +
-          '<div class="row2">' + lf('prName', (cfg.prForm || {}).name || '성명', (cfg.prForm || {}).namePh || '홍길동') + lf('prId', (cfg.prForm || {}).id || '주민등록번호', (cfg.prForm || {}).idPh || '600101-1******') + '</div>' +
-          lf('prAddr', (cfg.prForm || {}).addr || '주소', '서울시 ...') +
-          lf('prTel', '연락처', '010-0000-0000') +
-        '</div>' +
-        '<div class="form-sec"><h2>수임인 (대리인)</h2>' +
-          '<div class="row2">' + lf('agName', '성명', '김대리') + lf('agId', '주민등록번호', '900101-1******') + '</div>' +
-          lf('agAddr', '주소', '서울시 강남구 ...') +
-          '<div class="row2">' + lf('agTel', '연락처', '010-0000-0000') + lf('relation', cfg.relLabel || '위임인과의 관계', cfg.relPh || '본인의 자녀') + '</div>' +
-        '</div>' +
-        '<div class="form-sec"><h2>위임 내용</h2>' +
-          '<div class="field"><label>위임할 사항</label>' +
-            '<textarea id="f-content" rows="5" placeholder="' + (cfg.contentPh || '예) ○○구청에서 본인의 주민등록등본·초본 발급 및 수령에 관한 일체의 권한') + '" oninput="Formda.app.onField(\'content\', this.value)"></textarea>' +
-            '<p class="field-help">' + (cfg.contentHelp || '위임 사항을 구체적으로 적을수록 처리 기관에서 인정받기 쉽습니다.') + '</p></div>' +
-          '<div class="row2">' + lf('period', '위임 기간 (선택)', '2026-07-01 ~ 2026-07-31') + lf('attach', '첨부서류 (선택)', '인감증명서 1부') + '</div>' +
-          lf('date', '작성일자', '', 'date') +
-          sealField(cfg, '위임인 인감·도장 (선택)') +
-          '<p class="field-help">' + (cfg.mandateHelp || '관공서·금융·부동산 제출 시 인감도장 날인 + <b>인감증명서(3개월 이내) 별도 첨부</b>가 필요합니다.') + '</p>' +
-        '</div>';
-    }
+    if (cfg.variant === 'mandate') return mandateForm(cfg);
     if (cfg.variant === 'contentproof') {
       return '' +
         '<div class="form-sec"><h2>발신인 (통고인)</h2>' +
