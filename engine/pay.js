@@ -23,6 +23,8 @@
   function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
   function shouldShow() {
+    // 프리미엄 기능(거래처·번호·품목)은 사업 서류용이라 business 분류 도구에서만 띄운다(12/1). 개인·구직 서류 사용자는 방해하지 않음
+    if (TOOL.category !== 'business') return false;
     if (lsGet(K_DONE)) return false;
     if (ssGet(K_SESSION)) return false;
     var until = +(lsGet(K_SNOOZE) || 0);
@@ -60,7 +62,7 @@
     body.innerHTML =
       '<div class="fd-modal-badge ok">저장 완료</div>' +
       '<h3 id="fdModalTitle">문서를 저장했어요</h3>' +
-      '<p class="fd-modal-note">지금처럼 계속 무료로 쓰실 수 있어요. 같은 문서를 자주 만드는 분을 위해 <b>곧 이런 기능이 나와요.</b></p>' +
+      '<p class="fd-modal-note">문서 작성과 저장은 앞으로도 무료예요. 같은 문서를 자주 만드는 분을 위해 <b>프리미엄 기능(유료 예정)</b>을 준비하고 있어요.</p>' +
       '<ul class="fd-feat-list">' + FEATS.map(function (f) {
         return '<li><span class="fd-feat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + f.ico + '</svg></span><span><b>' + esc(f.t) + '</b><em>' + esc(f.d) + '</em></span></li>';
       }).join('') + '</ul>' +

@@ -76,6 +76,7 @@ export function toolPage(tool) {
   // window.FORMDA_TOOL: 엔진이 읽는 도구 설정 (도구별 데이터만 직렬화)
   const toolConfig = {
     slug: tool.slug,
+    category: tool.category,   // 저장 뒤 프리미엄 팝업은 business 분류에서만(engine/pay.js)
     docType: tool.docType,
     doc: tool.doc,
     sample: tool.sample,
@@ -130,8 +131,8 @@ ${header(tool.category)}
       <div class="pane-head">
         <span class="pv-label">미리보기</span>
         <div class="head-actions no-print">
+          <span class="sg-label" title="저장한 PDF·PNG에 로고나 사이트 주소가 붙지 않습니다">워터마크 없이 저장</span>
           <div class="save-group" role="group" aria-label="워터마크 없이 저장">
-            <button class="sg-label" type="button" title="저장한 PDF·PNG에 로고나 사이트 주소가 붙지 않습니다" onclick="Formda.app.downloadPDF(this.parentNode.querySelector('.sg-pdf'))">워터마크 없이 저장</button>
             <button class="sg-btn" type="button" onclick="Formda.app.downloadPNG(this)">PNG</button>
             <button class="sg-btn sg-pdf" type="button" onclick="Formda.app.downloadPDF(this)">PDF</button>
           </div>
