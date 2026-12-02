@@ -143,8 +143,8 @@ const t=document.querySelector('#doc').innerText; const pages=document.querySele
 const L=t.split('\\n'); const inherit=L.some((l,i)=>l.trim()==='대표' && (L[i+1]||'').includes('강 수 아'));
 set('f-docNo',''); await sleep(500); const none=!document.querySelector('#doc').innerText.includes('제 ');
 return chip && pages===3 && same && inherit && none;` },
-  { post: 't003', claim: '차용증: 이자 지급을 원금 갚을 때 한꺼번에로 바꾸면 제2조가 원금 갚을 때 지급으로 바뀌고 제4조의 이자 2회 연체 항목이 빠진다', slug: 'loan',
-    js: `set('f-rate','15'); const ip=document.getElementById('f-intPay'); ip.value='maturity'; ip.dispatchEvent(new Event('change',{bubbles:true})); await sleep(400); const t=document.querySelector('#doc').innerText; return t.includes('이자는 연 15%로 하며, 원금을 갚을 때 함께 지급한다') && !t.includes('이자를 2회 이상 연속하여 지급하지 않은 때');` },
+  { post: 't003', claim: '차용증: 이자 내는 날을 원금 갚을 때 한꺼번에로 바꾸면 제2조가 원금 갚을 때 지급으로 바뀌고 기한의 이익 상실 조항의 이자 2회 연체 항목이 빠진다(지연손해금 칸과 무관)', slug: 'loan',
+    js: `const r={}; for (const d of ['12','']) { set('f-delayRate',d); set('f-rate','15'); const ip=document.getElementById('f-intPay'); ip.value='end'; ip.dispatchEvent(new Event('change',{bubbles:true})); await sleep(300); const t0=document.querySelector('#doc').innerText; ip.value='maturity'; ip.dispatchEvent(new Event('change',{bubbles:true})); await sleep(400); const t=document.querySelector('#doc').innerText; r[d]= t0.includes('이자를 2회 이상 연속하여 지급하지 않은 때') && t.includes('이자는 연 15%로 하며, 원금을 갚을 때 함께 지급한다') && !t.includes('이자를 2회 이상 연속하여 지급하지 않은 때') && t.includes('기한의 이익 상실'); } return r['12'] && r[''];` },
   { post: 't015', kind: 'pdfmerge', claim: '열기 암호 PDF는 빠지고, 인쇄·편집만 막힌 PDF와 같은 파일 두 번은 들어가며, 파일명은 formda-merged.pdf' },
 ];
 

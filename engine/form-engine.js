@@ -786,6 +786,72 @@
       '<button class="seal-clear" type="button" onclick="Formda.app.clearSeal()">제거</button></div>' +
       '<div class="seal-name" id="sealName"></div></div>';
   }
+  // 12/02 합의서 종류: 협의이혼 재산분할·위자료. 조항은 공증서식규칙 별지 제30호(협의이혼 계약공정증서) 순서.
+  // 당사자 = 서식 제1조 "부(갑)·처(을)", 주민번호는 선택(공정증서 기재사항은 주소·직업·성명·나이, 공증인법 35조)
+  function divorceForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var party = function (p, title, ex) {
+      return '<div class="form-sec"><h2>' + title + '</h2>' +
+        '<div class="row2">' + lf(p + 'Name', '성명', ex[0]) + lf(p + 'Birth', '생년월일', ex[1], 'date') + '</div>' +
+        lf(p + 'Addr', '주소', '서울시 ...') +
+        '<div class="row2">' + lf(p + 'Tel', '연락처', '010-0000-0000') + lf(p + 'Id', '주민등록번호 (선택)', ex[2]) + '</div>' +
+        (p === 'ag' ? sealField(cfg, '을 인감·도장 (선택)') : '') +
+      '</div>';
+    };
+    var row = function (n) {
+      return '<tr><td><input id="f-dvP' + n + '" placeholder="' + (n === 1 ? '예: ○○시 ○○로 12 아파트' : '') + '" oninput="Formda.app.onField(\'dvP' + n + '\', this.value)"></td>' +
+        '<td><select id="f-dvP' + n + 'To" onchange="Formda.app.onField(\'dvP' + n + 'To\', this.value)"><option value="A">갑</option><option value="B">을</option></select></td>' +
+        '<td><input id="f-dvP' + n + 'Due" type="date" oninput="Formda.app.onField(\'dvP' + n + 'Due\', this.value)"></td></tr>';
+    };
+    var money = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + ph + '" oninput="Formda.app.onMoney(\'' + id + '\', this)"></div>'; };
+    var who = function (key) { return '<div class="aw-chips small">' + pick(key, 'A', '갑(남편)이 줌') + pick(key, 'B', '을(아내)이 줌') + '</div>'; };
+    return '' +
+      party('pr', '남편 (갑)', ['김민수', '1984-03-15', '840315-1******']) +
+      party('ag', '아내 (을)', ['이지은', '1986-07-22', '860722-2******']) +
+      '<p class="field-help dv-idhelp">주민등록번호는 비워 두어도 됩니다. 넣으면 문서에 생년월일 대신 들어갑니다. 공증(공정증서)에는 주소·직업·성명·나이가 적히고, 부동산 이전등기 신청서에는 주민등록번호를 따로 적습니다.</p>' +
+      '<div class="form-sec"><h2>자녀</h2>' +
+        '<div class="aw-chips small">' + pick('dvChild', 'on', '미성년 자녀 있음 (임신 중 포함)') + '</div>' +
+        '<p class="field-help">자녀가 있으면 친권자·양육자·양육비·면접교섭은 이 합의서가 아니라 가정법원에 내는 <b>「자의 양육과 친권자결정에 관한 협의서」</b>로 정합니다(민법 제836조의2). 이 칸을 켜면 그 협의서를 따른다는 조항만 들어갑니다. 양육비는 법원 협의서로 정해야 양육비부담조서가 만들어져 바로 강제집행할 수 있습니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>재산분할</h2>' +
+        '<div class="field"><label>나누는 재산 (받는 사람·넘겨줄 기한)</label>' +
+          '<table class="items dv-props"><colgroup><col style="width:52%"><col style="width:20%"><col style="width:28%"></colgroup><thead><tr><th>재산 (주소·계좌·차량번호)</th><th>받는 사람</th><th>넘겨줄 기한</th></tr></thead><tbody>' +
+            row(1) + row(2) + row(3) + row(4) + row(5) +
+          '</tbody></table>' +
+          '<p class="field-help">부동산은 등기부의 주소대로, 예금은 은행·명의, 차량은 차량번호로 적어 어떤 재산인지 분명하게 하세요. 빈 줄은 문서에 나오지 않습니다. 합의가 안 되어 가정법원에 재산분할을 청구할 때는 <b>이혼한 날부터 2년</b> 안에 해야 합니다(민법 제839조의2 제3항).</p></div>' +
+        '<div class="row2">' + money('dvSplitAmt', '재산분할금 (원, 선택)', '예: 50,000,000') + lf('dvSplitDue', '재산분할금 지급 기한', '', 'date') + '</div>' +
+        '<div class="field"><label>재산분할금 주는 사람</label>' + who('dvSplitPayer') + '</div>' +
+        '<p class="field-help">재산을 넘기는 대신 돈으로 정산할 때 씁니다. 대출이 남은 재산은 누가 갚을지 특약에 적으세요. 은행이 승낙하지 않으면 대출 채무자를 바꾼 것을 은행에 주장할 수 없습니다(민법 제454조).</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>위자료</h2>' +
+        '<div class="row2">' + money('dvAliAmt', '위자료 (원, 선택)', '예: 30,000,000') + '<div class="field"><label>위자료 주는 사람</label>' + who('dvAliPayer') + '</div></div>' +
+        '<div class="field"><label>주는 방식</label><div class="aw-chips small">' + pick('dvAliPay', 'lump', '한 번에') + pick('dvAliPay', 'install', '매달 나눠서') + '</div></div>' +
+        '<div class="row2">' + lf('dvAliDue', '지급 기한 (나눠 주면 첫 지급일)', '', 'date') + '<div class="field" id="dvAliCntBox"><label>나눠 주는 횟수</label><input id="f-dvAliCnt" type="number" min="2" max="120" inputmode="numeric" placeholder="2~120" oninput="Formda.app.onField(\'dvAliCnt\', this.value)"></div></div>' +
+        '<p class="field-help" id="dvAliCntHelp">나눠 주는 횟수는 2~120회로 적으세요. 2회 이상 연속해서 밀리면 남은 돈을 한꺼번에 청구할 수 있다는 조항이 함께 들어갑니다.</p>' +
+        '<p class="field-help">위자료 금액이 없으면 위자료 조항은 빠집니다. 부동산을 위자료로 넘기면 넘기는 사람에게 <b>양도소득세</b>가 붙을 수 있습니다. 재산분할로 넘기는 것과 세금이 다르니 명목을 정확히 적으세요.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>연금 분할</h2>' +
+        '<div class="aw-chips small">' + pick('dvPen', 'split', '분할 비율 정하기') + pick('dvPen', 'none', '서로 나누지 않기') + '</div>' +
+        '<div id="dvPenBox" class="dv-gap">' +
+          '<div class="field"><label>연금 종류</label><div class="aw-chips small">' + pick('dvPenType', 'nps', '국민연금') + pick('dvPenType', 'gep', '공무원연금') + pick('dvPenType', 'tp', '사학연금') + pick('dvPenType', 'mil', '군인연금') + '</div></div>' +
+          '<div class="row2" id="dvPenSplit"><div class="field"><label>누구의 연금을 나누나요</label><div class="aw-chips small">' + pick('dvPenHolder', 'A', '갑') + pick('dvPenHolder', 'B', '을') + pick('dvPenHolder', 'both', '둘 다') + '</div></div>' +
+            lf('dvPenRate', '상대방에게 나눠 줄 비율 (%)', '예: 40') + '</div>' +
+        '</div>' +
+        '<p class="field-help">고르지 않으면 연금 조항은 빠지고, 혼인기간이 5년 이상이고 상대가 연금을 받는 등 요건을 갖추면 법에서 정한 대로 혼인기간 몫을 <b>반씩</b> 나눕니다. 비율을 따로 정하면 공단이 알아보도록 "국민연금·노령연금·분할연금"처럼 연금 이름을 분명히 적어야 합니다(국민연금공단 안내). 국민연금은 <b>분할연금을 청구한 날부터 90일 안에</b>(청구한 뒤에 합의했다면 합의한 날부터 90일 안에) 공단에 한 번만 신고할 수 있고, 상대방 인감증명서나 공증 서류를 함께 냅니다. 공단은 이혼 과정에서 미리 신고해 두기를 권합니다. 분할연금 청구 기한은 국민·군인연금 5년, 공무원·사학연금 3년입니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>지급 방법과 추가 조항</h2>' +
+        '<div class="row2">' + lf('dvPayMethod', '돈 주는 방법', '받을 사람 명의 계좌로 이체') + lf('dvDelay', '지연손해금 (연 %, 선택)', '예: 12') + '</div>' +
+        '<p class="field-help">지연손해금을 정하지 않으면 늦어진 돈에는 민법에서 정한 <b>연 5%</b>가 붙습니다. 너무 높게 정하면 법원이 줄일 수 있습니다(민법 제398조).</p>' +
+        '<div class="field dv-gap"><label>추가 조항</label><div class="aw-chips small">' + pick('dvExec', 'on', '강제집행 승낙 조항') + pick('dvNoInterf', 'on', '서로 간섭하지 않기 조항') + '</div>' +
+          '<p class="field-help"><b>강제집행 승낙</b>: 공증사무소에서 공정증서로 만들면 돈을 안 줄 때 소송 없이 강제집행할 수 있습니다(민사집행법 제56조). 사인끼리 쓴 합의서만으로는 강제집행이 되지 않고, 공정증서로도 <b>소유권이전등기는 강제할 수 없습니다</b>. <b>서로 간섭하지 않기</b>를 넣어도 자녀 양육비·면접교섭과 이 합의서에 적은 돈은 청구할 수 있다는 단서가 함께 붙습니다.</p></div>' +
+        '<div class="field"><label>특약사항 (선택)</label>' +
+          '<textarea id="f-special" rows="3" placeholder="예) 재산분할로 을이 받는 아파트의 대출금은 을이 갚는다." oninput="Formda.app.onField(\'special\', this.value)"></textarea></div>' +
+        '<div class="field"><label>맺음 문구 (선택)</label>' +
+          '<input id="f-lead" placeholder="비우면 표준 문구가 들어갑니다." oninput="Formda.app.onField(\'lead\', this.value)"></div>' +
+        '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
+        '<p class="field-help">이 합의는 <b>협의이혼이 이루어질 때만</b> 효력이 있다는 조항이 자동으로 들어갑니다. 협의이혼이 안 되고 재판(조정·화해 포함)으로 이혼하면 재산분할 합의는 효력이 생기지 않는다는 판례가 있습니다(대법원 2001다14061). 넘겨줄 기한과 지급 기한은 이혼 신고 예정일 뒤로 잡으세요. 부동산 이전등기에는 이 합의서에 <b>검인</b>을 받아 혼인관계증명서·인감증명서와 함께 냅니다.</p>' +
+      '</div>';
+  }
   // 차용증 / 위임장 (legal) - cfg.variant로 분기
   function legalForm(cfg) {
     if (cfg.variant === 'pledge') {
@@ -816,6 +882,7 @@
           '<p class="field-help"><b>채무 발생 원인</b>(무슨 돈인지)을 적어 두면 나중에 다툼을 줄일 수 있습니다. 지연손해금은 지나치게 높으면 법원이 감액할 수 있어 통상 연 20% 이내로 정합니다. 강제집행력이 필요하면 지불각서만으로는 부족하고 <b>강제집행 인낙문구가 있는 공정증서(공증)</b>가 필요합니다.</p>' +
         '</div>';
     }
+    if (cfg.variant === 'agreement' && cfg.agKind === 'divorce') return divorceForm(cfg);
     if (cfg.variant === 'agreement') {
       return '' +
         '<div class="form-sec"><h2>' + (cfg.partyA || '갑 (당사자 1)') + '</h2>' +

@@ -130,6 +130,8 @@
         if (cur[k] !== undefined && JSON.stringify(cur[k]) !== JSON.stringify(oldSample[k])) next[k] = cur[k];
       });
       next.sealImg = cur.sealImg || null;
+      // 합의서 이혼 종류: 이름을 바꿔 온 사람에게 예시 생년월일을 붙이지 않는다
+      if (this.cfg.agKind === 'divorce') ['pr', 'ag'].forEach(function (p) { if (next[p + 'Name'] !== this.sampleState[p + 'Name'] && next[p + 'Birth'] === this.sampleState[p + 'Birth']) next[p + 'Birth'] = ''; }, this);
       // 위임장: 개인만 쓰는 종류(가족관계·상속예금)로 오면 법인 상태를 끄고, 법인 예시 값은 개인 예시로 되돌린다
       if (this.cfg.variant === 'mandate' && (this.cfg.mdKind === 'fam' || this.cfg.mdKind === 'inh') && next.prCorp === 'on') {
         next.prCorp = '';
@@ -373,6 +375,12 @@
       this.setVal('dueDate', s.dueDate);
       var ld = document.getElementById('f-loanDate'); if (ld) ld.value = s.loanDate || '';
       if (this.cfg && this.cfg.variant === 'loan') this.syncLoan();
+      // 12/02 합의서 이혼 종류 칸(해당 입력칸 없으면 무시). 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
+      if (this.cfg && this.cfg.agKind === 'divorce') {
+        ['prBirth', 'agBirth', 'dvP1', 'dvP1Due', 'dvP2', 'dvP2Due', 'dvP3', 'dvP3Due', 'dvP4', 'dvP4Due', 'dvP5', 'dvP5Due', 'dvSplitDue', 'dvAliDue', 'dvAliCnt', 'dvPayMethod', 'dvDelay', 'dvPenRate'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        [1, 2, 3, 4, 5].forEach(function (n) { this.setVal('dvP' + n + 'To', s['dvP' + n + 'To'] === 'B' ? 'B' : 'A'); }, this);
+        this.setMoney('dvSplitAmt', s.dvSplitAmt); this.setMoney('dvAliAmt', s.dvAliAmt);
+      }
       this.setVal('repayMethod', s.repayMethod);
       this.setVal('delayRate', s.delayRate);
       this.setVal('debtReason', s.debtReason);
@@ -569,6 +577,14 @@
             amount: 0, debtReason: '', dueDate: '', repayMethod: '', delayRate: '', body: '', special: '', date: this.today(),
             crName: '', crId: '', crAddr: '', crTel: '', dbName: '', dbId: '', dbAddr: '', dbTel: '', sealImg: null,
           });
+        } else if (this.cfg.variant === 'agreement' && this.cfg.agKind === 'divorce') {
+          this.applyState({
+            lead: '', special: '', date: this.today(),
+            prName: '', prId: '', prBirth: '', prAddr: '', prTel: '', agName: '', agId: '', agBirth: '', agAddr: '', agTel: '', sealImg: null,
+            dvChild: '', dvP1: '', dvP1To: 'A', dvP1Due: '', dvP2: '', dvP2To: 'A', dvP2Due: '', dvP3: '', dvP3To: 'A', dvP3Due: '', dvP4: '', dvP4To: 'A', dvP4Due: '', dvP5: '', dvP5To: 'A', dvP5Due: '',
+            dvSplitAmt: 0, dvSplitPayer: 'A', dvSplitDue: '', dvAliAmt: 0, dvAliPayer: 'A', dvAliPay: 'lump', dvAliDue: '', dvAliCnt: '',
+            dvPayMethod: '', dvPen: '', dvPenType: 'nps', dvPenHolder: 'A', dvPenRate: '', dvDelay: '', dvExec: 'on', dvNoInterf: '',
+          });
         } else if (this.cfg.variant === 'agreement') {
           this.applyState({
             content: '', lead: '', special: '', date: this.today(),
@@ -687,7 +703,7 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen') && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowAmount();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -747,6 +763,14 @@
     },
     syncPick: function () {
       var st = this.state || {};
+      // 합의서 이혼 종류: 위자료 나눠 주기 횟수 칸, 연금 세부 칸 열고 닫기
+      var dvc = document.getElementById('dvAliCntBox');
+      if (dvc) {
+        dvc.style.display = st.dvAliPay === 'install' ? '' : 'none';
+        var dch = document.getElementById('dvAliCntHelp'); if (dch) dch.style.display = dvc.style.display;
+        var pb = document.getElementById('dvPenBox'); if (pb) pb.style.display = st.dvPen === 'split' || st.dvPen === 'none' ? '' : 'none';
+        var ps = document.getElementById('dvPenSplit'); if (ps) ps.style.display = st.dvPen === 'split' ? '' : 'none';
+      }
       var bs = document.querySelectorAll('[data-pick]');
       for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', st[bs[i].getAttribute('data-pick')] === bs[i].getAttribute('data-v'));
       var ms = document.querySelectorAll('[data-multi]');

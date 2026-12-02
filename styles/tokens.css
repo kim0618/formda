@@ -1676,3 +1676,24 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .en-sign-box { position: relative; height: 70px; }
 .en-sign-box .qt-seal-img { position: absolute; left: 0; top: 4px; width: 64px; height: 64px; object-fit: contain; margin: 0; }
 .en-sign-line { border-top: 1px solid #222; display: inline-block; min-width: 220px; padding-top: 4px; font-weight: 700; }
+
+/* 12/02 합의서 이혼 종류: 입력 재산 표, 문서 재산 표 */
+.dv-props select { width: 100%; padding: 9px 6px; font-size: 13.5px; font-family: inherit; color: var(--ink); background: #f4f6f8; border: 1.5px solid transparent; border-radius: 10px; }
+.dv-props input[type="date"] { padding: 9px 6px; }
+.dv-idhelp { margin: -6px 0 14px; }
+.lg-dvtbl { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.5; margin: 4px 0 4px; }
+.lg-dvtbl th, .lg-dvtbl td { border: 1px solid #c6cad1; padding: 4px 8px; text-align: center; }
+.lg-dvtbl th { background: #f5f6f8; font-weight: 700; }
+.lg-dvtbl td.w { text-align: left; word-break: break-all; }
+.lg-dvtbl th:nth-child(2) { width: 12%; }
+.lg-dvtbl th:nth-child(3) { width: 22%; }
+.lg-dvsub { margin-top: 2px; }
+/* 조항 칸 높이 한도 없이 A4 한 장 전체로 넘침을 판정(칸 한도에 걸리면 내용이 잘린 채 입력이 계속 들어갔다) */
+.lg-divorce .lg-clauses { max-height: none; overflow: visible; }
+/* 이혼 합의서는 조항이 많아(최대 11조+재산 5줄) 한 장에 들어가게 조금 더 촘촘하게 */
+.lg-divorce .lg-clauses { font-size: 13px; line-height: 1.6; }
+.lg-divorce .lg-cl { margin-bottom: 4px; }
+.lg-divorce .lg-ptbl td { padding: 4px 10px; }
+.lg-divorce .lg-title { margin-bottom: 8px; }
+.lg-divorce .lg-ptbl .v { word-break: keep-all; overflow-wrap: anywhere; }
+.dv-gap { margin-top: 14px; }

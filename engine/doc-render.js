@@ -1148,8 +1148,101 @@
     '</div>';
   }
   // 합의서·각서 - 당사자(갑·을)가 합의 내용을 정하고 이행을 확약
+  // 12/02 협의이혼 재산분할·위자료 합의서. 조항 순서·문구 = 공증서식규칙 별지 제30호(협의이혼 계약공정증서),
+  // 연금 문구 = 국민연금공단 이혼신청자 배포 안내 예시("혼인기간에 해당하는 A의 노령연금 중 40%를 B에게 분할한다").
+  // 조항 번호는 들어간 조항만 차례로 매긴다.
+  var DV_PEN = { nps: ['국민연금', '노령연금'], gep: ['공무원연금', '퇴직연금'], tp: ['사학연금', '퇴직연금'], mil: ['군인연금', '퇴역연금'] };
+  function dvWho(v) { return v === 'B' ? '을' : '갑'; }
+  function dvOther(v) { return v === 'B' ? '갑' : '을'; }
+  function dvWon(n) { return '금 ' + calc.korAmount(n) + '원정(₩' + comma(n) + ')'; }
+  // 비율·이율 칸: '40%'·' 12 ' 등에서 숫자만(소수 허용), 0~max 밖이거나 숫자가 아니면 빈 값
+  function dvPct(v, max) { var t = String(v == null ? '' : v).replace(/[%\s,]/g, ''); if (!/^\d+(\.\d+)?$/.test(t)) return ''; var n = parseFloat(t); return n >= 0 && n <= max ? String(n) : ''; }
+  function dvBlank() { return '　　　　년　　월　　일'; }
+  function dvRows(s) {
+    var out = [];
+    for (var n = 1; n <= 5; n++) {
+      var w = String(s['dvP' + n] || '').trim();
+      if (w) out.push({ what: w, to: s['dvP' + n + 'To'] === 'B' ? 'B' : 'A', due: s['dvP' + n + 'Due'] || '' });
+    }
+    return out;
+  }
+  function dvIdRow(s, p) {
+    var id = String(s[p + 'Id'] || '').trim();
+    if (id) return ['주민등록번호', esc(id)];
+    var b = String(s[p + 'Birth'] || '').trim(), iso = birthIso(b);
+    return ['생년월일', iso ? korDate(iso) : vOr(b)];
+  }
+  function renderDivorce(s, cfg) {
+    var cl = [], A = vOr(s.prName), B = vOr(s.agName);
+    cl.push(['목적', '남편 ' + A + '(이하 "갑"이라 한다)와 아내 ' + B + '(이하 "을"이라 한다)는 협의이혼을 하기로 합의하고, 이혼에 따른 재산분할과 위자료에 관하여 다음과 같이 계약한다.']);
+    if (s.dvChild === 'on') cl.push(['자녀의 양육', '갑과 을 사이의 미성년 자녀(임신 중인 자녀를 포함한다)의 친권자와 양육자, 양육비, 면접교섭에 관하여는 가정법원에 제출하는 「자의 양육과 친권자결정에 관한 협의서」에서 정한 바에 따른다.']);
+    var rows = dvRows(s), split = Math.floor(Number(s.dvSplitAmt) || 0), ali = Math.floor(Number(s.dvAliAmt) || 0);
+    if (rows.length || split > 0) {
+      var t = [], k = 0, num = function () { k++; return '①②③④⑤'.charAt(k - 1) + ' '; };
+      if (rows.length) {
+        t.push(num() + '갑과 을은 재산분할로 다음 재산을 각 받는 사람이 취득하기로 한다.' +
+          '<table class="lg-dvtbl"><thead><tr><th>재산</th><th>받는 사람</th><th>넘겨줄 기한</th></tr></thead><tbody>' +
+          rows.map(function (r) { return '<tr><td class="w">' + esc(r.what) + '</td><td>' + dvWho(r.to) + '</td><td>' + (r.due ? lgDate(r.due) : '이혼 신고 후 지체 없이') + '</td></tr>'; }).join('') +
+          '</tbody></table>');
+        t.push(num() + '재산을 넘겨주는 사람은 넘겨줄 기한까지 소유권이전등기나 명의변경에 필요한 서류를 받는 사람에게 넘겨주고 그 절차에 협력한다.');
+      }
+      if (split > 0) t.push(num() + dvWho(s.dvSplitPayer) + '은 ' + dvOther(s.dvSplitPayer) + '에게 재산분할금으로 ' + dvWon(split) + '을 ' + (s.dvSplitDue ? lgDate(s.dvSplitDue) : dvBlank()) + '까지 지급한다.');
+      cl.push(['재산분할', t.map(function (x, i) { return i ? '<div class="lg-dvsub">' + x + '</div>' : x; }).join('')]);
+    }
+    if (ali > 0) {
+      var pay = dvWho(s.dvAliPayer), get = dvOther(s.dvAliPayer), txt;
+      if (s.dvAliPay === 'install') {
+        // 횟수는 2~120 정수만, 매회 1원 이상일 때만 숫자로 적고 아니면 빈칸(일시불 문구로 바뀌지 않게)
+        var cs = String(s.dvAliCnt == null ? '' : s.dvAliCnt).trim(), cnt = /^\d+$/.test(cs) ? +cs : 0;
+        var okCnt = cnt >= 2 && cnt <= 120 && Math.floor(ali / cnt) >= 1;
+        var each = okCnt ? Math.floor(ali / cnt) : 0, last = okCnt ? ali - each * (cnt - 1) : 0, m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s.dvAliDue || ''));
+        txt = pay + '은 ' + get + '에게 위자료로 ' + dvWon(ali) + '을 ' + (m ? m[1] + '년 ' + (+m[2]) + '월부터 매월 ' + (+m[3] === 31 ? '말일에' : +m[3] + '일에' + (+m[3] >= 29 ? '(그날이 없는 달은 말일)' : '')) : '　　　　년　　월부터 매월 　　일에') +
+          ' ' + (okCnt ? cnt + '회로 나누어 매회 금 ' + comma(each) + '원씩' + (last !== each ? '(마지막 회는 금 ' + comma(last) + '원)' : '') : '　　회로 나누어 매회 금 　　　　원씩') + ' 지급한다. ' +
+          pay + '이 분할금을 2회 이상 연속하여 지급하지 아니한 때에는 ' + get + '의 청구에 따라 남은 금액 전부를 즉시 지급한다.';
+      } else {
+        txt = pay + '은 ' + get + '에게 위자료로 ' + dvWon(ali) + '을 ' + (s.dvAliDue ? lgDate(s.dvAliDue) : dvBlank()) + '까지 지급한다.';
+      }
+      cl.push(['위자료', txt]);
+    }
+    if (split > 0 || ali > 0) {
+      if (String(s.dvPayMethod || '').trim()) cl.push(['지급 방법', '이 합의서에 따른 돈은 ' + esc(String(s.dvPayMethod).trim().replace(/[.。]+$/, '')) + '의 방법으로 지급한다.']);
+      var dl = dvPct(s.dvDelay, 100);
+      if (dl) cl.push(['지연손해금', '돈을 줄 사람이 지급 기한까지 지급하지 않으면 그다음 날부터 다 갚는 날까지 지체된 금액에 연 ' + dl + '%의 비율에 의한 지연손해금을 더하여 지급한다.']);
+    }
+    if (s.dvPen === 'split' || s.dvPen === 'none') {
+      var pn = DV_PEN[s.dvPenType] || DV_PEN.nps, rate = dvPct(s.dvPenRate, 100), rt = rate ? rate + '%' : '　　%';
+      var ptxt = s.dvPen === 'none' ? '갑과 을은 서로의 ' + pn[0] + '을 나누지 않고 각자 수령한다.'
+        : s.dvPenHolder === 'both' ? '혼인기간에 해당하는 갑과 을 각자의 ' + pn[0] + ' ' + pn[1] + ' 중 ' + rt + '를 상대방에게 분할연금으로 분할한다.'
+        : '혼인기간에 해당하는 ' + dvWho(s.dvPenHolder) + '의 ' + pn[0] + ' ' + pn[1] + ' 중 ' + rt + '를 ' + dvOther(s.dvPenHolder) + '에게 분할연금으로 분할한다.';
+      cl.push(['연금의 분할', ptxt + ' 갑과 을은 이 내용을 연금 기관에 신고하는 데 필요한 서류를 서로 제공한다.']);
+    }
+    cl.push(['효력', '이 계약은 갑과 을의 협의이혼이 성립하는 것을 조건으로 효력이 생긴다. 협의이혼이 이루어지지 않고 혼인관계가 계속되거나 재판상 이혼(조정·화해에 의한 이혼을 포함한다)을 하게 된 때에는 이 계약은 효력이 생기지 아니한다.']);
+    if (s.dvNoInterf === 'on') cl.push(['상호 불간섭', '갑과 을은 이후 상대방에 대하여 금전적 요구 기타 사생활의 간섭 등 일체의 행위를 하지 아니하기로 서로 확약한다. 다만 자녀의 양육비와 면접교섭, 이 합의서에서 정한 의무의 이행 청구는 그러하지 아니하다.']);
+    if (s.dvExec === 'on' && (split > 0 || ali > 0)) {
+      var ps = {}; if (split > 0) ps[dvWho(s.dvSplitPayer)] = 1; if (ali > 0) ps[dvWho(s.dvAliPayer)] = 1;
+      var pw = ps['갑'] && ps['을'] ? '갑과 을은' : ps['을'] ? '을은' : '갑은';
+      cl.push(['강제집행의 인낙', pw + ' 이 합의서에 따른 금전채무를 이행하지 아니할 때에는 즉시 강제집행을 하여도 이의가 없음을 인낙한다.']);
+    }
+    if (String(s.special || '').trim()) cl.push(['특약', '<span class="lg-cl-pre">' + esc(s.special) + '</span>']);
+    var pA = lgParty('남편 (갑)', [['성　명', A], dvIdRow(s, 'pr'), ['주　소', vOr(s.prAddr)], ['연　락　처', vOr(s.prTel)]]);
+    var pB = lgParty('아내 (을)', [['성　명', B], dvIdRow(s, 'ag'), ['주　소', vOr(s.agAddr)], ['연　락　처', vOr(s.agTel)]]);
+    return '<div class="lg-page lg-compact lg-divorce">' +
+      '<div class="lg-title">' + esc(cfg.docTitle) + '</div>' +
+      '<div class="lg-parties">' + pA + pB + '</div>' +
+      '<div class="lg-clauses lg-cl-tight">' + cl.map(function (c, k) {
+        return '<div class="lg-cl"><span class="lg-cl-h">제' + (k + 1) + '조(' + c[0] + ')</span> ' + c[1] + '</div>';
+      }).join('') + '</div>' +
+      '<div class="lg-body lg-close">' + (esc(s.lead) || '갑과 을은 위 내용을 증명하기 위하여 이 합의서 2부를 작성하여 각자 서명·날인한 뒤 1부씩 보관한다.') + '</div>' +
+      '<div class="lg-date">' + korDate(s.date) + '</div>' +
+      '<div class="lg-signrow">' +
+        '<span class="lg-signcell">남편(갑)　<span class="lg-sign">' + A + '<span class="qt-seal">(인)</span></span></span>' +
+        '<span class="lg-signcell">아내(을)　<span class="lg-sign">' + B + sealHTML(s, cfg) + '</span></span>' +
+      '</div>' +
+    '</div>';
+  }
   function renderAgreement(state, cfg) {
     var s = state;
+    if (cfg.agKind === 'divorce') return renderDivorce(s, cfg);
     var pA = lgParty(cfg.partyA || '갑 (당사자 1)', [
       ['성　명', vOr(s.prName)], ['주민등록번호', vOr(s.prId)],
       ['주　소', vOr(s.prAddr)], ['연　락　처', vOr(s.prTel)],
