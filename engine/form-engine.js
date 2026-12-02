@@ -174,12 +174,108 @@
       '<div class="field"><label>방향</label><div class="aw-chips small">' + chip('awOrient', 'port', '세로') + chip('awOrient', 'land', '가로') + '</div><p class="field-help">그림 테두리는 세로 전용이라 가로로 하면 심플 이중선이 됩니다.</p></div></div>' +
     '</div>';
   }
+  // 12/02 근무 요일·시간(알바 재직증명서, 어린이집 고용(근로)확인서). 주 소정근로시간 = (끝-시작-휴게) × 요일 수
+  function workTimeFields(cfg) {
+    var multi = function (key, val) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + val + '</button>'; };
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var time = function (id, label) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" type="time" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
+    var dc = cfg.empKind === 'daycare';
+    return '<div class="field"><label>근무 요일</label><div class="aw-chips small">' + ['월', '화', '수', '목', '금', '토', '일'].map(function (d) { return multi('wkDays', d); }).join('') + '</div></div>' +
+      '<div class="row2">' + time('wkStart', '출근 시각') + time('wkEnd', '퇴근 시각') + '</div>' +
+      (dc ? '<p class="field-help" style="margin-top:-6px">어린이집 연장보육(16:00~19:30)을 신청한다면 퇴근 시각이 실제와 맞는지 확인하세요. 주 15시간 미만이어도 연장보육시간에 일하면 연장보육 대상으로 인정됩니다. 거짓으로 적어 보육료를 받으면 처벌받습니다(문서 아래 경고문).</p>'
+        : '<div class="field"><label>휴게시간</label><div class="aw-chips small" style="margin-bottom:8px">' + pick('breakMin', '0', '없음') + pick('breakMin', '30', '30분') + pick('breakMin', '60', '1시간') + '</div>' +
+          '<input id="f-breakMin" type="number" min="0" max="600" placeholder="분 단위로 직접 입력" oninput="Formda.app.onField(\'breakMin\', this.value)">' +
+          '<p class="field-help">주 소정근로시간은 출근부터 퇴근까지에서 휴게시간을 빼고 요일 수를 곱해 자동으로 적힙니다(주휴시간은 넣지 않습니다). 어린이집 보육사업안내는 "주 15시간 또는 월 60시간 이상" 일하는 사람을 취업자로 봅니다.</p></div>' +
+          lf('wkNote', '요일마다 시간이 다르면 (선택)', '예: 월·수 10:00~15:00, 토 12:00~20:00') +
+          '<p class="field-help" style="margin-top:-6px">여기에 적으면 위 시간 대신 이 내용이 근무시간으로 들어가고, 주 소정근로시간 줄은 빠집니다.</p>');
+  }
+  // 12/02 공식 서식 종류: 어린이집 [서식8호] 고용(근로) 확인서(2026 보육사업안내 부록), 고용·임금확인서(2026 사회보장급여 공통업무 안내 [사업별 서식 제8호]), 영문 재직증명서
+  function empOfficialForm(cfg, sealBlock, pick, dateF) {
+    var k = cfg.empKind;
+    var time = function (id, label) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" type="time" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
+    var multi = function (key, val) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + val + '</button>'; };
+    var org = '<div class="form-sec"><h2>사업장 (사업주)</h2>' +
+        lf('orgName', '사업장명') +
+        '<div class="row2">' + lf('orgCeo', '사업주명 (대표자)') + lf('orgReg', '사업자등록번호 (영업허가번호)') + '</div>' +
+        '<div class="row2">' + lf('orgTel', '전화번호') + lf('orgAddr', '사업장 주소') + '</div>' +
+        '<div class="row2">' + dateF('date', '작성일자') + '<div class="field"></div></div>' +
+        sealBlock +
+      '</div>';
+    if (k === 'en') {
+      return '' +
+        '<div class="form-sec"><h2>Employee (영문)</h2>' +
+          '<div class="field"><button type="button" class="seal-btn" onclick="Formda.app.empRomanize()">한글 이름·주소로 영문 칸 채우기</button>' +
+            '<p class="field-help" id="enFillHelp">재직증명서 종류에서 적은 한글 이름·대표자·회사 주소를 로마자로 바꿔 넣습니다. 이름은 반드시 <b>여권 영문 이름과 똑같이</b> 고치세요.</p></div>' +
+          '<div class="row2">' + lf('nameEn', 'Full Name (여권과 동일)', 'HONG GILDONG') + lf('birth', 'Date of Birth (생년월일)', '1990-05-20') + '</div>' +
+          '<div class="row2">' + lf('passNo', 'Passport No. (선택)', 'M12345678') + lf('posEn', 'Position (직위)', 'Manager') + '</div>' +
+          '<div class="row2">' + lf('deptEn', 'Department (부서)', 'Management Support Team') + dateF('hireDate', 'Date of Joining (입사일)') + '</div>' +
+          '<div class="field"><label>Employment Type (고용 형태)</label><div class="aw-chips small">' + pick('empTypeEn', 'Full-time, permanent', '정규직') + pick('empTypeEn', 'Full-time, fixed-term contract', '계약직') + pick('empTypeEn', 'Part-time', '단시간') + '</div></div>' +
+          '<p class="field-help need-text" id="empWarn" style="display:none"></p>' +
+          lf('salaryEn', 'Salary (선택)', 'KRW 48,000,000 per year (gross)') +
+          '<p class="field-help">미국 비자 안내는 직위·급여·근무 기간·승인된 휴가를 적은 회사 편지를 예로 듭니다. 급여는 본인이 요청한 경우에만 넣으세요.</p>' +
+        '</div>' +
+        '<div class="form-sec"><h2>Approved Leave (휴가, 선택)</h2>' +
+          '<div class="row2">' + dateF('leaveFrom', '휴가 시작일') + dateF('leaveTo', '휴가 종료일') + '</div>' +
+          '<div class="row2">' + lf('leaveDest', '방문 국가 (선택)', 'Germany') + dateF('returnDate', '복귀일 (선택)') + '</div>' +
+          '<p class="field-help">비자를 받아야 하는 경우 독일·벨기에 대사관은 회사의 휴가 승인 증명을 요구합니다. 휴가 날짜를 비우면 문단이 빠집니다.</p>' +
+        '</div>' +
+        '<div class="form-sec"><h2>Purpose (용도)</h2>' +
+          '<div class="field"><div class="aw-chips small" style="margin-bottom:8px">' + pick('purposeEn', 'a visa application', '비자 신청') + pick('purposeEn', 'an overseas school enrollment', '해외 학교 입학') + pick('purposeEn', 'a bank account opening', '해외 계좌 개설') + '</div>' +
+          '<input id="f-purposeEn" placeholder="직접 입력 (예: a visa application to the Embassy of Japan)" oninput="Formda.app.onField(\'purposeEn\', this.value)">' +
+          '<p class="field-help">독일·벨기에 대사관은 1개월 이내에 발급한 회사 편지를 요구합니다. 발급일을 신청일에 맞추세요.</p></div>' +
+          '<div class="row2">' + dateF('date', 'Date of Issue (발급일)') + lf('docNo', 'Ref. No. (선택)', '2026-001') + '</div>' +
+        '</div>' +
+        '<div class="form-sec"><h2>Company (영문)</h2>' +
+          lf('orgNameEn', 'Company Name', 'Formda Co., Ltd.') +
+          lf('orgAddrEn', 'Company Address', '1 Teheran-ro, Gangnam-gu, Seoul, Republic of Korea') +
+          '<div class="row2">' + lf('orgTel', 'Phone', '+82-2-1234-5678') + lf('orgEmail', 'Email (선택)', 'hr@formda.kr') + '</div>' +
+          '<div class="row2">' + lf('signName', 'Signatory Name (서명자)', 'Formda Kim') + lf('signTitle', 'Title (직함)', 'CEO') + '</div>' +
+          '<p class="field-help">회사 레터헤드 용지에 인쇄해 서명·날인하면 가장 좋습니다. 제출처가 연락해 확인할 수 있게 전화·이메일을 적으세요.</p>' +
+          sealBlock +
+        '</div>';
+    }
+    var who = '<div class="form-sec"><h2>피고용자</h2>' +
+        '<div class="row2">' + lf('name', '성명') + lf('birth', '생년월일', '1990-05-20') + '</div>' +
+        lf('addr', '주소') +
+        '<div class="field"><label>고용성격</label><textarea id="f-duty" rows="2" placeholder="하는 일을 구체적으로: 예) 사무 보조(서류 정리·전화 응대)" oninput="Formda.app.onField(\'duty\', this.value)"></textarea></div>' +
+        '<div class="row2">' + dateF('hireDate', '고용 시작일') + dateF('endDate', '고용 종료일 (선택)') + '</div>' +
+        '<p class="field-help" style="margin-top:-6px">계약 기간이 정해져 있지 않으면 종료일을 비우세요. "현재"로 적힙니다.</p>' +
+        '<p class="field-help need-text" id="empWarn" style="display:none"></p>';
+    if (k === 'daycare') {
+      return who + workTimeFields(cfg) + '</div>' + org;
+    }
+    // 고용·임금확인서: 오전·오후 근로시간, 주당 근로일수, 임금지급형태(일당제/월급제 3개월), 건강보험 가입여부
+    var mon = function (n) {
+      return '<div class="field"><label id="wMonLabel' + n + '">' + n + '번째 달</label><div class="row3">' +
+        '<input id="f-wb' + n + '" inputmode="numeric" placeholder="기본급" oninput="Formda.app.onField(\'wb' + n + '\', this.value)">' +
+        '<input id="f-wa' + n + '" inputmode="numeric" placeholder="각종수당" oninput="Formda.app.onField(\'wa' + n + '\', this.value)">' +
+        '<input id="f-we' + n + '" inputmode="numeric" placeholder="기타금액" oninput="Formda.app.onField(\'we' + n + '\', this.value)">' +
+      '</div></div>';
+    };
+    return who +
+        '<div class="row2">' + time('amStart', '오전 근로 시작') + time('amEnd', '오전 근로 끝') + '</div>' +
+        '<div class="row2">' + time('pmStart', '오후 근로 시작') + time('pmEnd', '오후 근로 끝') + '</div>' +
+        '<p class="field-help" style="margin-top:-6px">점심 휴게시간을 사이에 두고 오전·오후로 나눠 적습니다(원본 서식 그대로). 오후만 일하면 오전 칸은 비우세요. 하루·주 근로시간은 자동 계산됩니다.</p>' +
+        '<div class="field"><label>근무 요일 (주당 근로일수)</label><div class="aw-chips small">' + ['월', '화', '수', '목', '금', '토', '일'].map(function (d) { return multi('wkDays', d); }).join('') + '</div></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>임금 지급 형태</h2>' +
+        '<div class="field"><div class="aw-chips small">' + pick('payType', '월급제') + pick('payType', '일당제') + '</div></div>' +
+        '<div id="wageMonthly">' +
+          '<div class="row2">' + lf('wMonth', '마지막 달', '', 'month') + '<div class="field"></div></div>' +
+          '<p class="field-help" style="margin-top:-6px">마지막 달까지 최근 3개월이 문서에 적힙니다. 금액은 원 단위 숫자로, 기타금액은 여비·자동차유지비 등입니다.</p>' +
+          mon(1) + mon(2) + mon(3) +
+        '</div>' +
+        '<div id="wageDaily" class="row2">' + lf('dayWage', '1일 임금 (원)', '예: 90,000') + lf('monthDays', '월평균 고용일수', '예: 20') + '</div>' +
+        '<div class="field"><label>국민건강보험 가입여부</label><div class="aw-chips small">' + pick('nhis', '가입') + pick('nhis', '미가입') + '</div></div>' +
+      '</div>' + org;
+  }
   // 11/30 재직증명서·위촉증명서(종류) 입력: 재직기간 한 칸 대신 입사일(위촉 시작일), 담당·위촉 업무, 급여(선택), 용도 버튼.
   // 경력·퇴직증명서는 같은 variant지만 empV2가 없어 기존 폼을 그대로 쓴다.
   function employmentForm(cfg, sealBlock) {
     var en = !!cfg.entrust;
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
     var dateF = function (id, label) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" type="date" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
+    if (cfg.empKind === 'daycare' || cfg.empKind === 'wage' || cfg.empKind === 'en') return empOfficialForm(cfg, sealBlock, pick, dateF);
     var hc = !!cfg.haechok;
     // 12/1 해촉증명서(새 도구): 위촉증명서 칸 + 해촉일(필수)·해촉 사유·마지막 보수 지급일·"이후 보수 없음" 문구
     var who = hc
@@ -203,6 +299,13 @@
         '<div class="row2">' + lf('income', '소득 구분 (선택)', '사업소득(3.3% 원천징수)') + lf('position', '위촉 직함 (선택)', '예: 전속 강사') + '</div>' +
         lf('pay', '보수 (선택)', '예: 월 300만원(세전) / 건당 50만원') +
         '<p class="field-help">위촉·용역 계약을 맺은 프리랜서는 계약상 근로자가 아니어서 보통 재직증명서 대신 이 위촉증명서를 씁니다(실제로 회사의 지휘·감독을 받으며 일했다면 근로자로 인정될 수도 있습니다). 소득까지 증명해야 하면 홈택스의 소득금액증명원 등을 함께 내세요.</p>'
+      : cfg.empKind === 'alba'
+      ? '<div class="row2">' + lf('dept', '매장·부서', '예: 폼다카페 합정점') + lf('position', '구분·직위 (선택)', '예: 아르바이트') + '</div>' +
+        '<div class="row2">' + dateF('hireDate', '입사일 (근무 시작일)') + lf('duty', '담당업무 (선택)', '예: 홀 서빙·음료 제조') + '</div>' +
+        '<p class="field-help need-text" id="empWarn" style="display:none"></p>' +
+        workTimeFields(cfg) +
+        lf('pay', '급여 (선택)', '예: 시급 10,320원') +
+        '<p class="field-help">근로기준법 제39조에 따라 계속 30일 이상 일한 알바가 청구하면 사업주는 사실대로 적은 증명서를 내줘야 합니다. 증명서에는 근로자가 요구한 사항만 적으니, 급여는 본인이 요청한 경우에만 넣으세요.</p>'
       : '<div class="row2">' + lf('dept', '소속·부서') + lf('position', '직위') + '</div>' +
         '<div class="row2">' + dateF('hireDate', '입사일') + lf('duty', '담당업무 (선택)', '예: 회계·급여 관리') + '</div>' +
         '<p class="field-help" style="margin-top:-6px">재직기간은 입사일부터 발급일까지 "현재"로 자동으로 적힙니다(입사일을 포함해 셉니다). 은행 대출은 입사일을 확인하므로 정확히 넣으세요.</p>' +

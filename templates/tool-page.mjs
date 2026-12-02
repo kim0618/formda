@@ -36,11 +36,13 @@ ${footer()}
 const AFF_ICON = {
   briefcase: '<path d="M10 6V5a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v1"/><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 12h18"/>',
   receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/>',
 };
 // 도구 slug → 제휴. 링크는 텐핑에서 페이지별로 발급('소문 URL 추가하기'), 받기 전에는 표시만 확인용.
 const ALBAMON = { icon: 'briefcase', title: '직원 구할 땐 알바몬', desc: '알바몬 기업회원 · 가입 시 쿠폰 증정', disc: '※ 가입 시 폼다가 텐핑을 통해 수수료를 받습니다.' };
 // 링크프라이스 바로빌(전자세금계산서 14%, PC 결제만 인정, 쿠키 20일). 폼다 사이트 A100710911로 12/1 승인. 카드가 PC에서만 보여 조건과 맞음
 const BAROBILL = { icon: 'receipt', title: '세금계산서 발행은 바로빌', desc: '바로빌 · 전자세금계산서 발행 서비스', href: 'https://lase.kr/click.php?m=barobill&a=A100710911&l=0000', disc: '※ 결제 시 폼다가 링크프라이스를 통해 수수료를 받습니다.' };
+const USIMSA = { icon: 'globe', title: '출국 전 데이터는 eSIM으로', desc: '유심사 · 해외여행 데이터 eSIM', disc: '※ 결제 시 폼다가 텐핑을 통해 수수료를 받습니다.' };
 const AFF = {
   // 거래 서류를 만드는 사업자 = 세금계산서도 발행
   'estimate': BAROBILL, 'statement': BAROBILL, 'receipt': BAROBILL, 'invoice': BAROBILL, 'order': BAROBILL,
@@ -50,8 +52,11 @@ const AFF = {
   'resignation-certificate': { ...ALBAMON, title: '빈자리 채울 직원, 알바몬에서', href: 'https://iryan.kr/t8hg0mjn68' },
   'employment': { ...ALBAMON, href: 'https://iryan.kr/t8hg0mjvw4' },
   'career-certificate': { ...ALBAMON, href: 'https://iryan.kr/t8hg0mjghh' },
+  // 텐핑 유심사 eSIM(최대 13%, 클릭 후 20일, 네이버페이 미적립). 아이를 해외에 보내는 부모·여권 만드는 사람 = 곧 출국. 링크 cpa\\tenping_links4.md(12/2)
+  'travel-consent': { ...USIMSA, title: '아이 해외 데이터는 eSIM으로', href: 'https://iryan.kr/t8hg15krm9' },
+  'name-roman': { ...USIMSA, href: 'https://iryan.kr/t8hg15krna' },
 };
-function affHTML(tool) {
+export function affHTML(tool) {
   const a = AFF[tool.slug];
   if (!a) return '';
   const ico = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AFF_ICON[a.icon] || AFF_ICON.briefcase}</svg>`;

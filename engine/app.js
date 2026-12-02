@@ -137,7 +137,16 @@
         if (!next.prId) next.prId = this.sampleState.prId;
         if (!next.relation) next.relation = this.sampleState.relation;
       }
+      // 재직증명서 영문: 한글 쪽에서 바꾼 사람·회사 정보가 있으면, 그와 어긋나는 영문 예시 값은 비운다(예시 회사 이메일이 사용자 전화번호 옆에 붙는 등)
+      var emptied = false;
+      if (this.cfg.empKind === 'en') {
+        var base = this.baseSample || {}, ex = this.sampleState;
+        var drop = function (ko, ens) { if (next[ko] != null && next[ko] !== base[ko]) ens.forEach(function (e) { if (next[e] === ex[e] && next[e]) { next[e] = ''; emptied = true; } }); };
+        drop('name', ['nameEn']); drop('dept', ['deptEn']); drop('position', ['posEn']);
+        drop('orgName', ['orgNameEn', 'orgEmail', 'orgAddrEn', 'signName']); drop('orgCeo', ['signName']); drop('orgAddr', ['orgAddrEn']); drop('orgTel', ['orgEmail']);
+      }
       this.applyState(next);
+      if (emptied) this.toast('적어 둔 정보와 맞지 않는 영문 예시는 비웠어요. 영문 칸을 채워 주세요.');
       var nm = document.getElementById('sealName');
       if (nm && next.sealImg) nm.textContent = '도장 적용됨';
       this.markKindBar();
@@ -325,6 +334,9 @@
       this.setVal('period', s.period);
       // 재직·위촉증명서(empV2) 칸
       ['hireDate', 'endDate', 'lastPay', 'duty', 'pay', 'income', 'recDate', 'recBy', 'recReason', 'rsTerms'].forEach(function (k) { this.setVal(k, s[k]); }, this);
+      // 12/02 재직증명서 종류(알바 근무시간·고용·임금확인서·영문) 칸
+      ['wkStart', 'wkEnd', 'breakMin', 'wkNote', 'amStart', 'amEnd', 'pmStart', 'pmEnd', 'wMonth', 'wb1', 'wa1', 'we1', 'wb2', 'wa2', 'we2', 'wb3', 'wa3', 'we3', 'dayWage', 'monthDays',
+        'nameEn', 'passNo', 'posEn', 'deptEn', 'salaryEn', 'leaveFrom', 'leaveTo', 'leaveDest', 'returnDate', 'purposeEn', 'orgNameEn', 'orgAddrEn', 'orgEmail', 'signName', 'signTitle'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
       this.syncPick();
       this.setVal('body', s.body);
       this.setVal('purpose', s.purpose);
@@ -675,7 +687,7 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn') && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowAmount();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -695,6 +707,28 @@
         if (!on && at === '법인인감증명서 1부') this.state.attach = ex.attach || '';
       }
       if (id === 'prCorp' || id === 'reMode') this.applyState(this.state);   // 입력칸 구성이 바뀌는 선택(위임장)
+    },
+    // 영문 재직증명서: 한글 이름·대표자·회사 주소를 로마자로(텍스트 도구 엔진을 그때 불러온다). 이미 적은 영문 칸도 덮어쓴다
+    empRomanize: function () {
+      var self = this;
+      var run = function () {
+        var T = window.FormdaText; if (!T) { self.toast('영문 변환을 불러오지 못했어요. 직접 입력해 주세요.'); return; }
+        var nm = function (v) {
+          v = String(v || '').replace(/\s+/g, ''); if (!/^[가-힣]{2,5}$/.test(v)) return '';
+          var two = { '남궁': 'NAMGOONG', '황보': 'HWANGBO', '제갈': 'JEGAL', '선우': 'SUNWOO', '독고': 'DOKGO', '사공': 'SAGONG' }, sur, given;
+          if (two[v.slice(0, 2)] && v.length >= 3) { sur = two[v.slice(0, 2)]; given = v.slice(2); } else { sur = T.surname(v[0]).main.toUpperCase(); given = v.slice(1); }
+          return sur + ' ' + T.romanizeWord(given).toUpperCase();
+        };
+        var st = self.state, done = [];
+        var n1 = nm(st.name); if (n1) { st.nameEn = n1; done.push('이름'); }
+        var n2 = nm(st.orgCeo); if (n2) { st.signName = n2.split(' ').map(function (w) { return w.charAt(0) + w.slice(1).toLowerCase(); }).reverse().join(' '); done.push('서명자'); }   // 서명자는 이름 성 순서(예: Formda Kim)
+        if (/[가-힣]/.test(st.orgAddr || '')) { var a = T.romanizeAddress(st.orgAddr); if (a) { st.orgAddrEn = a + (/Korea/.test(a) ? '' : ', Republic of Korea'); done.push('회사 주소'); } }
+        self.markInput(); self.applyState(st);
+        var miss = n1 ? '' : ' 이름은 한글 2~5자일 때만 바꿀 수 있어 그대로 두었어요.';
+        self.toast(done.length ? '채웠어요: ' + done.join(', ') + '. 여권·회사 영문 표기와 다르면 고쳐 주세요. 회사 영문명은 직접 적어 주세요.' + miss : '바꿀 한글 이름·주소가 없어요. 재직증명서 종류에서 먼저 적거나 직접 입력해 주세요.');
+      };
+      if (window.FormdaText) return run();
+      var sc = document.createElement('script'); sc.src = '/engine/text-engine.js'; sc.onload = run; sc.onerror = run; document.head.appendChild(sc);
     },
     // 여러 개 고르는 버튼(위임장 맡길 권한·자동차 업무): 값은 '|'로 잇는다
     pickMulti: function (id, v) {
@@ -730,8 +764,22 @@
       var w = document.getElementById('empWarn');
       if (w) {
         var iss = st.date || this.today(), msg = '';   // 발급일 칸이 비면 문서처럼 오늘 날짜로 본다
-        if (st.hireDate && iss && st.hireDate > iss) msg = (this.cfg && this.cfg.entrust ? '위촉 시작일' : '입사일') + '이 발급일보다 뒤입니다. 날짜를 확인하세요.';
-        else if (st.hireDate && st.endDate && st.endDate < st.hireDate) msg = (this.cfg && this.cfg.haechok ? '해촉일' : '위촉 종료일') + '이 시작일보다 앞입니다. 날짜를 확인하세요.';
+        var ek = this.cfg && this.cfg.empKind, off = ek === 'daycare' || ek === 'wage';
+        var tm = function (t) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
+        var sameT = function (a, b) { return tm(a) != null && tm(a) === tm(b); };
+        var brk = parseInt(st.breakMin, 10) || 0, sp0 = (tm(st.wkStart) != null && tm(st.wkEnd) != null) ? ((tm(st.wkEnd) - tm(st.wkStart) + 1440) % 1440) : null;
+        if (st.hireDate && iss && st.hireDate > iss) msg = (this.cfg && this.cfg.entrust ? '위촉 시작일' : off ? '고용 시작일' : '입사일') + '이 ' + (off ? '작성일자' : '발급일') + '보다 뒤입니다. 날짜를 확인하세요.';
+        else if (off && st.endDate && iss && st.endDate < iss) msg = '고용 종료일이 작성일자보다 앞입니다. 이 서식은 지금 고용되어 있음을 확인하는 서식이니, 끝난 고용이면 경력증명서를 쓰세요.';
+        else if ((ek === 'alba' || ek === 'daycare') && !String(st.wkNote || '').trim() && sameT(st.wkStart, st.wkEnd)) msg = '출근 시각과 퇴근 시각이 같습니다. 시각을 확인하세요.';
+        else if (ek === 'wage' && (sameT(st.amStart, st.amEnd) || sameT(st.pmStart, st.pmEnd))) msg = '근로 시작과 끝 시각이 같습니다. 시각을 확인하세요.';
+        else if (ek === 'alba' && !String(st.wkNote || '').trim() && sp0 && brk >= sp0) msg = '휴게시간이 근무시간보다 길거나 같습니다. 휴게시간을 확인하세요.';
+        else if (ek === 'en' && st.returnDate && !(st.leaveFrom && st.leaveTo)) msg = '복귀일은 휴가 시작일·종료일을 함께 넣어야 문서에 들어갑니다.';
+        else if (ek === 'en' && st.leaveTo && iss && st.leaveTo < iss) msg = '휴가 기간이 발급일보다 과거입니다. 다녀올 휴가 날짜인지 확인하세요.';
+        else if (ek === 'en' && String(st.birth || '').trim() && !/^\d{4}-\d{2}-\d{2}$/.test(String(st.birth).trim()) && !(F.docRender && F.docRender.birthIso && F.docRender.birthIso(st.birth))) msg = '생년월일을 날짜로 읽을 수 없어 문서에서 비웠습니다. 1990-05-20처럼 넣으세요.';
+        else if (st.hireDate && st.endDate && st.endDate < st.hireDate && this.cfg && this.cfg.empKind !== 'en') msg = (this.cfg && this.cfg.haechok ? '해촉일' : (this.cfg.empKind === 'daycare' || this.cfg.empKind === 'wage') ? '고용 종료일' : '위촉 종료일') + '이 시작일보다 앞입니다. 날짜를 확인하세요.';
+        else if (this.cfg && this.cfg.empKind === 'en' && st.leaveFrom && st.leaveTo && st.leaveTo < st.leaveFrom) msg = '휴가 종료일이 시작일보다 앞입니다. 날짜를 확인하세요.';
+        else if (this.cfg && this.cfg.empKind === 'en' && st.leaveTo && st.returnDate && st.returnDate <= st.leaveTo) msg = '복귀일이 휴가 종료일과 같거나 앞입니다. 휴가가 끝난 다음 근무일을 넣으세요.';
+        else if (this.cfg && this.cfg.empKind === 'en' && (st.leaveFrom ? 1 : 0) + (st.leaveTo ? 1 : 0) === 1) msg = '휴가 시작일과 종료일을 둘 다 넣어야 휴가 문단이 들어갑니다.';
         else if (this.cfg && this.cfg.haechok && st.endDate && iss && st.endDate > iss) msg = '해촉일이 발급일보다 뒤입니다. 해촉증명서는 계약이 끝난 뒤에 발급하는 서류입니다. 날짜를 확인하세요.';
         else if (this.cfg && this.cfg.haechok && st.lastPay && st.hireDate && st.lastPay < st.hireDate) msg = '마지막 보수 지급일이 위촉 시작일보다 앞입니다. 날짜를 확인하세요.';
         w.textContent = msg; w.style.display = msg ? '' : 'none';
@@ -749,18 +797,23 @@
           rm = '퇴직 희망일이 작성일부터 1개월이 안 됩니다. 회사가 수리하지 않으면 통고 후 1개월(월급제는 통고한 달의 다음 임금 기간)이 지나야 퇴직 효력이 생길 수 있으니(민법 제660조), 퇴직일을 회사와 합의해 두세요.';
         rw.textContent = rm; rw.style.display = rm ? '' : 'none';
       }
+      // 고용·임금확인서: 고른 지급 형태의 칸만 보이고, 월 칸 이름에 실제 달
+      var wm = document.getElementById('wageMonthly'), wd2 = document.getElementById('wageDaily');
+      if (wm) wm.style.display = st.payType === '일당제' ? 'none' : '';
+      if (wd2) wd2.style.display = st.payType === '일당제' ? '' : 'none';
+      if (wm && F.docRender && F.docRender.wageMonths) F.docRender.wageMonths(st).forEach(function (m, i) { var lb = document.getElementById('wMonLabel' + (i + 1)); if (lb) lb.textContent = m + ' (기본급 · 각종수당 · 기타금액)'; });
       var sn = document.getElementById('rsStyleNote'); if (sn) sn.style.display = String(st.body || '').trim() ? '' : 'none';
     },
     onField: function (id, v) {
       this.markInput();
       if (this._reqWarned === id) { this._reqWarned = null; var ne = document.getElementById('f-' + id); if (ne) ne.classList.remove('need'); }
-      var prev = this.state[id];
+      var prev = this.state[id], wasOver = this.overflowing(), ov0 = wasOver ? this.overflowAmount() : 0;
       this.state[id] = v;
-      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate') this.syncPick();
+      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
       // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)
-      if (this.overflowing() && String(v == null ? '' : v).length >= String(prev == null ? '' : prev).length) {
+      if (this.overflowing() && (wasOver ? this.overflowAmount() > ov0 : String(v == null ? '' : v).length >= String(prev == null ? '' : prev).length)) {
         this.state[id] = prev;
         this.setVal(id, prev == null ? '' : prev);
         this.renderDoc();

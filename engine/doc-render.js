@@ -281,8 +281,186 @@
     return (y ? y + '년' : '') + (y && r ? ' ' : '') + (r ? r + '개월' : '') || '1개월 미만';
   }
   function todayIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  // ===== 12/02 재직증명서 종류: 알바 근무시간, 어린이집 [서식8호], 고용·임금확인서, 영문 =====
+  var WEEK = ['월', '화', '수', '목', '금', '토', '일'];
+  function wkDayList(v) { var a = String(v || '').split('|'); return WEEK.filter(function (d) { return a.indexOf(d) >= 0; }); }
+  function hmMin(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); return m ? +m[1] * 60 + +m[2] : null; }
+  // 시작~끝 분(자정 넘기면 다음 날로)
+  function spanMin(a, b) { var x = hmMin(a), y = hmMin(b); if (x == null || y == null) return null; var d = y - x; return d < 0 ? d + 1440 : d; }
+  function hmText(min) { var h = Math.floor(min / 60), m = min % 60; return (h ? h + '시간' : '') + (h && m ? ' ' : '') + (m ? m + '분' : '') || '0시간'; }
+  function korTime(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); return m ? ('0' + +m[1]).slice(-2) + '시 ' + m[2] + '분' : ''; }
+  function numOf(v) {
+    var t = String(v == null ? '' : v).replace(/[,\s원]/g, ''), m = /^(\d+(?:\.\d+)?)만$/.exec(t);
+    if (m) return Math.round(parseFloat(m[1]) * 10000);
+    var n = t.replace(/[^\d]/g, ''); return n ? +n : 0;
+  }
+  function decOf(v) { var m = /\d+(?:\.\d+)?/.exec(String(v == null ? '' : v).replace(/,/g, '')); return m ? parseFloat(m[0]) : 0; }
+  // 생년월일 칸 값을 YYYY-MM-DD로(1990-05-20, 1990.5.20, 19900520, 주민등록번호 900520-1······). 못 읽으면 ''
+  function birthIso(v) {
+    var t = String(v == null ? '' : v).trim(), m;
+    if ((m = /^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?\.?$/.exec(t)) || (m = /^(\d{4})(\d{2})(\d{2})$/.exec(t))) return chkIso(+m[1], +m[2], +m[3]);
+    if ((m = /^(\d{2})(\d{2})(\d{2})\s*-?\s*([\d*])/.exec(t))) {
+      var g = m[4], yy = +m[1], cen = /[3478]/.test(g) ? 2000 : /[1256]/.test(g) ? 1900 : (yy <= new Date().getFullYear() % 100 ? 2000 : 1900);
+      return chkIso(cen + yy, +m[2], +m[3]);
+    }
+    return '';
+  }
+  function chkIso(y, mo, d) { var dt = new Date(y, mo - 1, d); return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d ? y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2) : ''; }
+  // 공식 서식 생년월일 칸: 주민등록번호를 넣었어도 생년월일만
+  function ofBirth(v) { return birthIso(v) || esc(v); }
+  function hasNum(v) { return /\d/.test(String(v == null ? '' : v)); }
+  // 알바 재직증명서 근무 줄: 근무일, 근무시간(휴게), 주 소정근로시간. 요일마다 다르면 직접 적은 글 그대로
+  function albaRows(s) {
+    var days = wkDayList(s.wkDays), out = '';
+    if (days.length) out += ctRow('근 무 일', '주 ' + days.length + '일 (' + days.join('·') + ')');
+    var note = String(s.wkNote || '').trim();
+    if (note) return out + ctRow('근무시간', note);
+    var sp = spanMin(s.wkStart, s.wkEnd), br = Math.max(0, numOf(s.breakMin));
+    if (sp == null) return out;
+    out += ctRow('근무시간', s.wkStart + ' ~ ' + s.wkEnd + (br ? ' (휴게 ' + hmText(br) + ')' : ''));
+    var per = sp - br;
+    if (per > 0 && days.length) out += ctRow('주 소정근로시간', hmText(per * days.length) + ' (1일 ' + hmText(per) + ')');
+    return out;
+  }
+  // 고용·임금확인서 월 라벨: 마지막 달(wMonth=YYYY-MM)부터 거꾸로 3개월. 비면 작성일 전달
+  function wageMonths(s) {
+    var m = /^(\d{4})-(\d{2})/.exec(s.wMonth || ''), y, mo;
+    if (m) { y = +m[1]; mo = +m[2]; }
+    else { var d = String(s.date || todayIso()).split('-'); y = +d[0]; mo = +d[1] - 1; if (mo < 1) { mo = 12; y--; } }
+    var out = [];
+    for (var i = 2; i >= 0; i--) { var yy = y, mm = mo - i; while (mm < 1) { mm += 12; yy--; } out.push(yy + '년 ' + mm + '월분'); }
+    return out;
+  }
+  function blankDate() { return '　　년　　월　　일'; }
+  function ofDate(v) { return v ? korDate(v) : blankDate(); }
+  // 균등 배분 칸 이름(원본 서식의 "성　　명", "고 용 기 간"처럼 칸 폭에 맞춰 벌림)
+  // 저장(html2canvas)이 text-align-last를 못 그려서 글자마다 나눠 flex로 벌린다
+  function jl(t, cls) { return '<span class="of-j' + (cls ? ' ' + cls : '') + '">' + Array.prototype.map.call(t, function (c) { return '<span>' + c + '</span>'; }).join('') + '</span>'; }
+  // 어린이집 [서식8호] 고용(근로) 확인서: 교육부 「2026년도 보육사업안내」 부록 p.156 서식 그대로(서식 번호·개정일·칸 구성·경고문 원문)
+  function renderEmpDaycare(s, cfg) {
+    var days = wkDayList(s.wkDays);
+    var wt = (s.wkStart || s.wkEnd) ? (korTime(s.wkStart) || '　시　분') + ' ~ ' + (korTime(s.wkEnd) || '　시　분') : '시　　분 ~　　시　　분';
+    var period = (s.hireDate || s.endDate) ? ofDate(s.hireDate) + '　~　' + (s.endDate ? korDate(s.endDate) : '현재') : '년　　월　　일　　~　　년　　월　　일';
+    var line = function (k, v, right) { return '<div class="of-line"><span class="of-line-k">' + k + '</span><span class="of-c">:</span> <span class="of-line-v">' + v + '</span>' + (right || '') + '</div>'; };
+    return '<div class="lg-page of-page of-dcp">' +
+      '<div class="of-no"><b>[서식8호]</b> (개정 2017. 3. 1.)</div>' +
+      '<table class="of-tbl of-dc"><colgroup><col style="width:7.5%"><col style="width:20.5%"><col style="width:26%"><col style="width:13.5%"><col style="width:32.5%"></colgroup><tbody>' +
+        '<tr><td class="of-title" colspan="5">고용(근로) 확인서</td></tr>' +
+        '<tr><th class="of-v" rowspan="3">피<br>고<br>용<br>자</th><th>' + jl('성명') + '</th><td>' + esc(s.name) + '</td><th>생년월일</th><td>' + ofBirth(s.birth) + '</td></tr>' +
+        '<tr><th>' + jl('주소') + '</th><td colspan="3">' + esc(s.addr) + '</td></tr>' +
+        '<tr class="of-tall"><th>' + jl('고용성격', 'of-j-s') + '<br>(피고용자 하는일<br>구체적으로 기재)</th><td colspan="3">' + esc(s.duty) + '</td></tr>' +
+        '<tr><th colspan="2">' + jl('고용기간') + '</th><td colspan="3" class="of-cen">' + period + '</td></tr>' +
+        '<tr><th colspan="2">' + jl('근무시간') + '</th><td class="of-cen">' + wt + '</td><th>근무일</th><td class="of-cen">' + (days.length ? '매주 ' + days.length + '일 근무' : '매주　　　일 근무') + '</td></tr>' +
+        '<tr><td class="of-confirm" colspan="5">' +
+          '<p>사업주 본인은 상기 기재된 사항이 사실과 동일함을 확인하고,  상기와 같이 피고용인이 본 사업장에 고용되어 있음을 확인합니다.</p>' +
+          '<div class="of-date">' + (s.date ? korDate(s.date) : '20　년　　월　　일') + '</div>' +
+          '<div class="of-lines">' + line(jl('사업장명'), esc(s.orgName)) + line(jl('사업장주소'), esc(s.orgAddr)) +
+            line('사업자등록번호', esc(s.orgReg)) + '<div class="of-line of-line-sub">(영업허가번호)</div>' +
+            line(jl('전화번호'), esc(s.orgTel)) + line(jl('사업주명'), esc(s.orgCeo), '<span class="of-seal of-seal-r"><b>(직인)</b>' + (s.sealImg ? sealHTML(s, cfg) : '') + '</span>') + '</div>' +
+          '<div class="of-warn"><b>※ (영유아보육법 제54조)</b> 거짓이나 그 밖의 부정한 방법으로 영유아보육법 제34조(무상보육)에 따른 비용을 지원받거나 타인으로 하여금 지원을 받게 한 자는 1년 이하의 징역 또는 1천만원 이하의 벌금에 처한다.</div>' +
+        '</td></tr>' +
+      '</tbody></table>' +
+    '</div>';
+  }
+  // 고용·임금확인서: 보건복지부 「2026 사회보장급여 공통업무 안내」 (사업별 서식 제8호) p.247 그대로(칸 구성·경고문 원문)
+  function renderEmpWage(s, cfg) {
+    var days = wkDayList(s.wkDays);
+    var am = spanMin(s.amStart, s.amEnd), pm = spanMin(s.pmStart, s.pmEnd);
+    var tm = function (lab, a, b, sp) { return '<div>일시간　' + lab + '　' + ((a || b) ? (a || '　:　') + ' ~ ' + (b || '　:　') + '　(' + (sp != null ? hmText(sp) : '　　시간') + ')' : ':　　~　　:　　　(　　　시간)') + '</div>'; };
+    var perDay = (am || 0) + (pm || 0);
+    var week = perDay && days.length ? hmText(perDay * days.length) : '';
+    var daily = s.payType === '일당제', monthly = !daily;   // 비우기 뒤(payType 없음)는 월급제로 본다(입력칸도 월급제가 보임)
+    var mons = wageMonths(s);
+    var cell = function (v) { return monthly && hasNum(v) ? comma(numOf(v)) : ''; };
+    var sum = function (n) { var t = numOf(s['wb' + n]) + numOf(s['wa' + n]) + numOf(s['we' + n]); return monthly && (hasNum(s['wb' + n]) || hasNum(s['wa' + n]) || hasNum(s['we' + n])) ? comma(t) : ''; };
+    var mrow = function (label, key) { return '<tr><td class="of-cen">' + label + '</td>' + [1, 2, 3].map(function (n) { return '<td class="of-num">' + (key ? cell(s[key + n]) : sum(n)) + '</td>'; }).join('') + '</tr>'; };
+    var line = function (k, v, right) { return '<div class="of-line"><span class="of-line-k">' + k + '</span><span class="of-c">:</span> <span class="of-line-v">' + v + '</span>' + (right || '') + '</div>'; };
+    var period = (s.hireDate || s.endDate) ? ofDate(s.hireDate) + '부터　　' + (s.endDate ? korDate(s.endDate) : '현재') + '까지' : '년　　월　　일부터　　　년　　월　　일까지';
+    return '<div class="lg-page of-page of-wage">' +
+      '<div class="of-no">(사업별 서식 제8호)</div>' +
+      '<table class="of-tbl"><colgroup><col style="width:6%"><col style="width:20%"><col style="width:9.5%"><col style="width:22%"><col style="width:14.5%"><col style="width:14%"><col style="width:14%"></colgroup><tbody>' +
+        '<tr><td class="of-title" colspan="7">고 용･임 금 확 인 서</td></tr>' +
+        '<tr><th class="of-v" rowspan="3">피<br>고<br>용<br>자</th><th>' + jl('성명') + '</th><td colspan="2">' + esc(s.name) + '</td><th colspan="2">생년월일</th><td>' + ofBirth(s.birth) + '</td></tr>' +
+        '<tr><th>' + jl('주소') + '</th><td colspan="5">' + esc(s.addr) + '</td></tr>' +
+        '<tr><th>' + jl('고용성격', 'of-j-s') + '<br>(피고용자하는일<br>구체적으로기재)</th><td colspan="5">' + esc(s.duty) + '</td></tr>' +
+        '<tr><th colspan="2">' + jl('고용기간') + '</th><td colspan="5" class="of-cen">' + period + '</td></tr>' +
+        '<tr><th colspan="2">근로시간</th><td colspan="5" class="of-hours">' + tm('오전', s.amStart, s.amEnd, am) + tm('오후', s.pmStart, s.pmEnd, pm) +
+          '<div>주 당 근로일수:　' + (days.length ? days.length : '　　') + '　일</div><div>주 근로시간　:총　' + (week || '　　　시간') + '</div></td></tr>' +
+        '<tr><th colspan="2" rowspan="7">' + jl('임금지급형태', 'of-j-w') + '</th><th rowspan="2">일당제</th><td colspan="4" class="of-cen">1 일 임 금 :　' + (daily && hasNum(s.dayWage) ? comma(numOf(s.dayWage)) : '　　　　　　　') + '　원</td></tr>' +
+        '<tr><td colspan="4" class="of-cen">월평균 고용일수 :　' + (daily && hasNum(s.monthDays) ? decOf(s.monthDays) : '　　　　　　　') + '　일</td></tr>' +
+        '<tr><th rowspan="5">월급제</th><td></td>' + mons.map(function (m) { return '<td class="of-cen of-mon">' + (monthly ? m : '월분') + '</td>'; }).join('') + '</tr>' +
+        mrow(jl('기본급'), 'wb') + mrow(jl('각종수당'), 'wa') + mrow(jl('기타금액', 'of-j-s') + '<br>(여비, 자동차유지비 등)', 'we') + mrow(jl('합계금액'), '') +
+        '<tr><th colspan="2">국민건강보험 가입여부</th><td colspan="5" class="of-cen">' + (s.nhis === '가입' ? '■' : '□') + ' 가　　입　　　　' + (s.nhis === '미가입' ? '■' : '□') + ' 미　가　입</td></tr>' +
+        '<tr><td class="of-confirm" colspan="7">' +
+          '<p>상기와 같이 피고용인이 본 사업장에 고용되어 있음을 확인합니다.</p>' +
+          '<div class="of-date">' + (s.date ? korDate(s.date) : '년　　월　　일') + '</div>' +
+          '<div class="of-lines">' + line(jl('사업장명'), esc(s.orgName)) + line(jl('사업장주소'), esc(s.orgAddr)) +
+            line('사업자등록번호', esc(s.orgReg), '<span class="of-tel">전화번호 : ' + esc(s.orgTel) + '</span>') + '<div class="of-line of-line-sub">(영업허가번호)</div>' +
+            line(jl('사업주명'), esc(s.orgCeo), '<span class="of-seal of-seal-w">(서명 또는 날인)' + (s.sealImg ? sealHTML(s, cfg) : '') + '</span>') + '</div>' +
+        '</td></tr>' +
+        '<tr><td class="of-warn-cell" colspan="7">※｢국민기초생활 보장법｣ 제49조<br>속임수나 그 밖의 부정한 방법으로 급여를 받거나 타인으로 하여금 급여를 받게 한 자는 1년 이하의 징역. 1,000만원이하의 벌금･구류 또는 과료에 처한다.</td></tr>' +
+      '</tbody></table>' +
+    '</div>';
+  }
+  // 영문 재직증명서(Certificate of Employment): 정해진 공식 서식 없음. 미국 비자 안내(직위·급여·근무 기간·승인 휴가), 솅겐(레터헤드·서명·날인·휴가 승인) 요구 항목
+  var EN_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function enDate(v) { var p = String(v || '').split('-'); return p.length === 3 && +p[1] >= 1 && +p[1] <= 12 ? EN_MON[+p[1] - 1] + ' ' + +p[2] + ', ' + p[0] : esc(v); }
+  function renderEmpEn(s, cfg) {
+    var v = function (x) { return String(x || '').trim() ? esc(x) : '&nbsp;'; };
+    var row = function (k, x) { return '<tr><th>' + k + '</th><td>' + x + '</td></tr>'; };
+    var opt = function (k, x) { return String(x || '').trim() ? row(k, esc(x)) : ''; };
+    var issue = s.date || todayIso();
+    var co = String(s.orgNameEn || '').trim() ? esc(s.orgNameEn) : 'the Company';
+    var leave = '';
+    if (s.leaveFrom && s.leaveTo && s.leaveTo >= s.leaveFrom) {
+      leave = '<p>The employee has been granted leave from <b>' + enDate(s.leaveFrom) + '</b> to <b>' + enDate(s.leaveTo) + '</b>' +
+        (String(s.leaveDest || '').trim() ? ' to travel to ' + esc(s.leaveDest) : '') + '. The employee\'s position will be held during this period, and the employee is expected to return to work ' +
+        (s.returnDate ? 'on <b>' + enDate(s.returnDate) + '</b>' : 'at the end of the leave') + '.</p>';
+    }
+    var contact = [s.orgTel ? 'Tel. ' + esc(s.orgTel) : '', s.orgEmail ? esc(s.orgEmail) : ''].filter(Boolean);
+    return '<div class="lg-page en-page">' +
+      '<div class="en-head"><div class="en-co">' + v(s.orgNameEn) + '</div>' +
+        '<div class="en-co-sub">' + v(s.orgAddrEn) + (contact.length ? '<br>' + contact.join('　|　') : '') + '</div></div>' +
+      '<div class="en-meta"><div>' + (String(s.docNo || '').trim() ? 'Ref. No. ' + esc(String(s.docNo).replace(/^제\s*|\s*호$/g, '')) : '') + '</div><div>Date: ' + enDate(issue) + '</div></div>' +
+      '<div class="en-title">CERTIFICATE OF EMPLOYMENT</div>' +
+      '<p class="en-to">To Whom It May Concern,</p>' +
+      '<p>This is to certify that the person named below is currently employed by ' + co + ' as follows.</p>' +
+      '<table class="en-tbl"><tbody>' +
+        row('Full Name', v(s.nameEn)) +
+        row('Date of Birth', birthIso(s.birth) ? enDate(birthIso(s.birth)) : '&nbsp;') +
+        opt('Passport No.', s.passNo) +
+        row('Position', v(s.posEn)) +
+        opt('Department', s.deptEn) +
+        row('Date of Joining', s.hireDate ? enDate(s.hireDate) : '&nbsp;') +
+        row('Period of Employment', s.hireDate ? enDate(s.hireDate) + ' to present' + (enSpan(s.hireDate, issue) ? ' (' + enSpan(s.hireDate, issue) + ')' : '') : '&nbsp;') +
+        opt('Employment Type', s.empTypeEn) +
+        opt('Salary', s.salaryEn) +
+      '</tbody></table>' +
+      leave +
+      '<p>This certificate is issued at the request of the employee' + (String(s.purposeEn || '').trim() ? ' for ' + esc(s.purposeEn) : '') + '.' +
+        (contact.length ? ' Should you require any further information, please do not hesitate to contact us.' : '') + '</p>' +
+      '<div class="en-sign">' +
+        '<div>Sincerely,</div>' +
+        '<div class="en-sign-box">' + (s.sealImg ? sealHTML(s, cfg) : '') + '</div>' +
+        '<div class="en-sign-line">' + v(s.signName) + '</div>' +
+        '<div>' + v(s.signTitle) + ', ' + co + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  // 영문 근속: "8 years and 9 months"
+  function enSpan(from, to) {
+    var k = empSpan(from, to); if (!k) return '';
+    if (k === '1개월 미만') return 'less than a month';
+    var y = /(\d+)년/.exec(k), m = /(\d+)개월/.exec(k), out = [];
+    if (y) out.push(y[1] + (y[1] === '1' ? ' year' : ' years'));
+    if (m) out.push(m[1] + (m[1] === '1' ? ' month' : ' months'));
+    return out.join(' and ');
+  }
   function renderEmployment(state, cfg) {
     var s = state;
+    if (cfg.empKind === 'daycare') return renderEmpDaycare(s, cfg);
+    if (cfg.empKind === 'wage') return renderEmpWage(s, cfg);
+    if (cfg.empKind === 'en') return renderEmpEn(s, cfg);
     var en = cfg.empV2 && cfg.entrust;
     var v2 = '';
     if (cfg.empV2) {
@@ -311,8 +489,9 @@
           ctRow('위촉 업무', s.duty) + opt('계약 형태', s.contractType) + opt('위촉 직함', s.position) +
           ctRow('위촉 기간', periodText) + opt('소득 구분', s.income) + opt('보　수', s.pay)
         : ctRow('성　명', s.name) + ctRow(idLabel, s.birth) + ctRow('주　소', s.addr) +
-          ctRow('소　속', s.dept) + ctRow('직　위', s.position) + opt('담당업무', s.duty) +
-          (s.hireDate ? ctRow('입사일자', korDate(s.hireDate)) : '') + ctRow('재직기간', periodText) + opt('급　여', s.pay);
+          ctRow('소　속', s.dept) + (cfg.empKind === 'alba' ? opt('직　위', s.position) : ctRow('직　위', s.position)) + opt('담당업무', s.duty) +
+          (s.hireDate ? ctRow('입사일자', korDate(s.hireDate)) : '') + ctRow('재직기간', periodText) +
+          (cfg.empKind === 'alba' ? albaRows(s) : '') + opt('급　여', s.pay);
     }
     var info = cfg.empV2 ? '<table class="ct-info"><tbody>' + v2 + '</tbody></table>' : '<table class="ct-info"><tbody>' +
       ctRow('성　명', s.name) + ctRow('생년월일', s.birth) +
@@ -1388,6 +1567,8 @@
   }
 
   root.Formda.docRender = {
+    wageMonths: wageMonths,   // 고용·임금확인서 입력칸 달 이름
+    birthIso: birthIso,   // 영문 재직증명서 생년월일 경고
     loanScheduleOf: loanSchedule,   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
     'business-invoice': businessInvoice,
     'resume': renderResume,

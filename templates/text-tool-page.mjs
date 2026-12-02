@@ -4,6 +4,7 @@ import { head, header, footer, trustBadge } from './shell.mjs';
 import { svg } from './icons.mjs';
 import { site, categoryBySlug, toolsBySlug } from '../data/registry.js';
 import { guidesByTool } from '../data/guides.js';
+import { affHTML } from './tool-page.mjs';
 
 export function textToolPage(tool) {
   const cat = categoryBySlug[tool.category];
@@ -22,6 +23,7 @@ ${header(tool.category)}
   <section class="text-tool" style="--accent:${tool.accent || '#4f46e5'}">
     <div id="textTool"><!-- 유틸 UI: text-engine 렌더 --></div>
   </section>
+  ${affHTML(tool) ? `<div class="fd-pricing tt-aff no-print" data-doc="${tool.slug}">${affHTML(tool)}</div>` : ''}
 
   ${guideHTML(tool)}
 </main>

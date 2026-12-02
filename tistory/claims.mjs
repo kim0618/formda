@@ -42,8 +42,8 @@ const CHECKS = [
     js: `await sleep(200); return /합\\s*계\\s*[\\d,]+ 원/.test(doc()) && /一金 .+원整/.test(doc());` },
   { post: 't002', claim: '알바 이력서에 보건증·자격 칸이 있고, 문서 희망 근무 조건 표에 그 줄이 찍힌다', slug: 'alba-resume',
     js: `set('etc','보건증 있음 (2026년 10월 검진, 유효기간 1년)'); await sleep(300); return [...document.querySelectorAll('#formPanel label, #formPanel h2, #formPanel h3')].some(l=>l.innerText.includes('보건증·자격')) && /보건증·자격\\s+보건증 있음 \\(2026년 10월 검진/.test(doc());` },
-  { post: 't003', claim: '차용증 문서에 "위 금액을 채권자로부터 틀림없이 차용하고 영수하였으며" 문장이 들어간다', slug: 'loan',
-    js: `return doc().includes('위 금액을 채권자로부터 틀림없이 차용하고 영수하였으며');` },
+  { post: 't003', claim: '차용증 문서 제1조에 "채권자로부터 위 금액을 … 빌렸으며, 이를 틀림없이 받았다" 문장이 들어간다', slug: 'loan',
+    js: `const t=document.querySelector('#doc').innerText; return /제1조\\(차용금\\) 채무자는 채권자로부터 위 금액을 .*에 빌렸으며, 이를 틀림없이 받았다/.test(t);` },
   { post: 't004', claim: '견적서 유효기간 칸 기본값이 "발행일로부터 30일"', slug: 'estimate',
     js: `return document.getElementById('f-validity').value==='발행일로부터 30일';` },
   { post: 't005', claim: '이서윤을 넣으면 Lee·Yi·Rhee, Seoyun·Seo-yun·Seo Yun이 나온다', slug: 'name-roman',
@@ -82,7 +82,7 @@ const CHECKS = [
     js: `const e=document.getElementById('ttIn'); e.value='서울특별시 송파구 새봄로 12, 101동 1203호'; e.dispatchEvent(new Event('input',{bubbles:true})); await sleep(300); const b=[...document.getElementById('ttOut').querySelectorAll('button')]; return b.length===1 && !b[0].parentElement.innerText.includes('#101-1203') && document.getElementById('ttOut').innerText.includes('#101-1203');` },
   { post: 't020', claim: '괄호 건물명에 빌라가 붙으면 영어 낱말로(리오그린빌라→Rio Green Villa), 지하 B01호→B01-ho', slug: 'address-roman',
     js: `const e=document.getElementById('ttIn'); const go=async(v)=>{e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); await sleep(300); return document.getElementById('ttOut').innerText;}; const a=await go('서울특별시 송파구 새봄로 12, 101동 1203호 (잠실동, 리오그린빌라)'); return a.includes('(Jamsil-dong, Rio Green Villa)');` },
-  { post: 't019', claim: '발주서 합계 1,243,000원이 한글 금액 一金 백이십사만삼천원整으로 찍힌다', slug: 'order',
+  { post: 't019', claim: '발주서 합계 1,243,000원이 한글 금액 一金 일백이십사만삼천원整으로 찍힌다', slug: 'order',
     js: `set('date','2026-12-17'); set('no','2026-1217'); set('from','○○베이커리 주식회사'); set('fromReg','000-00-00000'); set('fromCeo','문○○'); set('fromBiz','제조 / 제과'); set('fromTel','02-000-0000'); set('fromAddr','서울특별시 ○○구 ○○로 30');
 set('to','○○패키지'); set('toReg','000-00-00000'); set('toCeo','오○○'); set('toTel','031-000-0000'); set('toAddr','경기도 ○○시 산단로 9');
 const q=(h,i)=>[...document.querySelectorAll('input[oninput]')].find(x=>x.getAttribute('oninput').startsWith(\`Formda.app.\${h}(\${i},\`));
@@ -93,13 +93,58 @@ set('deliveryDate','2026-12-28'); set('deliveryPlace','발주자 본사 1층 창
 set('paymentTerms','납품 후 7일 이내 검수, 검수 완료일로부터 30일 이내 계좌이체');
 set('note','수량 부족과 인쇄 불량은 검수 기간 안에 이메일로 통지합니다. 검수 기간이 지난 뒤 발견한 인쇄 불량은 발견 즉시 통지합니다.');
 await sleep(400);
-return document.querySelector('#doc').innerText.includes('一金 백이십사만삼천원整');` },
+return document.querySelector('#doc').innerText.includes('一金 일백이십사만삼천원整');` },
   { post: 't007', claim: '이력서 자격·기타 칸은 짧은 줄 다섯 줄까지 들어가고 여섯째 줄부터 입력이 되돌려진다', slug: 'resume',
     js: `const e=document.getElementById('f-etc'); const put=async(n)=>{e.value=Array.from({length:n},(_,k)=>'a'+k).join('\\n'); e.dispatchEvent(new Event('input',{bubbles:true})); await sleep(250); return e.value.split('\\n').length;}; const a=await put(5); const b=await put(6); return a===5 && b===5;` },
   { post: 't021', claim: '근로계약서 입력 칸 이름이 "소정근로시간"이다', slug: 'employment-contract',
     js: `return [...document.querySelectorAll('#formPanel label')].some(l=>l.innerText.trim().startsWith('소정근로시간'));` },
   { post: 't002', claim: '보건증·자격 칸에 줄을 바꿔 넣으면 문서에는 가운뎃점으로 이어 찍힌다', slug: 'alba-resume',
     js: `set('etc','보건증 있음\\n바리스타 2급'); await sleep(300); return document.querySelector('#doc').innerText.includes('보건증 있음 · 바리스타 2급');` },
+  { post: 't023', claim: '해촉증명서: 보수 없음 버튼을 넣으면 문장이 들어가고 마지막 지급일이 해촉일 뒤여도 막지 않음, 칸 아래 안내는 넣지 말라고 함', slug: 'termination-certificate',
+    js: `const B=t=>[...document.querySelectorAll('#formPanel button')].find(b=>b.innerText.trim()===t); set('f-endDate','2026-12-11'); set('f-lastPay','2026-12-15'); await sleep(300); const c=B('"이후 지급할 보수 없음" 넣기'); if(!c.classList.contains('on')){c.click(); await sleep(300);} return document.querySelector('#doc').innerText.includes('해촉일 이후 당사가 위 사람에게 지급할 보수는 없습니다') && document.getElementById('formPanel').innerText.includes('넣지 마세요');` },
+  { post: 't023', claim: '해촉증명서: 위촉 기간 2024-03-04~2026-12-11을 (2년 9개월)로 자동 표기', slug: 'termination-certificate',
+    js: `set('f-hireDate','2024-03-04'); set('f-endDate','2026-12-11'); await sleep(300); return document.querySelector('#doc').innerText.includes('2024년 3월 4일 ~ 2026년 12월 11일 (2년 9개월)');` },
+  { post: 't024', claim: '경력기술서: 예시 세 칸은 한 장, 경력 추가로 칸이 늘고 길어지면 다음 장으로, 담당 업무 칸 아래 공백 포함·제외 글자 수', slug: 'career',
+    js: `set('f-name','강다은'); set('f-contact','010-0000-0000 / daeun@example.com');
+set('f-summary','식품 제조사에서 생산관리 3년 4개월 뒤 구매팀으로 옮겨 원재료 구매와 협력사 관리를 맡고 있습니다.');
+set('f-skills','원재료 구매·단가 협상\\n협력사 평가·관리\\n생산계획 수립·공정 관리\\nERP 발주·재고 관리');
+const ins=[...document.querySelectorAll('#formPanel input')].filter(i=>!i.id); const tas=[...document.querySelectorAll('#formPanel textarea')].filter(t=>!t.id);
+const rows=[['○○식품','2022.07 ~ 재직 중','구매팀 선임','- 원재료 구매 계획과 발주 관리\\n- 협력사 선정·평가와 단가 협상'],['○○식품','2019.03 ~ 2022.06','생산관리팀 주임','- 주간 생산계획 수립\\n- 공정별 작업 지시와 생산 실적 관리'],['○○푸드','2017.01 ~ 2019.02','품질관리팀 사원','- 원료 입고 검사\\n- 위생 점검 기록 관리']];
+const put=(e,v)=>{e.value=v; e.dispatchEvent(new Event('input',{bubbles:true}));};
+rows.forEach((r,i)=>{ put(ins[i*3],r[0]); put(ins[i*3+1],r[1]); put(ins[i*3+2],r[2]); put(tas[i],r[3]); });
+await sleep(500);
+const one=document.querySelectorAll('#doc .doc-page').length; const cnt=document.getElementById('formPanel').innerText.includes('공백 포함 37자');
+const add=()=>[...document.querySelectorAll('#formPanel button')].find(b=>b.innerText.includes('경력 추가')); const before=document.querySelectorAll('#formPanel textarea').length;
+for(let i=0;i<7;i++){add().click(); await sleep(120);} const tas2=[...document.querySelectorAll('#formPanel textarea')].filter(t=>!t.id).slice(3); for(const t of tas2){t.value='- 협력사 단가 재협상\\n- 발주 리드타임 관리\\n- 재고 회전일 관리'; t.dispatchEvent(new Event('input',{bubbles:true}));} await sleep(600);
+return one===1 && cnt && document.querySelectorAll('#formPanel textarea').length>before && document.querySelectorAll('#doc .doc-page').length>=2;` },
+  { post: 't025', claim: '가족 간 차용증: 3억 연1.3% 일시상환 차액 990만, 60회 나눠 갚기 1.3% 차액 1,025만 7,504원·1.4% 998만 5,004원, 무이자 217,391,304원 기준 미만·305원 이상, 일정표 첫 1년 합으로 계산', slug: 'loan',
+    js: `const B=t=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===t); B('가족 간 차용증').click(); await sleep(500);
+const L=()=>document.getElementById('formPanel').innerText;
+set('f-amount','300,000,000'); set('f-loanDate','2027-01-04'); B('한 번에 갚기').click(); await sleep(300); set('f-dueDate','2031-12-31'); set('f-rate','1.3'); await sleep(400); const a=L().includes('차액 990만원');
+B('매달 나눠 갚기').click(); await sleep(300); set('f-firstMonth','2027-02'); set('f-payCount','60'); set('f-rate','1.3'); await sleep(400); const b=L().includes('일정표 첫 1년 합') && L().includes('차액 1,025만 7,504원');
+set('f-rate','1.4'); await sleep(400); const c=L().includes('차액 998만 5,004원') && document.querySelector('#doc').innerText.includes('2032년 1월 31일');
+B('한 번에 갚기').click(); await sleep(300); set('f-rate','0'); set('f-amount','217,391,304'); await sleep(400); const d=L().includes('1,000만원보다 적어'); set('f-amount','217,391,305'); await sleep(400); const e=L().includes('1,000만원 이상이라');
+return a&&b&&c&&d&&e;` },
+  { post: 't026', claim: '영수증: 수량×단가로 줄 금액·합계·한글 금액 자동, 받는 분을 비우면 귀하 앞 빈칸, 등록번호 비우면 빈칸, 내 회사 정보 저장은 이 브라우저에 공급자 정보와 도장 저장', slug: 'receipt',
+    js: `const put=(e,v)=>{e.value=v; e.dispatchEvent(new Event('input',{bubbles:true}));}; const r=[...document.querySelectorAll('#formPanel input')].filter(i=>!i.id);
+[['원데이 클래스 수강료','도자기 컵','4','45,000'],['재료·소성비','1인분','4','10,000'],['','','','']].forEach((it,i)=>{put(r[i*4],it[0]);put(r[i*4+1],it[1]);put(r[i*4+2],it[2]);put(r[i*4+3],it[3]);});
+await sleep(400); const d=()=>document.querySelector('#doc').innerText; const a=d().includes('180,000')&&d().includes('40,000')&&d().includes('일금 이십이만원정')&&d().includes('₩ 220,000');
+set('f-to',''); set('f-fromReg',''); await sleep(400); const L=d().split('\\n'); const b=L.some(l=>l.trim()==='귀하') && L.some(l=>l.indexOf('등록번호')>=0 && (l.split('\\t')[2]||'').trim()==='');
+const c=document.getElementById('formPanel').innerText.includes('공급자 정보와 도장을 이 브라우저에 저장');
+return a&&b&&c;` },
+  { post: 't037', kind: 'img2pdf', claim: '이미지 PDF 변환: 기본값 A4·자동·좁게, 자동은 가로 사진을 A4 가로 쪽에 253.3×190mm, 세로 고정은 190×142.5mm, 3024×4032는 1800×2400으로 축소, 파일명 formda-images.pdf' },
+  { post: 't003', claim: '차용증: 이자율 15%를 넣으면 제2조에 "연 15%로 하며, 채무자는 매월 말일에 그달 이자를 채권자에게 지급한다", 특약은 제5조', slug: 'loan',
+    js: `set('f-rate','15'); await sleep(300); const t=document.querySelector('#doc').innerText; return t.includes('이자는 연 15%로 하며, 채무자는 매월 말일에 그달 이자를 채권자에게 지급한다') && /제\\d조\\(특약\\)/.test(t);` },
+  { post: 't027', claim: '감사장 여러 명 한 번에: 3줄이면 3장, 번호를 넣으면 모든 장이 같은 번호·비우면 번호 줄 없음, 협력사 문구에 지난 3년 동안, 소속 빠진 줄은 위 소속 칸 값', slug: 'award',
+    js: `const B=t=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===t); B('감사장').click(); await sleep(400); B('협력사').click(); await sleep(300);
+const chip=document.getElementById('f-body').value.includes('지난 3년 동안');
+set('f-recipientSub','대표'); set('f-batch','오 세 진 / 새봄포장 대표\\n민 하 준 / 별빛물류 대표\\n강 수 아'); set('f-docNo','2026-001'); await sleep(600);
+const t=document.querySelector('#doc').innerText; const pages=document.querySelectorAll('#doc .aw-page').length; const same=(t.match(/제 2026-001 호/g)||[]).length===3;
+const L=t.split('\\n'); const inherit=L.some((l,i)=>l.trim()==='대표' && (L[i+1]||'').includes('강 수 아'));
+set('f-docNo',''); await sleep(500); const none=!document.querySelector('#doc').innerText.includes('제 ');
+return chip && pages===3 && same && inherit && none;` },
+  { post: 't003', claim: '차용증: 이자 지급을 원금 갚을 때 한꺼번에로 바꾸면 제2조가 원금 갚을 때 지급으로 바뀌고 제4조의 이자 2회 연체 항목이 빠진다', slug: 'loan',
+    js: `set('f-rate','15'); const ip=document.getElementById('f-intPay'); ip.value='maturity'; ip.dispatchEvent(new Event('change',{bubbles:true})); await sleep(400); const t=document.querySelector('#doc').innerText; return t.includes('이자는 연 15%로 하며, 원금을 갚을 때 함께 지급한다') && !t.includes('이자를 2회 이상 연속하여 지급하지 않은 때');` },
   { post: 't015', kind: 'pdfmerge', claim: '열기 암호 PDF는 빠지고, 인쇄·편집만 막힌 PDF와 같은 파일 두 번은 들어가며, 파일명은 formda-merged.pdf' },
 ];
 
@@ -129,6 +174,22 @@ for (const c of list) {
       const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#pmMake')]);
       ok = n === 3 && msgs.some(m => m.includes('열기 암호')) && msgs.some(m => m.includes('PDF 파일만')) && dl.suggestedFilename() === 'formda-merged.pdf';
       note = `목록 ${n}개, 안내 ${msgs.length}건, 파일명 ${dl.suggestedFilename()}`;
+    } else if (c.kind === 'img2pdf') {
+      const one = async (ori) => {
+        const pg = await ctx.newPage(); await pg.goto('https://formda.kr/tools/image-to-pdf', { waitUntil: 'networkidle' });
+        await pg.setInputFiles('#i2pFile', ['phone_portrait.jpg', 'phone_landscape.jpg'].map(f => FX + f)); await pg.waitForTimeout(1500);
+        const def = await pg.evaluate(() => ['i2psize', 'i2pori', 'i2pmar'].map(n => document.querySelector(`input[name=${n}]:checked`).value).join(','));
+        if (ori) await pg.evaluate(o => { const i = document.querySelector(`input[name=i2pori][value=${o}]`); i.checked = true; i.dispatchEvent(new Event('change', { bubbles: true })); }, ori);
+        const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#i2pMake')]);
+        const buf = fs.readFileSync(await dl.path()).toString('latin1');
+        const boxes = [...buf.matchAll(/\/MediaBox \[[^\]]*?([\d.]+) ([\d.]+)\]/g)].map(m => [Math.round(+m[1] * 25.4 / 72), Math.round(+m[2] * 25.4 / 72)]);
+        const cms = [...buf.matchAll(/([\d.]+) 0 0 ([\d.]+) [\d.]+ [\d.]+ cm/g)].map(m => [+(+m[1] * 25.4 / 72).toFixed(1), +(+m[2] * 25.4 / 72).toFixed(1)]);
+        const imgs = [...buf.matchAll(/\/Width (\d+)[\s\S]{0,80}?\/Height (\d+)/g)].map(m => m[1] + 'x' + m[2]);
+        return { def, name: dl.suggestedFilename(), boxes, cms, imgs };
+      };
+      const a = await one(null), q = await one('p');
+      ok = a.def === 'a4,auto,10' && a.name === 'formda-images.pdf' && JSON.stringify(a.boxes) === '[[210,297],[297,210]]' && JSON.stringify(a.cms[1]) === '[253.3,190]' && JSON.stringify(q.cms[1]) === '[190,142.5]' && a.imgs.includes('1800x2400');
+      note = JSON.stringify({ a, q }).slice(0, 300);
     } else {
       await p.goto(`https://formda.kr/tools/${c.slug}`, { waitUntil: 'networkidle' });
       ok = await p.evaluate(`(async () => { ${helper} ${c.js} })()`);

@@ -17,6 +17,8 @@ const res = await p.evaluate(`(async () => { ${helper} const sleep = (ms) => new
 console.log('setup 결과:', res);
 await p.waitForTimeout(1500);
 await p.evaluate(() => { for (const e of document.querySelectorAll('body *')) { const s = getComputedStyle(e).position; if (s === 'fixed' || s === 'sticky') e.style.display = 'none'; } });
+// 12/2: 제휴 광고·유료 안내 칸(.fd-pricing/.fd-aff)은 캡처에서 뺀다(12/1 사이트에 추가됨)
+await p.evaluate(() => { for (const e of document.querySelectorAll('.fd-pricing, .fd-aff')) e.style.display = 'none'; });
 await p.evaluate(() => { for (const b of document.querySelectorAll('button')) for (const n of b.childNodes) if (n.nodeType === 3) n.textContent = n.textContent.replace(/[\u2728\u2726]\s*/g, ''); }); // 헤드리스에 이모지 글꼴이 없어 네모로 찍힌다
 await p.evaluate(() => { // 유료 저장 안내 카드 숨김(글에 광고처럼 보이지 않게)
   for (const e of document.querySelectorAll('.pane-preview *')) if (!e.querySelector('#doc') && e.id !== 'doc' && !e.closest('#doc') && /워터마크 없이 저장|더 깔끔하게/.test(e.innerText || '') && e.parentElement && !/워터마크 없이 저장|더 깔끔하게/.test(e.parentElement.innerText.replace(e.innerText, ''))) e.style.visibility = 'hidden'; });
