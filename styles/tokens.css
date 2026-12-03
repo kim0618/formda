@@ -1741,3 +1741,30 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .np-chips { margin-bottom: 12px; }
 #npSubHelp { margin-bottom: 14px; }
 #npToHelp { margin-bottom: 12px; }
+/* 12/03 근로계약서 알바(단시간)·일용직 종류 */
+.ec-ptbl { width: 100%; border-collapse: collapse; font-size: 11px; margin: 4px 0 6px; table-layout: fixed; }
+.ec-ptbl th, .ec-ptbl td { border: 1px solid #c6cad1; padding: 3px 4px; text-align: center; line-height: 1.4; }
+.ec-ptbl th { background: #f5f6f8; font-weight: 700; }
+.ec-ptbl tr > th:first-child { width: 66px; }
+.ec-small { font-size: 11px; color: #444; }
+.ec-part .ec-no, .ec-daily .ec-no { width: 112px; }
+.ec-part .ec-clauses > li:nth-child(4) { flex-direction: column; gap: 2px; }   /* 근로일별 근로시간 표는 줄 전체 폭으로 */
+.ec-pform select, .ec-pform input[type="time"] { width: 100%; padding: 7px 4px; font-size: 13px; font-family: inherit; background: #f4f6f8; border: 1.5px solid transparent; border-radius: 8px; }
+.ec-pform td { padding: 3px 2px; }
+.ec-pform .ec-ph { font-size: 12.5px; color: #333; text-align: center; white-space: nowrap; }
+.ec-part .ec-clauses > li:nth-child(4) .ec-no { width: auto; }
+.ec-pform { min-width: 540px; table-layout: fixed; }
+.ec-pform input[type="time"] { padding: 7px 2px; font-size: 12.5px; letter-spacing: -0.2px; }
+.ec-pform input[type="time"]::-webkit-calendar-picker-indicator { margin: 0; padding: 0; width: 12px; }
+.ec-gap { margin-bottom: 14px; }
+.ec-pform .ec-ph { white-space: normal; font-size: 12px; line-height: 1.3; }
+.ec-tsub { display: block; font-size: 13px; font-weight: 600; letter-spacing: 1px; margin-top: 4px; }
+/* 알바(단시간)는 요일표·18세 미만 문구까지 들어가면 길어져 한 장에 맞게 조금 촘촘하게 */
+.ec-part { line-height: 1.55; }
+.ec-part .ec-title { margin-bottom: 10px; padding-bottom: 6px; }
+.ec-part .ec-intro { margin-bottom: 6px; }
+.ec-part .ec-clauses > li { padding: 3px 2px; }
+.ec-part .ec-ptbl th, .ec-part .ec-ptbl td { padding: 2px 4px; }
+.ec-part .ec-date { margin: 12px 0 8px; }
+.ec-part .ec-sign { gap: 8px; }
+.ec-part .ec-plines { gap: 3px; }

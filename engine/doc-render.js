@@ -1574,7 +1574,7 @@
       [/협박/, END, '협박은 반의사불벌죄입니다(형법 제283조 제3항). 피해자가 처벌을 원하지 않는다고 밝히면 처벌할 수 없어 사건이 끝납니다. 단 1심 판결 선고 전까지만 효력이 있습니다.'],
       [/폭행/, END, '폭행은 반의사불벌죄입니다(형법 제260조 제3항). 피해자가 처벌을 원하지 않는다고 밝히면 처벌할 수 없어 사건이 끝납니다. 단 1심 판결 선고 전까지만 효력이 있습니다.'],
       [/과실치상/, END, '과실치상은 반의사불벌죄입니다(형법 제266조 제2항). 피해자가 처벌을 원하지 않는다고 밝히면 처벌할 수 없어 사건이 끝납니다. 단 1심 판결 선고 전까지만 효력이 있습니다.'],
-      [/최저임금/, CHK, '최저임금 위반은 자동 안내 목록에 없습니다. 처벌불원서로 사건이 끝나는지 담당 근로감독관이나 수사관에게 확인하세요.'],
+      [/최저임금/, CHK, '최저임금 위반은 자동 안내 목록에 없습니다. 처벌불원서로 사건이 끝나는지 관할 지방고용노동관서나 담당 수사관에게 확인하세요.'],
       [/임금|체불|퇴직금/, CHK, '임금·퇴직금 체불은 근로자가 처벌을 원하지 않으면 처벌할 수 없습니다(근로기준법 제107조 제2항, 근로자퇴직급여 보장법 제43조). 다만 명단 공개 기간 중인 체불사업주가 그 기간에 체불한 경우에는 이 특례가 적용되지 않습니다.'],
       [/부도/, END, '부도수표는 수표를 회수하거나 소지인이 처벌을 원하지 않으면 공소를 제기할 수 없습니다(부정수표 단속법 제2조 제4항).'],
       [/수표/, CHK, '수표를 위조·변조했거나(부정수표 단속법 제5조) 처음부터 고의로 부정수표를 발행한 경우는 처벌불원 특례가 없습니다. 발행한 뒤 예금 부족 등으로 부도가 났거나 과실로 발행한 경우는 수표를 회수하거나 소지인이 처벌을 원하지 않으면 공소를 제기할 수 없습니다(같은 법 제2조 제4항).'],
@@ -1677,68 +1677,178 @@
     return wrap(inner, opts);
   }
 
-  // ===== 근로계약서 (contract) - 고용노동부 표준근로계약서 기반 =====
+  // ===== 근로계약서 (contract) - 고용노동부 표준근로계약서(2025.3. 개정판) 기반 =====
+  // 12/03 2025판 문구로 갱신 + 종류: 알바(단시간근로자 표준근로계약서) / 일용직(건설일용근로자 표준근로계약서 틀).
+  // 원문 ~/notes/formda-labor/moel/(정규직·기간제·단시간근로자·건설일용근로자.txt). 2025판은 사회보험 체크칸 대신 "4대 사회보험 적용(가입)을 원칙으로 함"+예외 기재.
+  var EC_INS = [['insEmploy', '고용보험'], ['insInjury', '산재보험'], ['insPension', '국민연금'], ['insHealth', '건강보험']];
+  function ecIns(s, kind) {
+    var ex = EC_INS.filter(function (x) { return !s[x[0]]; }).map(function (x) { return x[1]; });
+    return '<div>- 4대 사회보험(고용보험, 산재보험, 국민연금, 건강보험) 적용(가입)을 원칙으로 함</div>' +
+      (ex.length ? '<div>- 적용(가입) 예외 : ' + ex.join(', ') + (String(s.insNote || '').trim() ? ' (사유: ' + esc(s.insNote) + ')' : '') + '</div>' : '');
+  }
+  function ecPayMethod(v) {
+    v = String(v || '');
+    if (/직접/.test(v)) return '근로자에게 직접(현금)지급';
+    return '근로자 명의 계좌에 입금';
+  }
+  function ecWage(s, kind) {
+    var pt = esc(s.payType) || (kind === 'part' ? '시급' : kind === 'daily' ? '일급' : '월급');
+    var amt = (Number(s.payAmount) || 0) > 0 ? comma(s.payAmount) + ' 원' : '&nbsp;';
+    var wd = String(s.wageDate || '').trim();
+    return '<div class="ec-pay">' +
+      '<div>- ' + pt + ' : ' + amt + '</div>' +
+      '<div>- 상여금 : ' + (s.bonus ? '있음 (' + esc(s.bonus) + ')' : '없음') + '</div>' +
+      '<div>- 그 밖의 수당(약정수당) : ' + (s.allowance ? '있음 (' + esc(s.allowance) + ')' : '없음') + '</div>' +
+      (kind === 'part' ? '<div>- 초과근로에 대한 가산임금률 : ' + (String(s.pOtRate || '').trim() ? esc(String(s.pOtRate).replace(/\s*%\s*$/, '')) : '　') + ' %</div>' : '') +
+      '<div>- 임금지급일 : ' + (wd ? esc(wd) : '　') + (wd && /휴일/.test(wd) ? '' : '(휴일의 경우는 전날 지급)') + '</div>' +
+      '<div>- 지급방법 : ' + ecPayMethod(s.payMethod) + '</div>' +
+    '</div>';
+  }
+  function ecSign(s, cfg) {
+    return '<div class="ec-sign">' +
+      '<div class="ec-party"><span class="ec-plabel">(사업주)</span>' +
+        '<div class="ec-plines">' +
+          '<div>사업체명 : ' + vOr(s.bizName) + (s.bizTel ? '　(전화 : ' + esc(s.bizTel) + ')' : '') + (s.bizRegNo ? '　　사업자등록번호 : ' + esc(s.bizRegNo) : '') + '</div>' +
+          '<div>주　　소 : ' + vOr(s.bizAddr) + '</div>' +
+          '<div>대 표 자 : ' + vOr(s.bizCeo) + (cfg.showSeal && s.sealImg ? sealHTML(s, cfg) : '<span class="ec-signhint">(서명)</span>') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="ec-party"><span class="ec-plabel">(근로자)</span>' +
+        '<div class="ec-plines">' +
+          '<div>주　　소 : ' + vOr(s.wAddr) + '</div>' +
+          '<div>연 락 처 : ' + vOr(s.wTel) + (s.wBirth ? '　　생년월일 : ' + lgDate(s.wBirth) : '') + '</div>' +
+          '<div>성　　명 : ' + vOr(s.wName) + '<span class="ec-signhint">(서명)</span></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  var EC_HOLI = '공휴일(대체공휴일 포함)은 근로기준법이 정하는 바에 따르며, 근로자의 날은 유급휴일로 함';
+  function ecGive(kind, minor) {
+    var q = function (w) { return kind ? '“' + w + '”' : w; };   // 2025판 단시간·건설일용 서식은 따옴표를 붙인다
+    return q('사업주') + '는 근로계약을 체결함과 동시에 본 계약서를 사본하여 ' + q('근로자') + '의 교부요구와 관계없이 ' + q('근로자') + '에게 교부함(근로기준법 제17조' + (minor ? ', 제67조' : '') + ' 이행)';
+  }
+  var EC_FAITH = '사업주와 근로자는 각자가 근로계약, 취업규칙, 단체협약을 지키고 성실하게 이행하여야 함';
+  // 알바 요일별 근로시간: 행 n의 근로시간(분) = 종료-시작(자정 넘김 허용) - 휴게
+  function ecPartRows(s) {
+    var rows = [];
+    for (var n = 1; n <= 6; n++) {
+      var d = String(s['pDay' + n] || '').trim(); if (!d) continue;
+      var span = spanMin(s['pS' + n], s['pE' + n]), br = spanMin(s['pBs' + n], s['pBe' + n]), out = false;
+      // 휴게는 "근로시간 도중"이어야 한다(근로기준법 제54조 제1항). 시작 시각 기준 상대 위치로 근무 구간 안인지 본다(자정 넘김 포함)
+      if (br && span != null) {
+        var rs = spanMin(s['pS' + n], s['pBs' + n]);
+        if (rs == null || rs <= 0 || rs + br >= span) { out = true; br = 0; }
+      }
+      var work = span == null ? null : span - (br || 0);
+      rows.push({ n: n, day: d, s: s['pS' + n], e: s['pE' + n], bs: s['pBs' + n], be: s['pBe' + n], work: work, br: br || 0, brOut: out });
+    }
+    return rows;
+  }
+  function ecHm(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); return m ? +m[1] + '시 ' + m[2] + '분' : '　시　분'; }
+  function ecPartTable(rows) {
+    var cols = rows.length ? rows : [{ day: '' }, { day: '' }, { day: '' }, { day: '' }, { day: '' }, { day: '' }];
+    var td = function (f) { return cols.map(function (r) { return '<td>' + f(r) + '</td>'; }).join(''); };
+    return '<table class="ec-ptbl"><tbody>' +
+      '<tr><th></th>' + cols.map(function (r) { return '<th>' + (r.day ? esc(r.day) + '요일' : '(　)요일') + '</th>'; }).join('') + '</tr>' +
+      '<tr><th>근로시간</th>' + td(function (r) { return r.work != null && r.work >= 0 ? hmText(r.work) : '시간'; }) + '</tr>' +
+      '<tr><th>업무 시작</th>' + td(function (r) { return r.day ? ecHm(r.s) : '시 분'; }) + '</tr>' +
+      '<tr><th>업무 종료</th>' + td(function (r) { return r.day ? ecHm(r.e) : '시 분'; }) + '</tr>' +
+      '<tr><th>휴게 시간</th>' + td(function (r) { return r.day ? (r.br || r.brOut ? ecHm(r.bs) + '<br>~ ' + ecHm(r.be) : '-') : '시 분<br>~ 시 분'; }) + '</tr>' +
+    '</tbody></table>';
+  }
   function renderContract(state, cfg, opts) {
     opts = opts || {};
-    var s = state;
-    var ins = [
-      (s.insEmploy ? '☑' : '□') + ' 고용보험',
-      (s.insInjury ? '☑' : '□') + ' 산재보험',
-      (s.insPension ? '☑' : '□') + ' 국민연금',
-      (s.insHealth ? '☑' : '□') + ' 건강보험',
-    ].join('　');
-    var term = s.endDate
-      ? esc(s.startDate) + ' 부터 ' + esc(s.endDate) + ' 까지'
-      : (s.startDate ? esc(s.startDate) + ' 부터 (기간의 정함이 없음)' : '(기간의 정함이 없음)');
-    var payType = esc(s.payType) || '월급';
-    var wage = (Number(s.payAmount) || 0) > 0 ? comma(s.payAmount) + ' 원' : '&nbsp;';
+    var s = state, kind = cfg.ecKind || '';
     function cl(no, label, body) {
       return '<li><span class="ec-no">' + no + '. ' + label + '</span><span class="ec-val">' + body + '</span></li>';
     }
+    var sd = s.startDate ? lgDate(s.startDate) : '　　년　　월　　일', ed = s.endDate ? lgDate(s.endDate) : '';
+    var items = [], title = esc(cfg.docTitle) || '표준근로계약서', minor = ecMinor(s);
+    // 일용직 중 건설 현장이 아닌 경우: 노동부 서식은 건설일용용뿐이라 "표준"을 붙이지 않은 제목으로
+    if (kind === 'daily' && s.dSite === 'gen') title = '일용근로자 근로계약서';
+    if (kind === 'part') {
+      var rows = ecPartRows(s);
+      items.push([ed ? '근로계약기간' : '근로개시일', ed ? sd + '부터 ' + ed + '까지' : sd + '부터']);
+      items.push(['근 무 장 소', vOr(s.workplace)]);
+      items.push(['업무의 내용', vOr(s.jobDesc)]);
+      var hol = String(s.pHol || '').trim(), pInfo = ecPartInfo(s);
+      items.push(['근로일 및 근로일별 근로시간', ecPartTable(rows) +
+        (minor ? '<div class="ec-small">※ (참고) 18세 미만인 자의 근로시간은 1일 7시간, 1주에 35시간을 초과하지 못함</div>' : '') +
+        '<div>ㅇ 주휴일 : ' + (hol === '없음' ? '해당 없음' : hol ? '매주 ' + esc(hol) + '요일' : '매주　　요일') + '</div>' +
+        '<div>ㅇ ' + EC_HOLI + '</div>' +
+        (s.pRestWaive === 'on' && rows.some(function (r) { return r.work === 240; }) ? '<div>ㅇ 휴게시간 : 근로자 본인은 1일 근로시간이 4시간인 경우 휴게시간 30분을 이용하지 않을 것을 요청합니다. 근로자는 필요시 본 요청을 철회할 수 있습니다.</div>' : '')]);
+      items.push(['임　　금', ecWage(s, 'part')]);
+      // 4주 평균 1주 15시간 미만은 연차 미적용(근로기준법 제18조 제3항): 요일표 합계가 15시간 미만이거나 주휴일을 "해당 없음"으로 고르면 그대로 적는다
+      items.push(['연차유급휴가', (pInfo.rows.length && pInfo.week < 900) || hol === '없음'
+        ? '해당 없음(4주 평균 1주 소정근로시간 15시간 미만, 근로기준법 제18조 제3항)' : '통상근로자의 근로시간에 비례하여 연차유급휴가 부여']);
+    } else if (kind === 'daily') {
+      items.push(['근로계약기간', sd + '부터 ' + (ed || '　　년　　월　　일') + '까지']);
+      items.push(['근 무 장 소', vOr(s.workplace)]);
+      items.push(['업무의 내용(직종)', vOr(s.jobDesc)]);
+      var brs = ['dBr1', 'dBr2', 'dBr3'].map(function (k) { return String(s[k] || '').trim(); }).filter(Boolean).map(esc);
+      items.push(['소정근로시간', (esc(s.workTime) || '　시　분 ~　시　분') + ' (1일 ' + (String(s.dDayH || '').trim() ? esc(s.dDayH) : '　') + '시간, 1주 ' + (String(s.dWeekH || '').trim() ? esc(s.dWeekH) : '　') + '시간)' +
+        '<div>- 휴게시간 : ' + (brs.length ? brs.join(', ') : '　시　분 ~　시　분') + '</div>' +
+        (minor ? '<div class="ec-small">※ (참고) 18세 미만인 자의 근로시간은 1일 7시간, 1주에 35시간을 초과하지 못함</div>' : '')]);
+      var hol2 = String(s.holiday || '').trim();
+      items.push(['근무일/휴일', (String(s.workDays || '').trim() ? esc(s.workDays) : '매주　일') + ' 근무' + (String(s.dNeedDays || '').trim() ? '(필요시, 근무요일 ' + esc(s.dNeedDays) + ')' : '') +
+        ', 주휴일 ' + (hol2 ? esc(hol2) : '매주　요일') + '(해당자에 한정함)' +
+        '<div>- ' + EC_HOLI + '</div><div class="ec-small">※ 주휴일은 1주간 소정근로일을 모두 근로한 경우에 주당 1일을 유급으로 부여</div>']);
+      items.push(['임　　금', ecWage(s, 'daily')]);
+      items.push(['연차유급휴가', '연차유급휴가는 근로기준법에서 정하는 바에 따라 부여함']);
+    } else {
+      items.push([ed ? '근로계약기간' : '근로개시일', ed ? sd + '부터 ' + ed + '까지' : sd + '부터']);
+      items.push(['근 무 장 소', vOr(s.workplace)]);
+      items.push(['업무의 내용', vOr(s.jobDesc)]);
+      // 18세 미만이면 2025판 연소근로자 표준근로계약서 제목, 아니면 기간의 정함 유무
+      title = minor ? '연소근로자 표준근로계약서<span class="ec-tsub">(18세 미만인 자)</span>' : title + '<span class="ec-tsub">(기간의 정함이 ' + (ed ? '있는' : '없는') + ' 경우)</span>';
+      items.push(['소정근로시간', (esc(s.workTime) || '　시　분 ~　시　분') + ' (휴게 : ' + (s.breakTime ? esc(s.breakTime) : '　시　분 ~　시　분') + ')' +
+        ' (1일 ' + (String(s.dDayH || '').trim() ? esc(s.dDayH) : '　') + '시간, 1주 ' + (String(s.dWeekH || '').trim() ? esc(s.dWeekH) : '　') + '시간)' +
+        (minor ? '<div class="ec-small">※ (참고) 18세 미만인 자의 근로시간은 1일 7시간, 1주에 35시간을 초과하지 못함</div>' : '')]);
+      items.push(['근무일/휴일', (esc(s.workDays) || '매주　일') + ' 근무' + (String(s.dNeedDays || '').trim() ? '(필요시, 근무요일 ' + esc(s.dNeedDays) + ')' : '') + ', 주휴일 ' + (s.holiday ? esc(s.holiday) : '매주　요일') + '<div>- ' + EC_HOLI + '</div>']);
+      items.push(['임　　금', (minor ? '<div class="ec-small">※ (참고) 연소근로자의 경우에도 고용노동부장관이 매년 고시하는 최저임금을 준수하여야 함</div>' : '') + ecWage(s, '')]);
+      items.push(['연차유급휴가', '연차유급휴가는 근로기준법에서 정하는 바에 따라 부여함']);
+    }
+    // 근로개시일(없으면 작성일) 기준 18세 미만이면 2025판 연소근로자 서식 "8. 가족관계증명서 및 동의서" 항목을 넣는다
+    if (ecMinor(s)) items.push(['가족관계증명서 및 동의서', '- 가족관계기록사항에 관한 증명서 제출 여부 : 　　　<br>- 친권자 또는 후견인의 동의서 구비 여부 : 　　　']);
+    items.push(['사회보험 적용여부', ecIns(s, kind)]);
+    items.push(['근로계약서 교부', ecGive(kind, minor)]);
+    items.push(['근로계약, 취업규칙 등의 성실한 이행의무', EC_FAITH]);
+    items.push(['그 밖의 사항', (minor ? '13세 이상 15세 미만인 자에 대해서는 고용노동부장관으로부터 취직인허증을 교부받아야 하며, ' : '') + '이 계약에 정함이 없는 사항은 근로관계법령에 ' + (kind === 'daily' && !minor ? '의함' : '따름')]);
     var inner =
-      '<div class="ec-page">' +
-        '<div class="ec-title">' + (esc(cfg.docTitle) || '표준 근로계약서') + '</div>' +
-        '<div class="ec-intro"><b>' + vOr(s.bizName) + '</b> (이하 "사업주")과(와) <b>' + vOr(s.wName) + '</b> (이하 "근로자")은(는) 다음과 같이 근로계약을 체결한다.</div>' +
-        '<ol class="ec-clauses">' +
-          cl(1, '근로개시일', term) +
-          cl(2, '근 무 장 소', vOr(s.workplace)) +
-          cl(3, '업무의 내용', vOr(s.jobDesc)) +
-          cl(4, '소정근로시간', (esc(s.workTime) || '&nbsp;') + (s.breakTime ? '　(휴게시간 ' + esc(s.breakTime) + ')' : '')) +
-          cl(5, '근무일 / 휴일', (esc(s.workDays) || '&nbsp;') + ' 근무' + (s.holiday ? '，주휴일 ' + esc(s.holiday) : '')) +
-          '<li><span class="ec-no">6. 임　　금</span><span class="ec-val">' +
-            '<div class="ec-pay">' +
-              '<div>· ' + payType + ' : ' + wage + '</div>' +
-              '<div>· 상여금 : ' + (s.bonus ? '있음 (' + esc(s.bonus) + ')' : '없음') + '</div>' +
-              '<div>· 기타 제수당 : ' + (s.allowance ? '있음 (' + esc(s.allowance) + ')' : '없음') + '</div>' +
-              '<div>· 임금지급일 : ' + (esc(s.wageDate) || '&nbsp;') + '</div>' +
-              '<div>· 지급방법 : ' + (esc(s.payMethod) || '근로자 명의 예금통장에 입금') + '</div>' +
-            '</div></span></li>' +
-          cl(7, '연차유급휴가', '근로기준법에서 정하는 바에 따라 부여한다.') +
-          cl(8, '사회보험 적용여부', ins) +
-          cl(9, '근로계약서 교부', '사업주는 근로계약을 체결함과 동시에 본 계약서를 사본하여 근로자에게 교부한다.') +
-          cl(10, '성실 이행의무', '사업주와 근로자는 각자가 근로계약, 취업규칙, 단체협약을 지키고 성실하게 이행하여야 한다.') +
-          cl(11, '기　　타', '이 계약에 정함이 없는 사항은 근로기준법령에 의한다.') +
-        '</ol>' +
+      '<div class="ec-page' + (kind ? ' ec-' + kind : '') + '">' +
+        '<div class="ec-title">' + title + '</div>' +
+        '<div class="ec-intro"><b>' + vOr(s.bizName) + '</b> (이하 "사업주"라 함)과(와) <b>' + vOr(s.wName) + '</b> (이하 "근로자"라 함)은 다음과 같이 근로계약을 체결한다.</div>' +
+        '<ol class="ec-clauses">' + items.map(function (it, k) { return cl(k + 1, it[0], it[1]); }).join('') + '</ol>' +
         (s.note ? '<div class="ec-sec">특약사항</div><div class="ec-note">' + esc(s.note) + '</div>' : '') +
-        '<div class="ec-date">' + korDate(s.date) + '</div>' +
-        '<div class="ec-sign">' +
-          '<div class="ec-party"><span class="ec-plabel">(사업주)</span>' +
-            '<div class="ec-plines">' +
-              '<div>사업체명 : ' + vOr(s.bizName) + (s.bizRegNo ? '　　사업자등록번호 : ' + esc(s.bizRegNo) : '') + '</div>' +
-              '<div>주　　소 : ' + vOr(s.bizAddr) + '</div>' +
-              '<div>연 락 처 : ' + vOr(s.bizTel) + '　　대표자 : ' + vOr(s.bizCeo) + sealHTML(s, cfg) + '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="ec-party"><span class="ec-plabel">(근로자)</span>' +
-            '<div class="ec-plines">' +
-              '<div>주　　소 : ' + vOr(s.wAddr) + '</div>' +
-              '<div>생년월일 : ' + vOr(s.wBirth) + '　　연락처 : ' + vOr(s.wTel) + '</div>' +
-              '<div>성　　명 : ' + vOr(s.wName) + '<span class="ec-signhint">(서명)</span></div>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
+        '<div class="ec-date">' + (s.date ? korDate(s.date) : blankDate()) + '</div>' +
+        ecSign(s, cfg) +
       '</div>';
     return wrap(inner, opts);
+  }
+  // 만 나이: 근로개시일(없으면 작성일, 그것도 없으면 오늘) 기준
+  function ecAge(s, today) {
+    var b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s.wBirth || '')); if (!b) return null;
+    var ref = String(s.startDate || today || todayIso()).split('-');
+    return +ref[0] - +b[1] - ((+ref[1] * 100 + +ref[2]) < (+b[2] * 100 + +b[3]) ? 1 : 0);
+  }
+  function ecMinor(s, today) { var a = ecAge(s, today); return a != null && a < 18; }
+  // 알바 종류 입력 화면용: 요일별 근로시간·주 합계·휴게 판정(app.syncPick이 씀)
+  // 4시간 휴게 생략 단서는 2026.12.10. 시행 → 근로개시일(없으면 오늘)이 그 전이면 면제하지 않는다
+  function ecPartInfo(s, today) {
+    var rows = ecPartRows(s), wk = 0, four = false, bad = [], outB = [], minorLong = [], night = [];
+    var ref = String(s.startDate || today || todayIso()), waiveOk = ref >= '2026-12-10', minor = ecMinor(s, today);
+    rows.forEach(function (r) {
+      if (r.brOut) outB.push(r.day + '요일');
+      if (r.work == null || r.work < 0) return;
+      wk += r.work; if (r.work === 240) four = true;
+      // 4시간 30분, 8시간 1시간. 8시간을 넘어 4시간을 더 일하면 그 도중 30분을 더(노동부 설명자료, 대법원 2020도15393)
+      var need = r.work >= 720 ? 90 : r.work >= 480 ? 60 : r.work >= 240 ? 30 : 0;
+      if (need && r.br < need && !(r.work === 240 && s.pRestWaive === 'on' && waiveOk)) bad.push(r.day + '요일(근로 ' + hmText(r.work) + ', 휴게 ' + (r.br ? hmText(r.br) : '없음') + ')');
+      if (minor && r.work > 420) minorLong.push(r.day + '요일(' + hmText(r.work) + ')');
+      // 18세 미만 야간(22:00~06:00) 근로 금지(근로기준법 제70조 제2항): 근무 구간이 그 시간대에 걸리는지
+      if (minor) { var st0 = hmMin(r.s), sp0 = spanMin(r.s, r.e); if (st0 != null && sp0 != null) { for (var m = 0; m < sp0; m += 15) { var cl = (st0 + m) % 1440; if (cl >= 1320 || cl < 360) { night.push(r.day + '요일'); break; } } } }
+    });
+    return { rows: rows, week: wk, four: four, breakShort: bad, breakOut: outB, waiveOk: waiveOk, minor: minor, minorLong: minorLong, minorWeekLong: minor && wk > 2100, minorNight: night, noStart: !s.startDate };
   }
 
   // ===== 프리랜서 용역계약서 (contract, variant service) - 절 machinery(cl) 재사용 =====
@@ -1893,7 +2003,8 @@
   root.Formda.docRender = {
     wageMonths: wageMonths,   // 고용·임금확인서 입력칸 달 이름
     birthIso: birthIso,   // 영문 재직증명서 생년월일 경고
-    loanScheduleOf: loanSchedule,   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
+    loanScheduleOf: loanSchedule,
+    ecPartInfo: ecPartInfo, hmText: hmText, ecMinor: ecMinor, ecAge: ecAge,   // 근로계약서 알바: 요일별 근로시간·주 합계   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
     npGuide: npGuide, npTitle: npTitle,   // 처벌불원서: 죄명 안내·파일 이름
     'business-invoice': businessInvoice,
     'resume': renderResume,

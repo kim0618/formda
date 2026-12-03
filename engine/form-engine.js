@@ -1278,47 +1278,99 @@
   }
   function contractForm(cfg) {
     if (cfg.variant === 'service') return serviceContractForm(cfg);
-    return '' +
-      '<div class="form-sec"><h2>사업주</h2>' +
+    var kind = cfg.ecKind || '';
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var payTypes = kind === 'part' ? ['시급', '일급', '월급'] : kind === 'daily' ? ['일급', '시급', '월급'] : ['월급', '일급', '시급'];
+    var biz = '<div class="form-sec"><h2>사업주</h2>' +
         '<div class="row2">' + lf('bizName', '사업체명', '폼다 주식회사') + lf('bizRegNo', '사업자등록번호 (선택)', '123-45-67890') + '</div>' +
         '<div class="row2">' + lf('bizCeo', '대표자', '김폼다') + lf('bizTel', '연락처', '02-1234-5678') + '</div>' +
         lf('bizAddr', '주소', '서울시 강남구 테헤란로 1') +
       '</div>' +
       '<div class="form-sec"><h2>근로자</h2>' +
-        '<div class="row2">' + lf('wName', '성명', '홍길동') + lf('wBirth', '생년월일', '1995-03-12') + '</div>' +
+        '<div class="row2">' + lf('wName', '성명', '홍길동') + lf('wBirth', '생년월일 (선택)', '', 'date') + '</div>' +
         lf('wAddr', '주소', '서울시 ...') +
         lf('wTel', '연락처', '010-0000-0000') +
-      '</div>' +
-      '<div class="form-sec"><h2>근로 조건</h2>' +
+        '<p class="field-help" id="ecMinorHelp" style="display:none">근로개시일 기준 만 18세 미만입니다. 근로조건을 반드시 서면으로 교부해야 하고, 가족관계증명서와 친권자(후견인) 동의서를 사업장에 갖춰 두어야 하며(근로기준법 제66조·제67조), 문서에 "가족관계증명서 및 동의서" 항목이 들어갑니다. 친권자가 대신 계약할 수는 없습니다. 근로시간은 1일 7시간, 1주 35시간을 넘을 수 없고 합의해도 1일 1시간, 1주 5시간까지만 늘릴 수 있으며(제69조), 오후 10시~오전 6시와 휴일에는 본인 동의와 고용노동부장관 인가 없이 일을 시킬 수 없습니다(제70조 제2항). 문서는 2025년 연소근로자 표준근로계약서 문구(교부 제67조, 취직인허증)로 바뀝니다. 15세 미만(중학생 포함)은 고용노동부 취직인허증이 있어야 합니다(제64조).</p>' +
+      '</div>';
+    var work;
+    if (kind === 'part') {
+      var DAYS = ['', '월', '화', '수', '목', '금', '토', '일'];
+      var row = function (n) {
+        var t = function (k) { return '<td><input id="f-' + k + n + '" type="time" oninput="Formda.app.onField(\'' + k + n + '\', this.value)"></td>'; };
+        return '<tr><td><select id="f-pDay' + n + '" onchange="Formda.app.onField(\'pDay' + n + '\', this.value)">' + DAYS.map(function (d) { return '<option value="' + d + '">' + (d || '-') + '</option>'; }).join('') + '</select></td>' +
+          t('pS') + t('pE') + t('pBs') + t('pBe') + '<td class="ec-ph" id="pH' + n + '"></td></tr>';
+      };
+      work = '<div class="form-sec"><h2>근로 조건</h2>' +
         '<div class="row2">' + lf('startDate', '근로개시일', '', 'date') + lf('endDate', '계약종료일 (선택)', '', 'date') + '</div>' +
-        '<p class="field-help">계약종료일을 비우면 <b>기간의 정함이 없는(정규직)</b> 계약으로 표기됩니다.</p>' +
+        '<p class="field-help ec-gap">계약종료일을 적으면 "근로계약기간 ○부터 ○까지"로 표기됩니다.</p>' +
+        '<div class="row2">' + lf('workplace', '근무장소', '○○카페 신촌점') + lf('jobDesc', '업무의 내용', '음료 제조, 매장 정리') + '</div>' +
+        '<div class="field"><label>근로일 및 근로일별 근로시간</label>' +
+          '<div class="tbl-scroll"><table class="items ec-pform"><colgroup><col style="width:10%"><col style="width:20%"><col style="width:20%"><col style="width:20%"><col style="width:20%"><col style="width:10%"></colgroup><thead><tr><th>요일</th><th>업무 시작</th><th>업무 종료</th><th>휴게 시작</th><th>휴게 끝</th><th>근로시간</th></tr></thead><tbody>' +
+            [1, 2, 3, 4, 5, 6].map(row).join('') +
+          '</tbody></table></div>' +
+          '<p class="field-help" id="ecWeekHelp"></p>' +
+          '<p class="field-help">단시간근로자는 <b>근로일과 근로일별 근로시간</b>을 서면으로 적어야 합니다(기간제법 제17조 제6호, 위반 시 1인당 500만원 이하 과태료). 상시 4명 이하 사업장은 이 과태료 대상은 아니지만, 근로기준법 시행령 별표 2에 따라 단시간 근로계약서에는 근로일과 근로일별 근로시간을 적어야 합니다. 휴게시간은 근로시간이 4시간이면 30분 이상, 8시간이면 1시간 이상을 근로시간 도중에 줘야 합니다(근로기준법 제54조). 사용자가 업무량을 이유로 근로시간을 혼자 바꿀 수는 없고, 바꾸려면 근로자와 합의해야 합니다.</p></div>' +
+        '<div id="ecRestBox" style="display:none"><div class="aw-chips small np-chips">' + pick('pRestWaive', 'on', '4시간 근무일 휴게 30분 안 쓰기를 근로자가 요청') + '</div>' +
+          '<p class="field-help">2026년 12월 10일부터 하루 근로시간이 <b>정확히 4시간</b>이고 근로자가 휴게시간을 쓰지 않겠다고 명시적으로 요청하면, 사용자는 휴게를 주지 않을 수 있어 바로 퇴근할 수 있게 됩니다(근로기준법 제54조 제1항 단서). 4시간을 넘는 날(4시간 30분, 5시간 등)이나 연장근로로 4시간을 넘는 날은 해당하지 않고, 사용자가 일방적으로 정할 수 없습니다. 요청이 있어도 사업장 사정이나 산재 예방을 위해 휴게를 줄 수는 있습니다. 고용노동부는 요청을 원칙적으로 그때그때 하고, 계약서에 미리 적는 경우에는 철회할 수 있게 하라고 안내합니다. 켜면 고용노동부 설명자료의 예시 문장과 "필요시 철회할 수 있다"는 문장이 들어갑니다.</p><p class="field-help" id="ecWaiveDate" style="display:none"><b>근로개시일이 2026년 12월 9일 이전</b>이라 그날까지는 4시간 근무일에도 30분 휴게를 줘야 합니다. 이 문장은 12월 10일부터 효력이 있습니다.</p></div>' +
+        '<div class="row2"><div class="field"><label>주휴일</label><select id="f-pHol" onchange="Formda.app.onField(\'pHol\', this.value)">' +
+          ['', '일', '월', '화', '수', '목', '금', '토', '없음'].map(function (d) { return '<option value="' + d + '">' + (d === '없음' ? '해당 없음' : d ? '매주 ' + d + '요일' : '-') + '</option>'; }).join('') + '</select></div>' +
+          lf('pOtRate', '초과근로 가산임금률 (%)', '50') + '</div>' +
+        '<p class="field-help">4주 평균 1주 소정근로시간이 <b>15시간 미만</b>이면 주휴일과 연차유급휴가가 적용되지 않아 주휴일을 "해당 없음"으로 둘 수 있습니다(근로기준법 제18조 제3항). 15시간 이상이면 1주 소정근로일을 개근한 경우 주 1일 유급휴일을 줘야 하고(같은 법 시행령 제30조, 상시 4명 이하 사업장도 적용), 연차는 상시 5명 이상 사업장에 적용됩니다. 상시 5명 이상 사업장에서 정한 시간을 넘겨 일하면 법정 근로시간 안이라도 통상임금의 50% 이상을 더 줘야 합니다(기간제법 제6조 제3항).</p>' +
+      '</div>';
+    } else if (kind === 'daily') {
+      work = '<div class="form-sec"><h2>근로 조건</h2>' +
+        '<div class="aw-chips small np-chips">' + pick('dSite', 'build', '건설 현장') + pick('dSite', 'gen', '그 밖의 일용 (행사·물류·식당 등)') + '</div>' +
+        '<div class="row2">' + lf('startDate', '근로계약 시작일', '', 'date') + lf('endDate', '근로계약 종료일', '', 'date') + '</div>' +
+        '<p class="field-help ec-gap">하루만 일하면 두 날짜를 같게 적습니다.</p>' +
+        lf('workplace', '근무장소', '○○ 신축공사 현장') + lf('jobDesc', '업무의 내용(직종)', '형틀목공') +
+        '<div class="row2">' + lf('workTime', '소정근로시간', '08:00 ~ 17:00') + '<div class="row2">' + lf('dDayH', '1일 (시간)', '8') + lf('dWeekH', '1주 (시간)', '40') + '</div></div>' +
+        '<div class="row2">' + lf('dBr1', '휴게시간 1', '12:00 ~ 13:00') + lf('dBr2', '휴게시간 2 (선택)', '') + '</div>' + lf('dBr3', '휴게시간 3 (선택)', '') +
+        '<div class="row2">' + lf('workDays', '근무일', '매주 5일') + lf('dNeedDays', '필요시 근무요일 (선택)', '토요일') + '</div>' +
+        lf('holiday', '주휴일 (해당자에 한정)', '매주 일요일') +
+        '<p class="field-help">주휴일은 1주 소정근로일을 모두 일한 경우에 유급으로 주는 날이라, 일용직은 해당자에게만 적용됩니다. 4주 평균 1주 소정근로시간이 15시간 미만이면 주휴·연차가 적용되지 않습니다(근로기준법 제18조 제3항).</p>' +
+      '</div>';
+    } else {
+      work = '<div class="form-sec"><h2>근로 조건</h2>' +
+        '<div class="row2">' + lf('startDate', '근로개시일', '', 'date') + lf('endDate', '계약종료일 (선택)', '', 'date') + '</div>' +
+        '<p class="field-help ec-gap">계약종료일을 비우면 <b>기간의 정함이 없는(정규직)</b> 계약으로, 적으면 "근로계약기간 ○부터 ○까지"(기간제)로 표기됩니다.</p>' +
         lf('workplace', '근무장소', '본사 사무실') +
         lf('jobDesc', '업무의 내용', '마케팅 기획 및 운영') +
         '<div class="row2">' + lf('workTime', '소정근로시간', '09:00 ~ 18:00') + lf('breakTime', '휴게시간', '12:00 ~ 13:00') + '</div>' +
-        '<div class="row2">' + lf('workDays', '근무일', '주 5일 (월~금)') + lf('holiday', '주휴일', '매주 일요일') + '</div>' +
-      '</div>' +
-      '<div class="form-sec"><h2>임금</h2>' +
+        '<div class="row2">' + lf('dDayH', '1일 소정근로시간 (시간)', '8') + lf('dWeekH', '1주 소정근로시간 (시간)', '40') + '</div>' +
+        '<div class="row2">' + lf('workDays', '근무일', '매주 5일 (월~금)') + lf('holiday', '주휴일', '매주 일요일') + '</div>' +
+        lf('dNeedDays', '필요시 근무요일 (선택)', '토요일') +
+      '</div>';
+    }
+    var wage = '<div class="form-sec"><h2>임금</h2>' +
         '<div class="row2">' +
           '<div class="field"><label>임금 형태</label><select id="f-payType" onchange="Formda.app.onField(\'payType\', this.value)">' +
-            '<option>월급</option><option>일급</option><option>시급</option></select></div>' +
-          '<div class="field"><label>금액 (원)</label><input id="f-payAmount" inputmode="numeric" placeholder="3,000,000" oninput="Formda.app.onMoney(\'payAmount\', this)"></div>' +
+            payTypes.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select></div>' +
+          '<div class="field"><label>금액 (원)</label><input id="f-payAmount" inputmode="numeric" placeholder="' + (kind === 'part' ? '10,700' : kind === 'daily' ? '200,000' : '3,000,000') + '" oninput="Formda.app.onMoney(\'payAmount\', this)"></div>' +
         '</div>' +
-        '<div class="row2">' + lf('bonus', '상여금 (선택)', '명절 상여 연 200%') + lf('allowance', '기타 제수당 (선택)', '식대 월 20만원') + '</div>' +
-        '<div class="row2">' + lf('wageDate', '임금지급일', '매월 25일') +
+        '<p class="field-help" id="ecWageHelp"></p>' +
+        '<div class="row2">' + lf('bonus', '상여금 (선택)', '명절 상여 연 200%') + lf('allowance', '그 밖의 수당 (선택)', '식대 월 20만원') + '</div>' +
+        '<div class="row2">' + lf('wageDate', '임금지급일', kind === 'daily' ? '매일 / 매주 금요일' : kind === 'part' ? '매월 10일' : '매월 25일') +
           '<div class="field"><label>지급방법</label><select id="f-payMethod" onchange="Formda.app.onField(\'payMethod\', this.value)">' +
-            '<option>근로자 명의 예금통장에 입금</option><option>근로자에게 직접 지급</option></select></div>' +
+            '<option>근로자 명의 계좌에 입금</option><option>근로자에게 직접(현금)지급</option></select></div>' +
         '</div>' +
-      '</div>' +
-      '<div class="form-sec"><h2>사회보험 · 작성</h2>' +
-        '<div class="field"><label>사회보험 적용</label><div class="ec-ins-row">' +
+        (kind === 'daily' ? '<p class="field-help"><b>일용근로소득 세금</b>은 일당에서 1일 15만원을 빼고 6%를 곱한 뒤 그 금액의 55%를 빼서 원천징수합니다(소득세법 제47조 제2항·제129조 제1항 제4호·제59조 제3항). 검산: 일급 20만원이면 (200,000 - 150,000) × 6% = 3,000원, 55%를 빼면 1,350원이고 지방소득세가 따로 붙습니다. 원천징수할 세액이 1천원 미만이면 걷지 않습니다(같은 법 제86조).</p>' : '') +
+      '</div>';
+    var tail = '<div class="form-sec"><h2>사회보험 · 작성</h2>' +
+        '<div class="field"><label>사회보험 (체크한 것은 가입, 뺀 것만 예외로 표기)</label><div class="ec-ins-row">' +
           insChk('insEmploy', '고용보험') + insChk('insInjury', '산재보험') + insChk('insPension', '국민연금') + insChk('insHealth', '건강보험') +
         '</div></div>' +
+        lf('insNote', '가입 예외 사유 (선택)', kind === 'daily' ? '1개월 미만 일용근로' : '월 소정근로시간 60시간 미만') +
+        '<p class="field-help ec-gap">2025년 표준근로계약서는 "4대 사회보험 적용(가입)을 원칙으로 함"으로 쓰고, 예외일 때만 그 보험과 사유를 적습니다. ' +
+          (kind === 'part' ? '월 소정근로시간 60시간(주 15시간) 미만이면 국민연금·건강보험이 빠지고(예외 있음), 고용보험도 빠지지만 3개월 이상 계속 근로하면 가입합니다(고용보험법 시행령 제3조). 국민연금은 1개월 이상 일하면서 월 소득이 220만원 이상이면 근로시간과 관계없이 가입합니다(국민연금공단 2026 실무안내).'
+          : kind === 'daily' ? '일용근로자도 고용보험은 근로시간과 관계없이 적용되고(고용보험법 시행령 제3조 제2항), 산재보험은 원칙적으로 근로자를 쓰는 모든 사업에 적용됩니다(산업재해보상보험법 제6조). 건강보험은 고용 기간 1개월 미만이면 빠지고(국민건강보험법 제6조 제2항), 국민연금은 1개월 이상 일하면서 월 8일 이상(건설 외 일용은 60시간 이상도) 일하거나 월 소득 220만원 이상이면 가입합니다(국민연금법 시행령 제2조, 국민연금공단 2026 실무안내).'
+          : '예외 사유 해당 여부는 근로복지공단, 국민연금공단, 국민건강보험공단 누리집에서 확인합니다.') + '</p>' +
         lf('date', '작성일자', '', 'date') +
         '<div class="field"><label>특약사항 (선택)</label>' +
           '<textarea id="f-note" rows="2" placeholder="수습기간, 비밀유지 등 추가 약정" oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
         sealField(cfg, '사업주 도장·서명 이미지 (선택)') +
-        '<p class="field-help">고용노동부 표준근로계약서를 기초로 한 <b>참고용</b> 양식입니다. 단시간·기간제·연소근로자 등 근로형태에 따라 필수 기재사항이 다를 수 있으니, 체결 전 관련 법령을 확인하세요.</p>' +
+        '<p class="field-help">고용노동부 표준근로계약서(2025년 3월 개정)를 기초로 한 <b>참고용</b> 양식입니다. 사업주는 계약과 동시에 사본을 근로자에게 줘야 합니다(근로기준법 제17조).</p>' +
       '</div>';
+    return biz + work + wage + tail;
   }
 
   // ===== 지출결의서 (expense) - 품목행(itemRows)·합계는 business-invoice와 공유 =====

@@ -235,7 +235,7 @@
         return {
           bizName: '', bizRegNo: '', bizCeo: '', bizAddr: '', bizTel: '', wName: '', wBirth: '', wAddr: '', wTel: '',
           startDate: '', endDate: '', workplace: '', jobDesc: '', workTime: '', breakTime: '', workDays: '', holiday: '',
-          payType: '월급', payAmount: 0, bonus: '', allowance: '', wageDate: '', payMethod: '근로자 명의 예금통장에 입금',
+          payType: '월급', payAmount: 0, bonus: '', allowance: '', wageDate: '', payMethod: '근로자 명의 계좌에 입금',
           insEmploy: true, insInjury: true, insPension: true, insHealth: true,
           date: this.today(), note: '', sealImg: null,
         };
@@ -449,6 +449,13 @@
       this.setVal('wageDate', s.wageDate); this.setVal('payMethod', s.payMethod);
       this.setCheck('insEmploy', s.insEmploy); this.setCheck('insInjury', s.insInjury);
       this.setCheck('insPension', s.insPension); this.setCheck('insHealth', s.insHealth);
+      // 12/03 근로계약서 알바·일용직 종류 칸(해당 입력칸 없으면 무시). 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
+      if (this.docType === 'contract' && !(this.cfg && this.cfg.variant === 'service')) {
+        ['pDay1','pS1','pE1','pBs1','pBe1','pDay2','pS2','pE2','pBs2','pBe2','pDay3','pS3','pE3','pBs3','pBe3','pDay4','pS4','pE4','pBs4','pBe4','pDay5','pS5','pE5','pBs5','pBe5','pDay6','pS6','pE6','pBs6','pBe6','pHol','pOtRate','dDayH','dWeekH','dBr1','dBr2','dBr3','dNeedDays','insNote'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        // 옛 지급방법 값(근로자 명의 예금통장에 입금)은 2025판 문구 선택지로 맞춘다
+        if (s.payMethod && s.payMethod !== '근로자 명의 계좌에 입금' && s.payMethod !== '근로자에게 직접(현금)지급') { s.payMethod = /직접/.test(s.payMethod) ? '근로자에게 직접(현금)지급' : '근로자 명의 계좌에 입금'; this.setVal('payMethod', s.payMethod); }
+        this.syncPick();
+      }
       this.setCheck('withhold', s.withhold);   // 프리랜서 용역계약서 원천징수 체크박스 동기화
       // 지출결의서 (expense) 가족 필드 (dept·no·date·note는 위에서 처리)
       this.setVal('writer', s.writer); this.setVal('approvers', s.approvers);
@@ -555,13 +562,16 @@
           });
           return;
         }
-        this.applyState({
+        var ek = this.cfg.ecKind || '', blank = {
           bizName: '', bizRegNo: '', bizCeo: '', bizAddr: '', bizTel: '', wName: '', wBirth: '', wAddr: '', wTel: '',
           startDate: '', endDate: '', workplace: '', jobDesc: '', workTime: '', breakTime: '', workDays: '', holiday: '',
-          payType: '월급', payAmount: 0, bonus: '', allowance: '', wageDate: '', payMethod: '근로자 명의 예금통장에 입금',
-          insEmploy: true, insInjury: true, insPension: true, insHealth: true,
+          payType: ek === 'part' ? '시급' : ek === 'daily' ? '일급' : '월급', payAmount: 0, bonus: '', allowance: '', wageDate: '', payMethod: '근로자 명의 계좌에 입금',
+          insEmploy: true, insInjury: true, insPension: true, insHealth: true, insNote: '',
           date: this.today(), note: '', sealImg: null,
-        });
+          pHol: '', pOtRate: '', pRestWaive: '', dDayH: '', dWeekH: '', dBr1: '', dBr2: '', dBr3: '', dNeedDays: '', dSite: this.state.dSite || 'build',
+        };
+        [1, 2, 3, 4, 5, 6].forEach(function (n) { ['pDay', 'pS', 'pE', 'pBs', 'pBe'].forEach(function (k) { blank[k + n] = ''; }); });
+        this.applyState(blank);
         return;
       }
       if (this.docType === 'resume') {
@@ -730,7 +740,7 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive') && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowAmount();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -809,6 +819,41 @@
         var dch = document.getElementById('dvAliCntHelp'); if (dch) dch.style.display = dvc.style.display;
         var pb = document.getElementById('dvPenBox'); if (pb) pb.style.display = st.dvPen === 'split' || st.dvPen === 'none' ? '' : 'none';
         var ps = document.getElementById('dvPenSplit'); if (ps) ps.style.display = st.dvPen === 'split' ? '' : 'none';
+      }
+      // 근로계약서: 알바 요일별 근로시간·주 합계·4시간 휴게 예외 칸, 최저임금, 18세 미만 안내
+      var ewh = document.getElementById('ecWageHelp');
+      if (ewh && this.docType === 'contract') {
+        var R = F.docRender, ek = (this.cfg && this.cfg.ecKind) || '';
+        // 최저임금: 근로개시일(없으면 오늘)이 2027년이면 10,700원, 2026년에 시작해 2027년까지 이어지면(종료일 없음 포함) 1월부터 10,700원 안내
+        var tdy = this.today(), ref0 = String(st.startDate || '') || tdy, endY = String(st.endDate || '');
+        var MW = ref0 >= '2027-01-01' ? 10700 : 10320, spans27 = MW === 10320 && (!endY || endY >= '2027-01-01');
+        var amt = Number(st.payAmount) || 0, wmsg = '';
+        if (st.payType === '시급' && amt > 0 && amt < MW) wmsg = '<b>' + (MW === 10700 ? 2027 : 2026) + '년 최저임금(시간급 ' + MW.toLocaleString('ko-KR') + '원)보다 적습니다.</b> 최저임금에 못 미치는 임금은 그 부분이 무효이고 최저임금으로 정한 것으로 봅니다(최저임금법 제6조 제3항).' + (spans27 ? ' 계약이 2027년까지 이어지면 1월부터는 10,700원 이상이어야 합니다.' : '');
+        else if (st.payType === '시급' && amt > 0 && amt < 10700 && spans27) wmsg = '<b>2027년 1월 1일부터는 최저임금이 시간급 10,700원</b>이라, 계약이 2027년까지 이어지면 1월부터 10,700원 이상을 줘야 합니다(고용노동부 고시).';
+        else if (st.payType === '시급' || ek === 'part' || ek === 'daily') wmsg = '최저임금: 2026년 시간급 10,320원, 2027년 1월 1일부터 10,700원(고용노동부 고시). 일급은 하루 소정근로시간으로, 월급은 유급 주휴를 포함한 월 소정근로시간(주 40시간이면 209시간)으로 나눈 금액이 이보다 적지 않아야 합니다.';
+        ewh.innerHTML = wmsg; ewh.style.display = wmsg ? '' : 'none';
+        var mh = document.getElementById('ecMinorHelp');
+        if (mh) mh.style.display = R && R.ecMinor && R.ecMinor(st, tdy) ? '' : 'none';
+        if (ek === 'part' && R && R.ecPartInfo) {
+          var info = R.ecPartInfo(st, tdy);
+          for (var pn = 1; pn <= 6; pn++) { var hc = document.getElementById('pH' + pn); if (hc) { var rr = info.rows.filter(function (x) { return x.n === pn; })[0]; hc.textContent = rr && rr.work != null && rr.work >= 0 ? R.hmText(rr.work) : ''; } }
+          var wh = document.getElementById('ecWeekHelp'), msg = '';
+          if (info.rows.length) {
+            msg = '1주 소정근로시간 합계 <b>' + R.hmText(info.week) + '</b>' + (info.week < 900 ? ' (주 15시간 미만: 주휴일·연차 미적용 대상, 4주 평균으로 판단)' : ' (주 15시간 이상: 주휴일 적용, 연차는 상시 5명 이상 사업장)');
+            if (info.breakOut.length) msg += '<br><b>휴게시간이 근무시간 밖에 있는 날</b>: ' + info.breakOut.join(', ') + '. 휴게는 근로시간 도중에 줘야 하므로(근로기준법 제54조) 근로시간에서 빼지 않았습니다.';
+            if (info.breakShort.length) msg += '<br><b>휴게시간이 부족한 날</b>: ' + info.breakShort.join(', ') + '. 4시간이면 30분, 8시간이면 1시간 이상 줘야 합니다.';
+            if (info.week >= 900 && st.pHol === '없음') msg += '<br><b>주휴일을 "해당 없음"으로 골랐지만</b> 1주 소정근로시간이 15시간 이상입니다. 1주 소정근로일을 개근하면 주 1일 유급휴일을 줘야 합니다(근로기준법 제55조 제1항, 시행령 제30조, 상시 4명 이하 사업장도 적용).';
+            if (info.minorNight.length) msg += '<br><b>18세 미만 야간근로</b>: ' + info.minorNight.join(', ') + '이 오후 10시~오전 6시에 걸립니다. 18세 미만은 이 시간과 휴일에 일을 시킬 수 없고, 본인 동의와 고용노동부장관 인가가 있어야 예외가 됩니다(근로기준법 제70조 제2항).';
+            if (info.minorLong.length || info.minorWeekLong) msg += '<br><b>18세 미만 근로시간 한도 초과</b>: ' + (info.minorLong.length ? info.minorLong.join(', ') + ' 1일 7시간 초과' : '') + (info.minorWeekLong ? (info.minorLong.length ? ', ' : '') + '1주 35시간 초과' : '') + '. 합의해도 1일 1시간, 1주 5시간까지만 늘릴 수 있습니다(근로기준법 제69조).';
+          }
+          if (wh) { wh.innerHTML = msg; wh.style.display = msg ? '' : 'none'; }
+          var rb = document.getElementById('ecRestBox'); if (rb) rb.style.display = info.four || st.pRestWaive === 'on' ? '' : 'none';
+          var wd = document.getElementById('ecWaiveDate');
+          if (wd) {
+            wd.style.display = st.pRestWaive === 'on' && !info.waiveOk ? '' : 'none';
+            wd.innerHTML = info.noStart ? '<b>근로개시일을 적지 않아 오늘 날짜로 봤습니다.</b> 2026년 12월 9일까지 일하는 날은 4시간 근무여도 30분 휴게를 줘야 하고, 이 문장은 12월 10일부터 효력이 있습니다.' : '<b>근로개시일이 2026년 12월 9일 이전</b>이라 그날까지는 4시간 근무일에도 30분 휴게를 줘야 합니다. 이 문장은 12월 10일부터 효력이 있습니다.';
+          }
+        }
       }
       // 합의서 형사 종류: 받은 날/지급 기한, 지급 방법 칸, 처벌불원서 별지 칸
       var cnp = document.getElementById('crNpBox');
@@ -900,7 +945,7 @@
       if (this._reqWarned === id) { this._reqWarned = null; var ne = document.getElementById('f-' + id); if (ne) ne.classList.remove('need'); }
       var prev = this.state[id], wasOver = this.overflowing(), ov0 = wasOver ? this.overflowAmount() : 0;
       this.state[id] = v;
-      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime') this.syncPick();
+      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime' || /^p(Day|S|E|Bs|Be)\d$/.test(id) || id === 'payType' || id === 'startDate' || id === 'endDate' || id === 'wBirth' || id === 'pHol') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
       // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)
@@ -944,6 +989,7 @@
       this.state[id] = (!c.digits && (id === 'prevBalance' || id === 'paidAmount')) ? '' : c.value;
       el.value = c.digits ? c.value.toLocaleString('ko-KR') : '';
       this.renderDoc();
+      if (id === 'payAmount' && this.docType === 'contract') this.syncPick();
     },
 
     drawRows: function () {
@@ -1422,6 +1468,7 @@
       var base = this.cfg.fileName;
       if (this.cfg.variant === 'resignation' && !this.cfg.rsRec && /^(사직원|퇴직원)$/.test(this.state.rsTitle || '')) base = this.state.rsTitle;
       if (this.cfg.variant === 'nonpros' && F.docRender.npTitle) base = F.docRender.npTitle(this.state, this.cfg);
+      if (this.cfg.ecKind === 'daily' && this.state.dSite === 'gen') base = '일용근로자_근로계약서';
       if (this.cfg.variant === 'award') {
         var title = String(this.state.docTitle || '').replace(/\s+/g, '') || base;
         var n = String(this.state.batch || '').split('\n').filter(function (l) { return l.trim(); }).length;
