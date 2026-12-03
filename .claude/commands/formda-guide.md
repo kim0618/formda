@@ -164,6 +164,9 @@ date +"%Y-%m-%d (%a) u=%u"   # u: 1=월 2=화 3=수 4=목 5=금 6=토 7=일
 | [x] 6 (2026-12-01 화, 사용자 지시로 비발행일 진행·11/30 밀림, `what-is-termination-certificate`, 단계 워크스루형·FAQ6·리스크 환기·4단계 타임라인 SVG+쓰는 곳별 판단표, 도구 `termination-certificate` = certificate employment empV2+entrust+haechok, 축은 실측 "해촉 뜻" 3,482·"해촉증명서 뜻" 1,392·발급 940(`~/tools/kwsound/runs/formda-20261201-haechok/`)) | 2026-11-30(월) | 해촉증명서 | 해촉증명서 양식 3,002(11월 8,170) | 퇴직증명서와의 차이, 기존 `how-to-get-resignation-certificate`와 겹치지 않게 |
 | [ ] 7 | 2026-12-02(수) | 반성문 | 반성문 양식 1,458 | 구성 순서 |
 
+**12/3 이후 새 도구 짝 가이드(사용자 12/3 일정 확정: 12/3 처벌불원서, 이후 월·수·금 탄원서→고소장→임대차계약서→교외체험학습→회의록→반성문→개인정보 동의서, 도구마다 짝 1편)**
+- [x] 처벌불원서 (2026-12-03 목, 사용자 확정 일정, `what-is-non-punishment-letter`, 요건·체크리스트형·FAQ5·질문형 도입·4조건 SVG+단계별 종결 표, 축 실측 "처벌불원서 뜻" 969(`~/tools/kwsound/runs/formda-20261203-npguide/`))
+
 - 작성유형·도입부·FAQ 개수는 회차마다 "직전 2편과 다르게" 규칙으로 그때 정한다(직전 2편 = `how-to-write-alba-resume` 전략형·FAQ5, `how-to-choose-pdf-tool` 허브형·FAQ4).
 - 경위 문서 5종(2~6회차)은 서로 문장이 겹치기 쉽다. 가이드끼리 본문 중복 검사를 한다.
 - 법률·징계·세금·건강보험 관련 서술은 원문 확인 후에만 쓴다([[feedback_formda_tool_claim_source]]).

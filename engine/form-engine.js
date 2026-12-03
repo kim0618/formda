@@ -852,8 +852,121 @@
         '<p class="field-help">이 합의는 <b>협의이혼이 이루어질 때만</b> 효력이 있다는 조항이 자동으로 들어갑니다. 협의이혼이 안 되고 재판(조정·화해 포함)으로 이혼하면 재산분할 합의는 효력이 생기지 않는다는 판례가 있습니다(대법원 2001다14061). 넘겨줄 기한과 지급 기한은 이혼 신고 예정일 뒤로 잡으세요. 부동산 이전등기에는 이 합의서에 <b>검인</b>을 받아 혼인관계증명서·인감증명서와 함께 냅니다.</p>' +
       '</div>';
   }
+  // 12/03 처벌불원서·고소취하서(고소취소장). 칸 구성 = 경찰 고소취소장·법원 고소취하서 + 미성년 법정대리인 확인·대리 제출
+  function nonprosForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var ta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
+    var wd = cfg.npKind === 'withdraw', vcT = wd ? '고소인 (작성자)' : '피해자 (작성자)';
+    var crimes = ['폭행', '협박', '명예훼손', '모욕', '교통사고', '임금체불', '상해', '사기'];
+    return '' +
+      '<div class="form-sec"><h2>어디에 내나요</h2>' +
+        '<div class="aw-chips small">' + pick('npTo', 'police', '경찰서 (수사 중)') + pick('npTo', 'spo', '공소청 (송치 후)') + pick('npTo', 'court', '법원 (재판 중)') + '</div>' +
+        '<p class="field-help" id="npToHelp"></p>' +
+        '<div class="row2">' + lf('npAgency', '기관 이름', '서울○○경찰서') + '<div class="field"><label id="npDeptLabel">담당 부서·수사관 (선택)</label><input id="f-npDept" placeholder="수사과 ○○팀 / 수사관 ○○○" oninput="Formda.app.onField(\'npDept\', this.value)"></div></div>' +
+        '<div class="field"><label id="npCaseLabel">접수번호 (선택)</label><input id="f-npCaseNo" placeholder="2026-012345" oninput="Formda.app.onField(\'npCaseNo\', this.value)"><p class="field-help" id="npCaseHelp"></p></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>사건</h2>' +
+        '<div class="field"><label>죄명</label><input id="f-npCrime" placeholder="예: 폭행" oninput="Formda.app.onField(\'npCrime\', this.value)">' +
+          '<div class="aw-chips small" style="margin-top:8px">' + crimes.map(function (c) { return pick('npCrime', c, c); }).join('') + '</div>' +
+          '<div class="np-guide" id="npGuideBox" style="display:none"></div></div>' +
+        lf('npIncident', '사건 개요 (선택)', '2026. 11. 2. 23:00경 ○○구 ○○로 앞 노상') +
+      '</div>' +
+      '<div class="form-sec"><h2>' + vcT + '</h2>' +
+        '<div class="row2">' + lf('vcName', '성명', '김민지') + lf('vcBirth', '생년월일', '', 'date') + '</div>' +
+        lf('vcAddr', '주소', '서울시 ...') +
+        lf('vcTel', '연락처', '010-0000-0000') +
+        sealField(cfg, '도장·서명 이미지 (선택)') +
+        '<div class="aw-chips small">' + pick('npMinor', 'on', '피해자가 미성년자예요') + '</div>' +
+        '<div id="npMinorBox" style="display:none">' +
+          '<div class="row2">' + lf('mrName', '법정대리인 성명', '김정수') + lf('mrRel', '피해자와의 관계', '부 / 모') + '</div>' +
+          lf('mrTel', '법정대리인 연락처 (선택)', '010-0000-0000') +
+        '</div>' +
+        '<p class="field-help">반의사불벌죄(폭행 등)에서 처벌을 원하지 않는다는 결정은 <b>피해자 본인</b>이 해야 하고, 법정대리인이 한 의사표시를 피해자 본인의 뜻으로 볼 수는 없습니다(대법원 2021도11126 전원합의체). 뜻을 이해할 수 있는 미성년자는 법정대리인 동의 없이 직접 쓸 수 있으니(대법원 2009도6058) 아이가 직접 서명하고, 법정대리인 확인란은 함께 확인했다는 표시로 씁니다. 친고죄(모욕 등)의 고소 취소는 대리인이 할 수 있습니다(형사소송법 제236조).</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>상대방 (피의자·피고인)</h2>' +
+        lf('ofName', '성명', '이준호') +
+        '<div class="row2">' + lf('ofBirth', '생년월일 (선택)', '', 'date') + lf('ofAddr', '주소 (선택)', '모르면 비워 두세요') + '</div>' +
+        '<p class="field-help">상대가 여러 명이면 처벌을 원하지 않는 사람의 이름을 모두 적으세요. 반의사불벌죄(폭행 등)는 처벌을 원하지 않는다고 밝힌 사람에게만 효력이 있고(대법원 93도1689), 친고죄(모욕 등)의 고소 취소는 다른 공범에게도 효력이 미칩니다(형사소송법 제233조).</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>' + (wd ? '고소를 취소하는 이유' : '처벌을 원하지 않는 이유') + '</h2>' +
+        '<div class="aw-chips small np-chips">' + pick('npReason', 'agree', '원만히 합의함') + pick('npReason', 'paid', '피해를 모두 배상받음') + pick('npReason', 'apology', '사과를 받음') + pick('npReason', 'none', '이유는 안 적음') + '</div>' +
+        ta('npBody', '본문 직접 쓰기 (선택)', 3, '비우면 고른 이유로 서식 문장이 들어갑니다.', '본문을 직접 쓰더라도 <b>"처벌을 원하지 않습니다"</b>나 <b>"고소를 취소합니다"</b>는 분명하게 적으세요. 민사상 이의를 제기하지 않겠다는 말만으로는 처벌불원으로 보지 않을 수 있습니다.') +
+        ta('npDetail', wd ? '취소 사유 (참고, 선택)' : '합의 내용 (참고, 선택)', 2, '예: 합의금 300만원을 2026. 11. 20. 계좌로 받았습니다.', '합의금을 받기로만 하고 아직 못 받았다면 받은 뒤에 내는 것이 안전합니다. 한 번 내면 되돌릴 수 없습니다.') +
+      '</div>' +
+      '<div class="form-sec"><h2>제출</h2>' +
+        '<div class="aw-chips small np-chips">' + pick('npSub', 'self', '본인이 직접 냄') + pick('npSub', 'agent', '다른 사람이 대신 냄') + '</div>' +
+        '<div id="npSubBox" style="display:none">' +
+          '<div class="row2">' + lf('sbName', '제출하는 사람 성명', '김정수') + lf('sbRel', '작성자와의 관계', '부 / 배우자 / 변호인') + '</div>' +
+          lf('sbBirth', '제출하는 사람 생년월일', '', 'date') +
+        '</div>' +
+        '<p class="field-help" id="npSubHelp"></p>' +
+        lf('npAttach', '그 밖의 첨부 (선택)', '예: 합의서 사본 1부') +
+        lf('date', '작성일자', '', 'date') +
+      '</div>' +
+      '<div class="form-sec"><h2>내기 전에 꼭 확인하세요</h2><ul class="np-warn">' +
+        '<li><b>1심 판결 선고 전까지만</b> 효력이 있습니다. 선고 뒤에 내면 사건을 끝내지 못합니다(형사소송법 제232조 제1항·제3항).</li>' +
+        '<li>한 번 내면 <b>철회할 수 없고</b> 같은 일로 다시 고소할 수 없습니다(같은 조 제2항·제3항).</li>' +
+        '<li>상대에게 <b>써 주기만 하면 효력이 없습니다</b>. 수사기관이나 법원에 제출되어야 합니다(대법원 83도516).</li>' +
+        '<li>반의사불벌죄·친고죄가 아니면 사건은 계속되고, 형을 정할 때 <b>참작</b>되는 자료가 됩니다.</li>' +
+        '<li>스토킹, 특수폭행, 폭행치상, 상해, 성범죄는 처벌불원서를 내도 <b>사건이 끝나지 않습니다</b>.</li>' +
+      '</ul></div>';
+  }
+  // 12/03 합의서 형사·폭행·교통사고 종류. 경찰 합의서 서식 문장 + 처벌불원서 별지(선택)
+  function crimAgreeForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var traffic = cfg.crType === 'traffic';
+    var party = function (p, title, ex) {
+      return '<div class="form-sec"><h2>' + title + '</h2>' +
+        '<div class="row2">' + lf(p + 'Name', '성명', ex[0]) + lf(p + 'Birth', '생년월일', '', 'date') + '</div>' +
+        lf(p + 'Addr', '주소', '서울시 ...') + lf(p + 'Tel', '연락처', '010-0000-0000') +
+        (p === 'ag' ? sealField(cfg, '도장·서명 이미지 (선택)') : '') +
+      '</div>';
+    };
+    return '' +
+      party('pr', '피해자 (갑)', ['김민지']) +
+      party('ag', '가해자 (을)', ['이준호']) +
+      '<div class="form-sec"><h2>' + (traffic ? '사고' : '사건') + '</h2>' +
+        '<div class="row2">' + lf('crIncDate', '일시', cfg.crWhenPh || '2026. 11. 13. 23:00경') + lf('crPlace', '장소', cfg.crPlacePh || '서울 ○○구 ○○로 앞') + '</div>' +
+        (cfg.crType === 'criminal' ? lf('crCrime', '죄명 (처벌불원서 별지에 들어감)', '예: 협박, 명예훼손') : '') +
+        '<div class="field"><label>' + (traffic ? '사고 내용' : '사건 내용') + '</label><textarea id="f-crDesc" rows="2" placeholder="' + (cfg.crDescPh || '') + '" oninput="Formda.app.onField(\'crDesc\', this.value)"></textarea>' +
+          '<p class="field-help">어떤 일을 합의하는지 알 수 있게 짧게 적습니다. 다친 정도는 진단서에 적힌 대로(예: 전치 2주) 적으세요.</p></div>' +
+        (traffic
+          ? '<div class="row2">' + lf('crCarNo', '가해 차량번호 (선택)', '12가 3456') + lf('crInsurer', '가해 차량 보험사 (선택)', '○○손해보험') + '</div>' + lf('crInsNo', '보험 사고접수번호 (선택)', '') +
+            '<p class="field-help">' + (cfg.crTrafficHelp || '') + '</p>'
+          : '<p class="field-help">' + (cfg.crCaseHelp || '') + '</p>') +
+      '</div>' +
+      '<div class="form-sec"><h2>합의금</h2>' +
+        '<div class="field"><label>합의금 (원)</label><input id="f-crAmt" inputmode="numeric" placeholder="3,000,000" oninput="Formda.app.onMoney(\'crAmt\', this)"></div>' +
+        '<div class="aw-chips small np-chips">' + pick('crPaid', 'done', '이미 받음') + pick('crPaid', 'due', '받기로 함 (지급 예정)') + '</div>' +
+        '<div class="row2"><div class="field"><label id="crPayDateLabel">받은 날</label><input id="f-crPayDate" type="date" oninput="Formda.app.onField(\'crPayDate\', this.value)"></div>' +
+          '<div class="field" id="crPayMethodBox"><label>지급 방법</label><input id="f-crPayMethod" placeholder="갑 명의 계좌로 이체" oninput="Formda.app.onField(\'crPayMethod\', this.value)"></div></div>' +
+        '<p class="field-help">처벌불원은 한 번 밝히면 철회할 수 없습니다(형사소송법 제232조). 합의금을 나중에 받기로 했다면 "<b>모두 받은 날</b> 처벌불원서를 작성해 이 합의서와 함께 제출한다"는 문장으로 바뀌고, 별지 처벌불원서의 작성일은 비워 둡니다. 다 받기 전에는 처벌불원서를 상대에게 건네지 마세요. 보험사에 낼 서류 요건이 따로 있는지도 확인하세요.</p>' +
+        (traffic
+          ? '<div class="field dv-gap"><label>보험 보상과의 관계</label><div class="aw-chips small">' + pick('crInsRel', 'separate', '위자료로 명시') + pick('crInsRel', 'include', '손해배상금의 일부') + '</div>' +
+              '<p class="field-help">위자료라고 밝히지 않은 형사합의금은 재산상 손해배상금의 일부로 본다는 판례가 있어(대법원 95다53942), 나중에 치료비 등 배상금에서 빠질 수 있습니다. 위자료로 정해 두면 재산상 손해 배상금에서는 공제되지 않지만, 위자료에서 공제되거나 위자료를 정할 때 참작될 수 있습니다. 고르지 않으면 조항이 빠집니다.</p></div>' +
+            '<div class="aw-chips small">' + pick('crInsDirect', 'on', '보험사가 합의금을 피해자에게 직접 지급') + '</div>' +
+            '<p class="field-help">합의금을 <b>받기로 함</b>일 때만 조항이 들어갑니다. 2017년 3월 1일 이후 가입한 자동차·운전자보험의 형사합의금 특약은 특약의 지급사유(상품마다 다르며, 중상해, 자동차손해배상 보장법상 상해급수 1~3급, 12개 예외 항목 사고로 일정 기간 이상 치료가 필요한 경우 등)에 해당하면 가해자가 피해자에게 보험금 수령 권한을 위임해 보험사가 피해자에게 직접 지급하게 할 수 있습니다. 가벼운 일반 사고는 특약 보험금이 나오지 않을 수 있고, 보험금이 모자라는 부분은 가해자가 내도록 조항에 들어갑니다. 피해자와 가해자 <b>모두의 서면 동의</b>가 필요하고, 보험사는 합의 과정에 끼어들 수 없습니다(금융감독원 2017.1.5. 안내). 보험사가 따로 요구하는 서류 양식이 있는지 확인하세요.</p>'
+          : '') +
+      '</div>' +
+      '<div class="form-sec"><h2>합의 조항</h2>' +
+        '<div class="aw-chips small np-chips">' + pick('crNoPunish', 'on', '처벌을 원하지 않는다') + pick('crCivil', 'on', '이 사건 민사 청구 안 함') + pick('crReserve', 'on', '예상 못 한 후유장해는 예외') + '</div>' +
+        '<p class="field-help"><b>처벌을 원하지 않는다</b>는 문장이 있어야 형사 절차에 반영됩니다. 민사 청구를 하지 않겠다는 말만으로는 처벌불원으로 보지 않을 수 있습니다. <b>민사 청구</b>는 "이 사건으로 인한" 손해로 범위를 좁혀 적습니다. 손해 범위를 확인하기 어려운 상황에서 합의했고 그때 예상할 수 없었던 중대한 후유장해가 생기면 다시 청구할 수 있다는 것이 판례 법리지만(대법원 99다63176·99다42797), 합의 때 이미 생겼거나 예상할 수 있었던 장해는 합의에 포함된 것으로 봅니다. 다쳤다면 <b>후유장해 예외</b>를 켜 두는 것이 안전합니다.</p><div class="dv-gap"></div>' +
+        '<div class="field"><label>특약 (선택)</label><textarea id="f-special" rows="2" placeholder="예) 을은 앞으로 갑에게 연락하거나 찾아가지 않는다." oninput="Formda.app.onField(\'special\', this.value)"></textarea></div>' +
+        '<div class="field"><label>맺음 문구 (선택)</label><input id="f-lead" placeholder="비우면 표준 문구가 들어갑니다." oninput="Formda.app.onField(\'lead\', this.value)"></div>' +
+        lf('date', '작성일자', '', 'date') +
+      '</div>' +
+      '<div class="form-sec"><h2>처벌불원서 별지</h2>' +
+        '<div class="aw-chips small np-chips">' + pick('crNonPros', 'on', '처벌불원서를 둘째 장으로 붙이기') + '</div>' +
+        '<div id="crNpBox" style="display:none">' +
+          '<div class="aw-chips small np-chips">' + pick('npTo', 'police', '경찰서') + pick('npTo', 'spo', '공소청') + pick('npTo', 'court', '법원') + '</div>' +
+          '<div class="row2">' + lf('npAgency', '기관 이름', '서울○○경찰서') + lf('npCaseNo', '접수번호·사건번호 (선택)', '') + '</div>' +
+        '</div>' +
+        '<p class="field-help">합의서든 처벌불원서든 <b>수사기관이나 법원에 제출되어야</b> 효력이 생깁니다. 상대에게 써 주기만 해서는 고소를 취소한 것으로 보지 않습니다(대법원 83도516). 합의가 안 되면 가해자 쪽이 공탁을 할 수도 있습니다. 피해자 인적사항을 모를 때 하는 형사공탁은 공소가 제기된 뒤 피고인이 할 수 있고(공탁법 제5조의2), 형사사건 피해자를 위해 맡긴 공탁금은 피해자가 회수에 동의하거나 수령을 거절한다고 공탁소에 알린 경우, 또는 무죄판결 확정·불기소(기소유예 제외)가 된 경우가 아니면 공탁자가 되찾을 수 없습니다(제9조의2). 수령을 거절하면 가해자가 공탁금을 되찾을 수 있습니다. <a href="/tools/non-punishment.html">처벌불원서만 따로 만들기</a></p>' +
+      '</div>';
+  }
   // 차용증 / 위임장 (legal) - cfg.variant로 분기
   function legalForm(cfg) {
+    if (cfg.variant === 'nonpros') return nonprosForm(cfg);
     if (cfg.variant === 'pledge') {
       return '' +
         '<div class="form-sec"><h2>채권자 (받는 사람)</h2>' +
@@ -883,6 +996,7 @@
         '</div>';
     }
     if (cfg.variant === 'agreement' && cfg.agKind === 'divorce') return divorceForm(cfg);
+    if (cfg.variant === 'agreement' && cfg.agKind === 'criminal') return crimAgreeForm(cfg);
     if (cfg.variant === 'agreement') {
       return '' +
         '<div class="form-sec"><h2>' + (cfg.partyA || '갑 (당사자 1)') + '</h2>' +

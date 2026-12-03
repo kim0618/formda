@@ -1697,3 +1697,47 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .lg-divorce .lg-title { margin-bottom: 8px; }
 .lg-divorce .lg-ptbl .v { word-break: keep-all; overflow-wrap: anywhere; }
 .dv-gap { margin-top: 14px; }
+
+/* 12/03 처벌불원서·고소취하서(고소취소장): 경찰 고소취소장·법원 고소취하서 틀 */
+.lg-nonpros .lg-title { margin-bottom: 22px; }
+.lg-nonpros .np-case { margin-bottom: 16px; }
+.lg-nonpros .np-case td { padding: 8px 14px; }
+.lg-nonpros .np-case .k { width: 18%; }
+.lg-nonpros .lg-parties { margin-bottom: 4px; }
+.lg-nonpros .lg-ptbl td { padding: 6px 10px; }
+.np-body { font-size: 15px; line-height: 2; color: #111; margin: 26px 4px 18px; white-space: pre-wrap; word-break: keep-all; }   /* 높이 한도 없음: 넘침은 페이지 전체 검사가 막는다(한도를 두면 잘린 채 입력이 계속 들어감) */
+.np-detail { min-height: 0; max-height: 150px; }
+.np-att { font-size: 13px; color: #333; margin: 0 0 4px; word-break: keep-all; }
+.lg-nonpros .lg-date { margin: 18px 0 18px; }
+.np-sg { font-size: 12.5px; font-weight: 400; color: #555; margin-left: 10px; }
+.np-tel-line { text-align: right; font-size: 13px; color: #333; margin-top: 8px; }
+.np-minor { margin-top: 18px; border: 1px solid #c6cad1; border-radius: 4px; padding: 10px 14px; font-size: 13px; }
+.np-minor-t { font-weight: 700; margin-bottom: 4px; }
+.np-minor-b { line-height: 1.7; word-break: keep-all; color: #222; }
+.np-minor-s { text-align: right; font-size: 14px; margin-top: 8px; }
+.np-minor-s .lg-sign { font-weight: 600; }
+.np-tel { font-size: 12.5px; color: #555; margin-left: 14px; }
+.np-sub { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 18px; }
+.np-sub td { border: 1px solid #c6cad1; padding: 6px 10px; }
+.np-sub .k { background: #f7f8fa; color: #555; font-weight: 600; width: 14%; white-space: nowrap; }
+.np-chk span { font-size: 11.5px; color: #777; margin-left: 4px; }
+.np-agent { text-align: right; font-size: 13.5px; margin-top: 12px; }
+.np-recv { margin-top: auto; padding-top: 22px; text-align: center; font-size: 19px; font-weight: 700; letter-spacing: 3px; }
+/* 입력 화면: 죄명 안내 상자 */
+.np-guide { margin: 8px 0 4px; padding: 11px 14px; border-radius: 10px; font-size: 13px; line-height: 1.65; border: 1px solid #e5e7eb; background: #f8fafc; word-break: keep-all; }
+.np-guide.end { border-color: #bbf7d0; background: #f0fdf4; }
+.np-guide.sent { border-color: #fed7aa; background: #fff7ed; }
+.np-guide b { display: block; margin-bottom: 2px; }
+.np-warn { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; color: #374151; }
+.np-warn li { margin-bottom: 3px; }
+/* 12/03 합의서 형사·폭행·교통사고 종류 */
+.lg-crim .lg-title { margin-bottom: 18px; }
+.lg-crim .lg-ptbl td { padding: 6px 10px; }
+.lg-crim .lg-crcase { margin: 14px 0 16px; }
+.lg-crim .lg-crcase td { padding: 7px 12px; }
+.lg-crim .lg-crcase .k { width: 20%; }
+.lg-crim .lg-clauses { max-height: none; overflow: visible; }   /* 높이 한도 없이 페이지 전체 넘침 검사로 막는다 */
+.lg-crim .lg-signrow .np-sg { margin-left: 6px; }
+.np-chips { margin-bottom: 12px; }
+#npSubHelp { margin-bottom: 14px; }
+#npToHelp { margin-bottom: 12px; }

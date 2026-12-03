@@ -1240,9 +1240,90 @@
       '</div>' +
     '</div>';
   }
+  // ===== 12/03 합의서 형사·폭행·교통사고 종류 =====
+  // 문장 구조 = 경찰민원24 [수사] 합의서 서식("…로부터 치료비 명목으로 ○원을 받아 가해자의 처벌을 원치 않으며 피해자는 차후로 이 사건으로
+  // 민·형사상의 이의를 제기하지 않겠습니다", 경찰서장 귀하). 조항은 들어간 것만 번호를 매긴다.
+  // 민사 정리는 "이 사건으로 인한" 손해로 한정하고, 후유장해 유보는 선택(대법원 99다63176·99다42797 법리: 예상할 수 없었던 중대한 손해).
+  // 교통사고: 보험 관계(형사합의금이 보험 보상과 별개인지, 95다53942: 위자료 명시 없으면 손해배상의 일부로 봄),
+  // 형사합의금 특약 보험금 수령권 위임 + 양측 서면 동의(금감원 2017.1.5. 보도자료, 2017.3.1. 이후 신규 계약).
+  // 처벌불원서 별지(선택): renderNonPros를 그대로 써서 둘째 장으로 붙인다.
+  function crWon(n) { return '금 ' + calc.korAmount(n) + '원정(₩' + comma(n) + ')'; }
+  function crIncText(s) {
+    var a = [];
+    if (String(s.crIncDate || '').trim()) a.push(esc(s.crIncDate));
+    if (String(s.crPlace || '').trim()) a.push(esc(s.crPlace));
+    return a.join('　');
+  }
+  function renderCrimAgree(s, cfg) {
+    var traffic = cfg.crType === 'traffic';
+    var pA = lgParty('피해자 (갑)', [['성　명', vOr(s.prName)], ['생년월일', lgDate(s.prBirth)], ['주　소', vOr(s.prAddr)], ['연 락 처', vOr(s.prTel)]]);
+    var pB = lgParty('가해자 (을)', [['성　명', vOr(s.agName)], ['생년월일', lgDate(s.agBirth)], ['주　소', vOr(s.agAddr)], ['연 락 처', vOr(s.agTel)]]);
+    var rows = [];
+    var when = crIncText(s);
+    rows.push(['사건 일시·장소', when || '&nbsp;']);
+    rows.push([traffic ? '사고 내용' : '사건 내용', vOr(s.crDesc)]);
+    if (traffic && (String(s.crCarNo || '').trim() || String(s.crInsurer || '').trim())) {
+      rows.push(['가해 차량·보험', [String(s.crCarNo || '').trim() ? '차량번호 ' + esc(s.crCarNo) : '', String(s.crInsurer || '').trim() ? esc(s.crInsurer) + (String(s.crInsNo || '').trim() ? ' (사고접수번호 ' + esc(s.crInsNo) + ')' : '') : ''].filter(Boolean).join('　')]);
+    }
+    if (String(s.npAgency || '').trim() || String(s.npCaseNo || '').trim()) rows.push(['담당 기관', esc(s.npAgency || '') + (String(s.npCaseNo || '').trim() ? '　(' + esc(s.npCaseNo) + ')' : '')]);
+    var amt = Number(s.crAmt) || 0, paid = s.crPaid !== 'due';
+    var cl = [];
+    // 합의금
+    if (amt > 0) {
+      cl.push(['합의금', paid
+        ? '을은 이 사건의 합의금으로 갑에게 ' + crWon(amt) + '을 지급하였고, 갑은 ' + (s.crPayDate ? lgDate(s.crPayDate) + ' ' : '') + '이를 틀림없이 받았다.'
+        : '을은 이 사건의 합의금으로 갑에게 ' + crWon(amt) + '을 ' + (s.crPayDate ? lgDate(s.crPayDate) + '까지 ' : '') + '지급한다' + (String(s.crPayMethod || '').trim() ? '(지급 방법: ' + esc(s.crPayMethod) + ')' : '') + '.']);
+    }
+    // 보험 관계(교통사고)
+    // 95다53942: 위자료라고 밝히지 않은 형사합의금은 재산상 손해배상금의 일부로 본다. 위자료로 정해도 손해배상(위자료)의 일부이므로 "보험과 별도"라고 쓰지 않는다
+    if (traffic && amt > 0 && s.crInsRel === 'separate') cl.push(['합의금의 성격', '위 합의금은 갑이 입은 정신적 손해에 대한 위자료로 지급하는 것이고, 치료비·휴업손해 등 재산상 손해의 배상금에 포함되지 아니한다.']);
+    if (traffic && amt > 0 && s.crInsRel === 'include') cl.push(['합의금의 성격', '위 합의금은 이 사건으로 인한 손해배상금의 일부로 지급하는 것이다.']);
+    // 보험금 직접 수령(금감원 2017.1.5.): 아직 지급 전일 때만. 특약 보험금은 지급사유·한도 안에서만 나오므로 부족분 조항을 함께 둔다
+    if (traffic && amt > 0 && !paid && s.crInsDirect === 'on') cl.push(['보험금 직접 수령', '을은 을이 가입한 보험의 형사합의금(교통사고처리지원금 등) 특약 보험금의 수령 권한을 갑에게 위임하고, 갑과 을은 보험회사가 그 보험금을 위 합의금 중 그 보험금 상당액의 지급에 갈음하여 갑에게 직접 지급하는 데 동의한다. 보험금으로 지급되지 않는 부분은 을이 ' + (s.crPayDate ? '제1조의 기한까지' : '보험회사의 지급 여부가 정해진 뒤 지체 없이') + ' 갑에게 지급한다.']);
+    // 처벌불원
+    if (s.crNoPunish === 'on') cl.push(['처벌불원', amt > 0 && !paid
+      ? '갑은 제1조의 합의금을 모두 받은 날 을에 대한 처벌을 원하지 않는다는 처벌불원서를 작성하여 이 합의서와 함께 수사기관이나 법원에 제출한다.'
+      : '갑은 이 합의에 따라 을에 대한 처벌을 원하지 않는다.']);
+    // 민사 정리
+    // 교통사고: 가해자에 대한 청구권 포기가 보험회사 직접청구까지 막는 결과가 될 수 있어(대법원 93다42979 참조) 보험 청구는 제외한다
+    var crEx = [];
+    if (traffic) crEx.push('을이 가입한 보험회사나 공제조합에 갑이 손해배상금·보험금을 청구하는 것');
+    if (s.crReserve === 'on') crEx.push('이 합의 당시 예상할 수 없었던 후유장해로 인한 손해를 청구하는 것');
+    if (s.crCivil === 'on') cl.push(['민사상 청구', '갑은 이 사건으로 인한 손해에 관하여 ' + (amt > 0 ? '위 합의금 외에 ' : '') + '을에게 민사상 청구를 하지 아니한다.' +
+      (crEx.length ? ' 다만 ' + crEx.join('과, ') + '에는 영향이 없다.' : '')]);
+    if (String(s.special || '').trim()) cl.push(['특약', '<span class="lg-cl-pre">' + esc(s.special) + '</span>']);
+    var page1 = '<div class="lg-page lg-crim">' +
+      '<div class="lg-title">' + esc(cfg.docTitle) + '</div>' +
+      '<div class="lg-parties">' + pA + pB + '</div>' +
+      '<table class="lg-terms lg-crcase"><tbody>' + lgRows(rows) + '</tbody></table>' +
+      '<div class="lg-clauses lg-cl-tight">' + cl.map(function (c, k) {
+        return '<div class="lg-cl"><span class="lg-cl-h">제' + (k + 1) + '조(' + c[0] + ')</span> ' + c[1] + '</div>';
+      }).join('') + '</div>' +
+      '<div class="lg-decl">' + (esc(s.lead) || '위 합의를 증명하기 위하여 이 합의서 2부를 작성하여 갑과 을이 서명 또는 날인한 뒤 각 1부씩 보관한다.') + '</div>' +
+      '<div class="lg-date">' + (s.date ? korDate(s.date) : blankDate()) + '</div>' +
+      '<div class="lg-signrow">' +
+        '<span class="lg-signcell">갑(피해자)　<span class="lg-sign">' + vOr(s.prName) + '<span class="np-sg">(서명 또는 날인)</span></span></span>' +
+        '<span class="lg-signcell">을(가해자)　<span class="lg-sign">' + vOr(s.agName) + (cfg.showSeal && s.sealImg ? sealHTML(s, cfg) : '<span class="np-sg">(서명 또는 날인)</span>') + '</span></span>' +
+      '</div>' +
+    '</div>';
+    return page1;
+  }
+  // 합의서 형사 종류의 처벌불원서 별지: 합의서 칸을 처벌불원서 칸으로 옮겨 renderNonPros로 그린다
+  function crNonProsState(s, cfg) {
+    var amt = Number(s.crAmt) || 0, paid = s.crPaid !== 'due';
+    return {
+      npTo: s.npTo || 'police', npAgency: s.npAgency, npDept: '', npCaseNo: s.npCaseNo, npCrime: s.crCrime || (cfg.crType === 'traffic' ? '교통사고처리특례법위반(치상)' : cfg.crType === 'assault' ? '폭행' : ''),
+      npIncident: (function () { var w = [String(s.crIncDate || '').trim(), String(s.crPlace || '').trim() ? String(s.crPlace).trim() + '에서' : ''].filter(Boolean).join(' '); return w ? w + ' 있었던 일' : ''; })(),
+      vcName: s.prName, vcBirth: s.prBirth, vcAddr: s.prAddr, vcTel: s.prTel, ofName: s.agName,
+      npReason: 'agree', npBody: '', npDetail: amt > 0 ? '합의금 ' + comma(amt) + '원에 합의하였습니다. (별도 합의서 참고)' : '',
+      // 합의금을 나중에 받으면 별지 작성일은 비워 둔다(다 받은 날 적어 제출)
+      npMinor: '', npSub: 'self', npAttach: '합의서 사본 1부', date: amt > 0 && !paid ? '' : s.date,
+    };
+  }
   function renderAgreement(state, cfg) {
     var s = state;
     if (cfg.agKind === 'divorce') return renderDivorce(s, cfg);
+    if (cfg.agKind === 'criminal') return renderCrimAgree(s, cfg);
     var pA = lgParty(cfg.partyA || '갑 (당사자 1)', [
       ['성　명', vOr(s.prName)], ['주민등록번호', vOr(s.prId)],
       ['주　소', vOr(s.prAddr)], ['연　락　처', vOr(s.prTel)],
@@ -1360,15 +1441,165 @@
       '<div class="lg-signline">' + esc(cfg.signLabel || '작성자') + '　<span class="lg-sign">' + vOr(s.name) + sealHTML(s, cfg) + '</span></div>' +
     '</div>';
   }
+  // ===== 12/03 처벌불원서·고소취하서(고소취소장) =====
+  // 구조 기준: 경찰민원24 [수사] 고소취소장(사건 → 고소인·피고소인 → "어떤 사유로 … 처벌을 원하지 않으므로 고소 내용 전체를 취소" → 경찰서장 귀하),
+  // 법원 전자소송 [형사] 고소취하서(사건·피고인 → "원만히 합의하였으므로 고소를 모두 취하" → 고소인 서명·연락 전화 → 제출자·관계·생년월일·신분확인 → 법원 귀중).
+  // "처벌불원서"라는 이름의 서식 파일은 없다(경찰·공소청·법원, 12/2 확인. 전자소송은 '고소취하서/처벌불원서' 제출 항목) → 같은 틀에 처벌불원 문장.
+  // 제출처: 경찰서(형소법 237조 2026.10.2. 개정) / 송치 후 공소청(공소청사건사무규칙 9조③ 단서) / 기소 후 법원.
+  function npJosa(w, a, b) {   // 받침 있으면 a, 없으면 b (한글 아니면 a(b) 꼴)
+    var t = String(w || '').trim(); var c = t.charCodeAt(t.length - 1);
+    if (!(c >= 0xAC00 && c <= 0xD7A3)) return a + '(' + b + ')';
+    return (c - 0xAC00) % 28 ? a : b;
+  }
+  function npRoles(s, cfg) {
+    var court = s.npTo === 'court', wd = cfg.npKind === 'withdraw';
+    return { vc: wd ? '고소인' : '피해자', of: court ? '피고인' : (wd ? '피고소인' : '피의자'), court: court, wd: wd };
+  }
+  function npTitle(s, cfg) {
+    if (cfg.npKind !== 'withdraw') return '처벌불원서';
+    return s.npTo === 'court' ? '고소취하서' : '고소취소장';
+  }
+  // 사유: 'agree' 합의 · 'paid' 배상 · 'apology' 사과 · 'none' 사유 안 적음. end 'so' = ~하였으므로, 'a' = ~하여(경찰 서식 "변제 받아서")
+  function npReason(key, who, end) {
+    var w = who ? who + ' ' : '';
+    var from = who ? who + roJosa(who) + '부터 ' : '';
+    if (key === 'paid') return from + '피해를 모두 배상받' + (end === 'a' ? '아' : '았으므로');
+    if (key === 'apology') return from + '진심 어린 사과를 받' + (end === 'a' ? '아' : '았으므로');
+    if (key === 'none') return '';
+    return (who ? w.trim() + npJosa(who, '과', '와') + ' ' : '') + '원만히 합의하' + (end === 'a' ? '여' : '였으므로');
+  }
+  function npBodyText(s, cfg) {
+    var r = npRoles(s, cfg), name = String(s.ofName || '').trim();
+    var ofN = r.of + (name ? ' ' + name : ''), key = s.npReason || 'agree';
+    if (!r.wd) {
+      var rs = npReason(key, ofN, 'so');
+      return '위 사건에 관하여 피해자는 ' + (rs ? rs + ' ' + r.of + '에 대한' : ofN + '에 대한') + ' 처벌을 원하지 않습니다.\n이 의사는 누구의 강요도 없이 피해자 본인의 뜻에 따른 것입니다.';
+    }
+    if (r.court) {
+      var rc = npReason(key, ofN, 'so');
+      return '위 사건에 관하여 고소인은 ' + (rc ? rc + ' ' : '') + '고소를 모두 취하합니다.';
+    }
+    var crime = String(s.npCrime || '').trim(), ag = s.npTo === 'police' ? String(s.npAgency || '').trim() : '';
+    var ra = npReason(key, '', 'a');
+    var who = name ? r.of + ' ' + name + npJosa(name, '을', '를') : r.of + npJosa(r.of, '을', '를');
+    return '위 고소인은 ' + who + ' ' + (crime ? crime + ' 혐의로 ' : '') + (ag ? ag + '에 ' : '') + '고소한 사실이 있는데, ' +
+      (ra ? ra + ' ' : '') + r.of + '에 대한 처벌을 원하지 않으므로 고소 내용 전체를 취소합니다.';
+  }
+  // 받는 곳: 경찰서는 서식대로 "○○경찰서장 귀하", 공소청·법원은 "○○ 귀중"
+  function npRecv(s) {
+    var ag = String(s.npAgency || '').trim();
+    if (!ag) return s.npTo === 'court' ? '○○지방법원 귀중' : s.npTo === 'spo' ? '○○지방공소청 귀중' : '○○경찰서장 귀하';
+    if (s.npTo === 'police' || !s.npTo) return /경찰서$/.test(ag) ? ag + '장 귀하' : ag + ' 귀하';
+    return ag + ' 귀중';
+  }
+  function npAttachList(s) {
+    var a = [];
+    // 변호인·법무사가 내면 재판예규 제2조 제3항 단서로 인감증명서 예외(변호인은 선임서로 낸다)
+    if (s.npSub === 'agent' && !/변호|법무사/.test(String(s.sbRel || ''))) a.push('위임장 1부', '위임인(작성자) 인감증명서 1부');
+    String(s.npAttach || '').split(/\n|,(?!\d)\s*/).forEach(function (x) { x = x.trim(); if (x && a.indexOf(x) < 0) a.push(x); });
+    return a;
+  }
+  function renderNonPros(state, cfg) {
+    var s = state, r = npRoles(s, cfg);
+    var caseNo = String(s.npCaseNo || '').trim(), crime = String(s.npCrime || '').trim();
+    var caseText = r.court
+      ? ([caseNo, crime].filter(Boolean).map(esc).join('　') || '&nbsp;')
+      : (crime ? esc(crime) + ' 사건' : '　　　　') + (caseNo ? '　(접수번호 ' + esc(caseNo) + ')' : '');
+    var rows = [['사　　건', caseText]];
+    var dept = String(s.npDept || '').trim();
+    if (dept) rows.push([r.court ? '재 판 부' : '담　　당', esc(dept)]);
+    if (String(s.npIncident || '').trim()) rows.push(['사건 개요', esc(s.npIncident)]);
+    var vc = lgParty(r.vc + (r.wd ? ' (피해자)' : ''), [
+      ['성　명', vOr(s.vcName)], ['생년월일', lgDate(s.vcBirth)], ['주　소', vOr(s.vcAddr)], ['연 락 처', vOr(s.vcTel)],
+    ]);
+    var ofRows = [['성　명', vOr(s.ofName)]];
+    if (String(s.ofBirth || '').trim()) ofRows.push(['생년월일', lgDate(s.ofBirth)]);
+    if (String(s.ofAddr || '').trim()) ofRows.push(['주　소', esc(s.ofAddr)]);
+    var of = lgParty(r.of, ofRows);
+    var body = String(s.npBody || '').trim() ? esc(s.npBody) : esc(npBodyText(s, cfg));
+    var minor = s.npMinor === 'on';
+    var mr = minor
+      ? '<div class="np-minor"><div class="np-minor-t">법정대리인 확인</div>' +
+          '<div class="np-minor-b">위 ' + r.vc + '의 법정대리인으로서, ' + r.vc + ' 본인이 위 내용을 이해하고 스스로 위와 같은 뜻을 밝혔음을 확인합니다.</div>' +
+          '<div class="np-minor-s">' + (esc(s.mrRel) || '관계') + '　<span class="lg-sign">' + vOr(s.mrName) + '<span class="np-sg">(서명 또는 날인)</span></span>' +
+          (String(s.mrTel || '').trim() ? '<span class="np-tel">연락처 ' + esc(s.mrTel) + '</span>' : '') + '</div></div>'
+      : '';
+    var att = npAttachList(s);
+    var sub = '';
+    if (r.court) {
+      var ag = s.npSub === 'agent';
+      sub = '<table class="np-sub"><tbody>' +
+        '<tr><td class="k">제 출 자</td><td>' + (ag ? vOr(s.sbName) : vOr(s.vcName)) + '</td><td class="k">관　계</td><td>' + (ag ? vOr(s.sbRel) : '본인') + '</td></tr>' +
+        '<tr><td class="k">생년월일</td><td>' + (ag ? lgDate(s.sbBirth) : lgDate(s.vcBirth)) + '</td><td class="k">신분확인</td><td class="np-chk">□ <span>(접수 담당자 확인란)</span></td></tr>' +
+        '</tbody></table>';
+    } else if (s.npSub === 'agent') {
+      sub = '<div class="np-agent">제출 대리인　' + vOr(s.sbName) + (String(s.sbRel || '').trim() ? '　(작성자와의 관계: ' + esc(s.sbRel) + ')' : '') + '</div>';
+    }
+    return '<div class="lg-page lg-nonpros">' +
+      '<div class="lg-title">' + esc(npTitle(s, cfg).split('').join(' ')) + '</div>' +
+      '<table class="lg-terms np-case"><tbody>' + lgRows(rows) + '</tbody></table>' +
+      '<div class="lg-parties">' + vc + of + '</div>' +
+      '<div class="np-body">' + body + '</div>' +
+      (String(s.npDetail || '').trim() ? '<div class="lg-sec">' + (r.wd ? '취소 사유 (참고)' : '합의 내용 (참고)') + '</div><div class="lg-special np-detail">' + esc(s.npDetail) + '</div>' : '') +
+      (att.length ? '<div class="np-att">첨부　' + att.map(function (x, i) { return (i + 1) + '. ' + esc(x); }).join('　') + '</div>' : '') +
+      '<div class="lg-date">' + (s.date ? korDate(s.date) : blankDate()) + '</div>' +
+      '<div class="lg-signline">' + (minor ? r.vc + ' 본인' : r.vc) + '　<span class="lg-sign">' + vOr(s.vcName) + (cfg.showSeal && s.sealImg ? sealHTML(s, cfg) : '<span class="np-sg">(서명 또는 날인)</span>') + '</span></div>' +
+      (String(s.vcTel || '').trim() ? '<div class="np-tel-line">연락 가능한 전화번호　' + esc(s.vcTel) + '</div>' : '') +
+      mr + sub +
+      '<div class="np-recv">' + esc(npRecv(s)) + '</div>' +
+    '</div>';
+  }
+  // 죄명 칸 글자로 "처벌불원서를 내면 사건이 끝나는지" 안내(입력 화면용). 구체적인 것(특수·치상)부터 본다.
+  // 근거: 형법 260③·266②·283③·312②(반의사불벌), 312①·311·328(친고), 정보통신망법 70③, 교특법 3②, 근로기준법 107②(2026.10.8.)·퇴직급여법 43조,
+  // 부정수표단속법 2조④, 저작권법 140조(친고, 영리·상습 예외), 스토킹처벌법(2023.7.11. 반의사불벌 삭제), 성범죄(친고죄 폐지).
+  function npGuide(crime) {
+    var t = String(crime || '').replace(/\s+/g, '');
+    if (!t) return null;
+    var END = 'end', SENT = 'sent', CHK = 'check';
+    var rules = [
+      [/상습/, SENT, '상습폭행·상습협박 등 상습범은 피해자가 처벌을 원하지 않아도 처벌할 수 있습니다(형법 제260조 제3항·제283조 제3항은 단순·존속 폭행·협박에만 적용). 처벌불원서는 형을 정할 때 참작되는 자료입니다.'],
+      [/공동(폭행|협박|주거침입|재물손괴)|폭처법|폭력행위/, SENT, '2명 이상이 함께 한 폭행·협박 등(폭력행위 등 처벌에 관한 법률 제2조 제2항)은 피해자가 처벌을 원하지 않아도 처벌할 수 있습니다(같은 조 제4항). 처벌불원서는 형을 정할 때 참작되는 자료입니다.'],
+      [/운전자\s*폭행|위험운전|보복운전|특가법|특정범죄/, SENT, '운전 중인 사람을 폭행하거나 위험운전·보복운전 등 특정범죄 가중처벌 등에 관한 법률이 적용되는 죄는 반의사불벌죄가 아니어서, 처벌불원서는 형을 정할 때 참작되는 자료가 됩니다.'],
+      [/가정폭력|아동학대/, CHK, '가정폭력·아동학대 사건은 피해자가 처벌을 원하지 않아 형사처벌을 할 수 없는 경우에도 검사가 가정보호사건이나 아동보호사건으로 넘겨 보호처분을 받게 할 수 있습니다(가정폭력처벌법 제9조, 아동학대처벌법 제27조). 처벌불원서를 내도 절차가 끝나지 않을 수 있으니 담당 수사관에게 확인하세요.'],
+      [/스토킹/, SENT, '스토킹범죄는 2023년 7월 11일부터 피해자가 처벌을 원하지 않아도 처벌할 수 있게 바뀌었습니다. 처벌불원서는 형을 정할 때 참작되는 자료입니다.'],
+      [/성범죄|성폭행|성폭력|강제추행|추행|강간|불법촬영|카메라/, SENT, '성범죄는 친고죄가 폐지되어 처벌불원서를 내도 사건이 끝나지 않습니다. 형을 정할 때 참작될 수 있습니다.'],
+      [/음주운전|음주.*(사고|운전)|도주|뺑소니|무면허/, SENT, '음주운전·도주·무면허 운전 사고는 합의해도 처벌 대상입니다(교통사고처리 특례법 제3조 제2항 단서). 처벌불원서는 형을 정할 때 참작됩니다.'],
+      [/(교통|차량).*(사망|치사)|(사망|치사).*(교통|차량)/, SENT, '교통사고로 사람이 숨진 경우(업무상과실치사)는 교통사고처리 특례법의 처벌불원 특례가 적용되지 않아 합의해도 처벌 대상입니다. 처벌불원서는 형을 정할 때 참작됩니다.'],
+      [/교통사고|교특|차량사고|접촉사고|추돌/, CHK, '교통사고로 사람이 다친 경우(업무상과실치상)는 중상해라도 피해자가 처벌을 원하지 않으면 공소를 제기할 수 없습니다(교통사고처리 특례법 제3조 제2항, 중상해는 보험 가입 특례만 적용되지 않음). 다만 신호위반·중앙선 침범·과속·음주 등 12개 예외 항목, 도주, 음주측정 거부·방해에 해당하면 합의해도 처벌 대상이고 처벌불원서는 참작 자료가 됩니다. 사망 사고는 해당하지 않습니다.'],
+      [/특수폭행|폭행치상|특수협박|상해|치사|강도/, SENT, '이 죄는 처벌불원서를 내도 사건이 끝나지 않습니다. 판사가 형을 정할 때 유리하게 참작하는 자료가 됩니다(양형기준의 "처벌불원").'],
+      [/업무상과실|중과실/, CHK, '업무상과실치상·중과실치상(형법 제268조)은 반의사불벌죄가 아니어서 처벌불원서를 내도 사건이 끝나지 않고 형을 정할 때 참작됩니다. 다만 차를 운전하다 낸 교통사고라면 교통사고처리 특례법 제3조 제2항에 따라 피해자가 처벌을 원하지 않으면 공소를 제기할 수 없습니다.'],
+      [/사자명예|모욕/, END, '모욕죄와 사자명예훼손죄는 친고죄입니다. 고소를 취소하면 사건이 끝납니다. 고소한 사건이면 "고소취하서·고소취소장" 종류가 맞습니다.'],
+      [/(정보통신망|인터넷|온라인|사이버).*명예훼손|명예훼손.*(정보통신망|인터넷|온라인|사이버)/, END, '정보통신망 명예훼손은 반의사불벌죄입니다(정보통신망법 제70조 제3항). 피해자가 처벌을 원하지 않는다고 밝히면 처벌할 수 없어 사건이 끝납니다. 단 1심 판결 선고 전까지만 효력이 있습니다.'],
+      [/명예훼손/, END, '명예훼손은 반의사불벌죄입니다(형법 제312조 제2항). 피해자가 처벌을 원하지 않는다고 밝히면 처벌할 수 없어 사건이 끝납니다. 단 1심 판결 선고 전까지만 효력이 있습니다.'],
+      [/협박/, END, '협박은 반의사불벌죄입니다(형법 제283조 제3항). 피해자가 처벌을 원하지 않는다고 밝히면 처벌할 수 없어 사건이 끝납니다. 단 1심 판결 선고 전까지만 효력이 있습니다.'],
+      [/폭행/, END, '폭행은 반의사불벌죄입니다(형법 제260조 제3항). 피해자가 처벌을 원하지 않는다고 밝히면 처벌할 수 없어 사건이 끝납니다. 단 1심 판결 선고 전까지만 효력이 있습니다.'],
+      [/과실치상/, END, '과실치상은 반의사불벌죄입니다(형법 제266조 제2항). 피해자가 처벌을 원하지 않는다고 밝히면 처벌할 수 없어 사건이 끝납니다. 단 1심 판결 선고 전까지만 효력이 있습니다.'],
+      [/최저임금/, CHK, '최저임금 위반은 자동 안내 목록에 없습니다. 처벌불원서로 사건이 끝나는지 담당 근로감독관이나 수사관에게 확인하세요.'],
+      [/임금|체불|퇴직금/, CHK, '임금·퇴직금 체불은 근로자가 처벌을 원하지 않으면 처벌할 수 없습니다(근로기준법 제107조 제2항, 근로자퇴직급여 보장법 제43조). 다만 명단 공개 기간 중인 체불사업주가 그 기간에 체불한 경우에는 이 특례가 적용되지 않습니다.'],
+      [/부도/, END, '부도수표는 수표를 회수하거나 소지인이 처벌을 원하지 않으면 공소를 제기할 수 없습니다(부정수표 단속법 제2조 제4항).'],
+      [/수표/, CHK, '수표를 위조·변조했거나(부정수표 단속법 제5조) 처음부터 고의로 부정수표를 발행한 경우는 처벌불원 특례가 없습니다. 발행한 뒤 예금 부족 등으로 부도가 났거나 과실로 발행한 경우는 수표를 회수하거나 소지인이 처벌을 원하지 않으면 공소를 제기할 수 없습니다(같은 법 제2조 제4항).'],
+      [/저작권/, CHK, '저작권 침해는 원칙적으로 친고죄라 고소를 취소하면 사건이 끝나지만, 영리를 목적으로 하거나 상습적으로 침해한 경우 등은 고소가 없어도 처벌됩니다(저작권법 제140조).'],
+      [/친족|가족|횡령|절도|사기|배임|공갈/, CHK, '사기·공갈·절도·횡령 등은 처벌불원서를 내도 사건이 끝나지 않고 형을 정할 때 참작됩니다. 다만 피해자와 가해자가 친족이면 친고죄라 고소를 취소하면 끝날 수 있습니다(형법 제328조, 2025.12.31. 개정). 가족 사이 사건이면 담당 수사관에게 확인하세요.'],
+    ];
+    for (var i = 0; i < rules.length; i++) if (rules[i][0].test(t)) return { type: rules[i][1], text: rules[i][2] };
+    return { type: CHK, text: '이 죄명은 자동 안내 목록에 없습니다. 처벌불원서로 사건이 끝나는지(반의사불벌죄·친고죄인지)는 담당 수사관이나 재판부에 확인하세요. 해당하지 않으면 형을 정할 때 참작되는 자료가 됩니다.' };
+  }
   function legal(state, cfg, opts) {
     opts = opts || {};
     var inner;
     if (cfg.variant === 'mandate') inner = renderMandate(state, cfg);
     else if (cfg.variant === 'pledge') inner = renderPledge(state, cfg);
-    else if (cfg.variant === 'agreement') inner = renderAgreement(state, cfg);
+    else if (cfg.variant === 'agreement') {
+      inner = renderAgreement(state, cfg);
+      // 합의서 형사 종류: 처벌불원서 별지를 둘째 장으로(썸네일에는 첫 장만)
+      if (cfg.agKind === 'criminal' && state.crNonPros === 'on' && !opts.single) {
+        return '<div class="doc-pages">' + [inner, renderNonPros(crNonProsState(state, cfg), { npKind: 'waiver' })].map(function (h) { return pageEl(h); }).join('') + '</div>';
+      }
+    }
     else if (cfg.variant === 'contentproof') inner = renderContentProof(state, cfg);
     else if (cfg.variant === 'travelconsent') inner = renderTravelConsent(state, cfg);
     else if (cfg.variant === 'incident') inner = renderIncident(state, cfg);
+    else if (cfg.variant === 'nonpros') inner = renderNonPros(state, cfg);
     else {
       inner = renderLoan(state, cfg);
       var sc = (opts.single || !schedAttached(state)) ? null : loanSchedule(state);
@@ -1663,6 +1894,7 @@
     wageMonths: wageMonths,   // 고용·임금확인서 입력칸 달 이름
     birthIso: birthIso,   // 영문 재직증명서 생년월일 경고
     loanScheduleOf: loanSchedule,   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
+    npGuide: npGuide, npTitle: npTitle,   // 처벌불원서: 죄명 안내·파일 이름
     'business-invoice': businessInvoice,
     'resume': renderResume,
     'certificate': certificate,

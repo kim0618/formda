@@ -131,7 +131,7 @@
       });
       next.sealImg = cur.sealImg || null;
       // 합의서 이혼 종류: 이름을 바꿔 온 사람에게 예시 생년월일을 붙이지 않는다
-      if (this.cfg.agKind === 'divorce') ['pr', 'ag'].forEach(function (p) { if (next[p + 'Name'] !== this.sampleState[p + 'Name'] && next[p + 'Birth'] === this.sampleState[p + 'Birth']) next[p + 'Birth'] = ''; }, this);
+      if (this.cfg.agKind === 'divorce' || this.cfg.agKind === 'criminal') ['pr', 'ag'].forEach(function (p) { if (next[p + 'Name'] !== this.sampleState[p + 'Name'] && next[p + 'Birth'] === this.sampleState[p + 'Birth']) next[p + 'Birth'] = ''; }, this);
       // 위임장: 개인만 쓰는 종류(가족관계·상속예금)로 오면 법인 상태를 끄고, 법인 예시 값은 개인 예시로 되돌린다
       if (this.cfg.variant === 'mandate' && (this.cfg.mdKind === 'fam' || this.cfg.mdKind === 'inh') && next.prCorp === 'on') {
         next.prCorp = '';
@@ -381,6 +381,11 @@
         [1, 2, 3, 4, 5].forEach(function (n) { this.setVal('dvP' + n + 'To', s['dvP' + n + 'To'] === 'B' ? 'B' : 'A'); }, this);
         this.setMoney('dvSplitAmt', s.dvSplitAmt); this.setMoney('dvAliAmt', s.dvAliAmt);
       }
+      // 12/03 합의서 형사·폭행·교통사고 종류 칸
+      if (this.cfg && this.cfg.agKind === 'criminal') {
+        ['prBirth', 'agBirth', 'crIncDate', 'crPlace', 'crCrime', 'crDesc', 'crCarNo', 'crInsurer', 'crInsNo', 'crPayDate', 'crPayMethod', 'npAgency', 'npCaseNo'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        this.setMoney('crAmt', s.crAmt);
+      }
       this.setVal('repayMethod', s.repayMethod);
       this.setVal('delayRate', s.delayRate);
       this.setVal('debtReason', s.debtReason);
@@ -401,6 +406,12 @@
           if (fp) { var c2 = JSON.parse(JSON.stringify(this.cfg)); c2._st = s; fp.innerHTML = F.formEngine[this.docType](c2); }
           this.applyState(s); this._mdRe = false; return;
         }
+      }
+      // 12/03 처벌불원서·고소취하서 칸. 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
+      if (this.cfg && this.cfg.variant === 'nonpros') {
+        ['npAgency', 'npDept', 'npCaseNo', 'npCrime', 'npIncident', 'vcName', 'vcBirth', 'vcAddr', 'vcTel', 'ofName', 'ofBirth', 'ofAddr',
+          'npBody', 'npDetail', 'mrName', 'mrRel', 'mrTel', 'sbName', 'sbRel', 'sbBirth', 'npAttach'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        this.syncPick();
       }
       // 내용증명 (content-proof) 필드
       this.setVal('subject', s.subject); this.setVal('deadline', s.deadline);
@@ -585,10 +596,26 @@
             dvSplitAmt: 0, dvSplitPayer: 'A', dvSplitDue: '', dvAliAmt: 0, dvAliPayer: 'A', dvAliPay: 'lump', dvAliDue: '', dvAliCnt: '',
             dvPayMethod: '', dvPen: '', dvPenType: 'nps', dvPenHolder: 'A', dvPenRate: '', dvDelay: '', dvExec: 'on', dvNoInterf: '',
           });
+        } else if (this.cfg.variant === 'agreement' && this.cfg.agKind === 'criminal') {
+          this.applyState({
+            lead: '', special: '', date: this.today(),
+            prName: '', prBirth: '', prAddr: '', prTel: '', agName: '', agBirth: '', agAddr: '', agTel: '', sealImg: null,
+            crIncDate: '', crPlace: '', crCrime: '', crDesc: '', crCarNo: '', crInsurer: '', crInsNo: '',
+            crAmt: 0, crPaid: 'done', crPayDate: '', crPayMethod: '', crInsRel: '', crInsDirect: '',
+            crNoPunish: 'on', crCivil: 'on', crReserve: '', crNonPros: '', npTo: this.state.npTo || 'police', npAgency: '', npCaseNo: '',
+          });
         } else if (this.cfg.variant === 'agreement') {
           this.applyState({
             content: '', lead: '', special: '', date: this.today(),
             prName: '', prId: '', prAddr: '', prTel: '', agName: '', agId: '', agAddr: '', agTel: '', sealImg: null,
+          });
+        } else if (this.cfg.variant === 'nonpros') {
+          // 제출처·제출 방법은 지금 고른 그대로 둔다(칸 이름·안내가 그 선택에 맞춰져 있음)
+          this.applyState({
+            npTo: this.state.npTo || 'police', npAgency: '', npDept: '', npCaseNo: '', npCrime: '', npIncident: '',
+            vcName: '', vcBirth: '', vcAddr: '', vcTel: '', ofName: '', ofBirth: '', ofAddr: '',
+            npReason: 'agree', npBody: '', npDetail: '', npMinor: '', mrName: '', mrRel: '', mrTel: '',
+            npSub: this.state.npSub || 'self', sbName: '', sbRel: '', sbBirth: '', npAttach: '', date: this.today(), sealImg: null,
           });
         } else if (this.cfg.variant === 'contentproof') {
           this.applyState({
@@ -703,7 +730,7 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel') && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowAmount();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -723,6 +750,18 @@
         if (!on && at === '법인인감증명서 1부') this.state.attach = ex.attach || '';
       }
       if (id === 'prCorp' || id === 'reMode') this.applyState(this.state);   // 입력칸 구성이 바뀌는 선택(위임장)
+      // 합의서 형사 종류: 처벌불원서 별지를 붙이면 합의서의 처벌불원 조항도 켠다(별지만 있고 조항이 없으면 서로 어긋남)
+      if (id === 'crNonPros' && this.state.crNonPros === 'on' && this.state.crNoPunish !== 'on') { this.state.crNoPunish = 'on'; this.renderDoc(); this.syncPick(); this.toast('처벌불원서를 붙여서 합의서의 처벌불원 조항도 켰어요.'); }
+      // 처벌불원서: 제출처(경찰서·공소청·법원)를 바꿨는데 기관 이름이 이전 단계 것이면 기관·부서·번호를 비운다
+      // (그대로 두면 "○○경찰서 귀중", 법원 사건번호가 "접수번호"로 찍히는 등 어긋난 문서가 된다)
+      if (id === 'npTo' && this.state.npTo !== prev && prev) {
+        var NP_AG = { police: /(경찰서|지구대|파출소)$/, spo: /(공소청|지청)$/, court: /(법원|지원|지법)$/ }, agv = String(this.state.npAgency || '').trim();
+        if (agv && NP_AG[this.state.npTo] && !NP_AG[this.state.npTo].test(agv)) {
+          this.state.npAgency = ''; this.state.npDept = ''; this.state.npCaseNo = '';
+          this.applyState(this.state);
+          this.toast('내는 곳이 바뀌어 기관 이름·부서·번호 칸을 비웠어요. 새로 적어 주세요.');
+        }
+      }
     },
     // 영문 재직증명서: 한글 이름·대표자·회사 주소를 로마자로(텍스트 도구 엔진을 그때 불러온다). 이미 적은 영문 칸도 덮어쓴다
     empRomanize: function () {
@@ -770,6 +809,34 @@
         var dch = document.getElementById('dvAliCntHelp'); if (dch) dch.style.display = dvc.style.display;
         var pb = document.getElementById('dvPenBox'); if (pb) pb.style.display = st.dvPen === 'split' || st.dvPen === 'none' ? '' : 'none';
         var ps = document.getElementById('dvPenSplit'); if (ps) ps.style.display = st.dvPen === 'split' ? '' : 'none';
+      }
+      // 합의서 형사 종류: 받은 날/지급 기한, 지급 방법 칸, 처벌불원서 별지 칸
+      var cnp = document.getElementById('crNpBox');
+      if (cnp) {
+        cnp.style.display = st.crNonPros === 'on' ? '' : 'none';
+        var cpl = document.getElementById('crPayDateLabel'); if (cpl) cpl.textContent = st.crPaid === 'due' ? '지급 기한' : '받은 날';
+        var cpm = document.getElementById('crPayMethodBox'); if (cpm) cpm.style.display = st.crPaid === 'due' ? '' : 'none';
+      }
+      // 처벌불원서: 제출처에 따른 칸 이름·안내, 죄명 안내, 미성년·대리 제출 칸 열고 닫기
+      var ngb = document.getElementById('npGuideBox');
+      if (ngb) {
+        var to = st.npTo || 'police', TXT = function (id, t) { var e = document.getElementById(id); if (e) e.innerHTML = t; };
+        var PH = function (id, t) { var e = document.getElementById('f-' + id); if (e) e.placeholder = t; };
+        TXT('npDeptLabel', to === 'court' ? '재판부 (선택)' : to === 'spo' ? '담당 검사실 (선택)' : '담당 부서·수사관 (선택)');
+        TXT('npCaseLabel', to === 'court' ? '사건번호' : to === 'spo' ? '사건번호 (선택)' : '접수번호 (선택)');
+        PH('npAgency', to === 'court' ? '서울○○지방법원' : to === 'spo' ? '서울○○지방공소청' : '서울○○경찰서');
+        PH('npDept', to === 'court' ? '제○형사단독 / 제○형사부' : to === 'spo' ? '○○○호 검사실' : '수사과 ○○팀 / 수사관 ○○○');
+        PH('npCaseNo', to === 'court' ? '2026고단1234' : to === 'spo' ? '통지서에 적힌 번호' : '2026-012345');
+        TXT('npCaseHelp', to === 'court' ? '법원에서 받은 공소장·소환장이나 대법원 "나의 사건검색"에서 확인합니다. 재판 중인 사건은 사건번호를 꼭 적으세요.' : to === 'spo' ? '경찰이 사건을 공소청에 넘겼다는 통지에 적힌 번호입니다. 모르면 비워 두고 경찰 접수번호를 사건 개요에 적어도 됩니다.' : '경찰에서 받은 사건 접수 문자·통지서에 있습니다. 모르면 비워 두고 담당 수사관 이름을 적어도 됩니다.');
+        TXT('npToHelp', to === 'court' ? '공소가 제기되어 재판 중이면 그 재판부가 있는 <b>법원</b>에 냅니다. 2025년 10월 10일 이후 수사가 시작된 사건은 전자소송(ecfs.scourt.go.kr) 형사공판 메뉴로도 낼 수 있습니다.' : to === 'spo' ? '경찰이 사건을 넘긴(송치) 뒤에는 <b>공소청</b>에 냅니다(2026년 10월 2일 검찰청에서 바뀜). 고소 취소·처벌불원 서면은 공소청이 접수할 수 있습니다(공소청사건사무규칙 제9조 제3항 단서).' : '아직 경찰이 조사 중이면 사건을 맡은 <b>경찰서</b>에 냅니다. 고소와 그 취소는 사법경찰관에게 합니다(형사소송법 제237조·제239조).');
+        var gd = F.docRender && F.docRender.npGuide ? F.docRender.npGuide(st.npCrime) : null;
+        ngb.style.display = gd ? '' : 'none';
+        if (gd) { ngb.className = 'np-guide ' + gd.type; ngb.innerHTML = '<b>' + (gd.type === 'end' ? '처벌불원·고소 취소로 사건이 끝나는 죄' : gd.type === 'sent' ? '내도 사건이 끝나지 않는 죄' : '확인이 필요한 죄') + '</b>' + gd.text; }
+        var mb = document.getElementById('npMinorBox'); if (mb) mb.style.display = st.npMinor === 'on' ? '' : 'none';
+        var sb = document.getElementById('npSubBox'); if (sb) sb.style.display = st.npSub === 'agent' ? '' : 'none';
+        TXT('npSubHelp', st.npSub === 'agent'
+          ? '대신 내는 사람은 <b>위임장</b>과 작성자의 <b>인감증명서</b>(본인서명사실확인서로 대신할 수 있음, 본인서명사실 확인 등에 관한 법률 제13조)를 준비합니다. 문서 첨부란에 자동으로 들어갑니다(관계에 변호인·법무사를 적으면 빠집니다. 법원 예규도 이들은 예외로 둡니다). 경찰 고소취소장 서식 안내문은 위임장과 인감을, 법원 접수 예규(재판예규 제1856호 제2조 제3항)는 작성자의 인감증명서를 요구합니다. 공소청이나 담당 기관이 다른 서류를 요구하는지 미리 확인하세요. 반의사불벌죄의 처벌불원 결정은 작성자 본인이 해야 하고, 대리인은 제출만 맡습니다.'
+          : '본인이 직접 낼 때는 <b>신분증</b>을 가져가 담당 수사관이나 법원 접수처에 냅니다. 법원은 접수 담당자가 신분증으로 본인인지 확인합니다(재판예규 제1856호 제2조 제1항).');
       }
       var bs = document.querySelectorAll('[data-pick]');
       for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', st[bs[i].getAttribute('data-pick')] === bs[i].getAttribute('data-v'));
@@ -833,7 +900,7 @@
       if (this._reqWarned === id) { this._reqWarned = null; var ne = document.getElementById('f-' + id); if (ne) ne.classList.remove('need'); }
       var prev = this.state[id], wasOver = this.overflowing(), ov0 = wasOver ? this.overflowAmount() : 0;
       this.state[id] = v;
-      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote') this.syncPick();
+      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
       // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)
@@ -1354,6 +1421,7 @@
     dlName: function () {
       var base = this.cfg.fileName;
       if (this.cfg.variant === 'resignation' && !this.cfg.rsRec && /^(사직원|퇴직원)$/.test(this.state.rsTitle || '')) base = this.state.rsTitle;
+      if (this.cfg.variant === 'nonpros' && F.docRender.npTitle) base = F.docRender.npTitle(this.state, this.cfg);
       if (this.cfg.variant === 'award') {
         var title = String(this.state.docTitle || '').replace(/\s+/g, '') || base;
         var n = String(this.state.batch || '').split('\n').filter(function (l) { return l.trim(); }).length;

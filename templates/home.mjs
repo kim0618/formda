@@ -43,7 +43,7 @@ ${header('')}
 </section>
 
 <main class="wrap">
-  <!-- 자주 쓰는 문서: 카테고리 고르게 인기 6종만 큐레이션 (전체 목록은 아래 카테고리 섹션) -->
+  <!-- 자주 쓰는 문서: 카테고리 고르게 인기 5종만 큐레이션 (전체 목록은 아래 카테고리 섹션) -->
   <div class="home-sec-head reveal" id="tools">
     <h2 class="section-h">자주 쓰는 문서</h2>
     <a class="sec-more" href="#cats">전체 보기 →</a>
@@ -129,9 +129,11 @@ export function featureCard(t, doc) {
   </a>`;
 }
 
-// 홈 상단 "자주 쓰는 문서" 큐레이션 - 4개 카테고리를 고르게 대표하는 인기 6종.
+// 홈 상단 "자주 쓰는 문서" 큐레이션 - 4개 카테고리를 고르게 대표하는 인기 5종.
+// 2026-12-02 GA4 28일(11/4~12/1) 도구별 사용자 기준 갱신: 생활 1위 상장, 구직 1·2위 퇴직증명서·이력서,
+// 사업 1위 프리랜서 용역계약서, 텍스트·이미지 1위 증명사진 규격.
 // (전체 목록은 아래 "어떤 문서가 필요하세요?" 카테고리 섹션이 담당)
-const POPULAR_SLUGS = ['estimate', 'receipt', 'resume', 'char-count', 'business-card'];
+const POPULAR_SLUGS = ['award', 'resignation-certificate', 'resume', 'freelance-contract', 'id-photo'];
 function popularTools(live) {
   const bySlug = Object.fromEntries(live.map((t) => [t.slug, t]));
   const picked = POPULAR_SLUGS.map((s) => bySlug[s]).filter(Boolean);
