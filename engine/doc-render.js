@@ -1411,13 +1411,66 @@
   }
   // 경위 문서 (시말서·경위서·사유서·진술서·반성문) - cfg 플래그로 칸을 켜고 끈다
   // cfg: showCause(원인) · showAction(조치·영향) · showPledge(재발 방지 다짐) · labels(칸 제목) · decl(맺음 문구)
+  // 12/03 진술서 도구 "사실확인서" 종류. 범용 공식 서식이 없어(법원·법률구조공단·경찰, 12/3 조사) 칸 근거는
+  // 대법원 [민사] 증인진술서(생년월일·당사자와의 관계·직접 경험 여부), [가사] 부재사실확인서(인감증명서 또는 본인서명사실확인서 첨부),
+  // 군형집행법 시행규칙 별지10 「사실확인서」(대상자·확인자 생년월일·주소·본인과의 관계·○○ 귀하). 원문 ~/notes/formda-factcheck/
+  var FC_ATT = { seal: '인감증명서 1부', sign: '본인서명사실확인서 1부', idc: '신분증 사본 1부' };
+  // 직접 입력한 첨부: 줄바꿈과 괄호 밖 쉼표(숫자 사이 쉼표 제외)로 나눈다. "관리비 영수증(1월, 2월) 2부"는 한 항목
+  function fcSplit(t) {
+    var out = [], cur = '', depth = 0;
+    t = String(t || '');
+    for (var i = 0; i < t.length; i++) {
+      var c = t[i];
+      if (c === '(' || c === '[') depth++;
+      else if ((c === ')' || c === ']') && depth > 0) depth--;
+      if (c === '\n' || (c === ',' && depth === 0 && !/\d/.test(t[i + 1] || ''))) { out.push(cur); cur = ''; continue; }
+      cur += c;
+    }
+    out.push(cur);
+    return out.map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  // 중복 비교: 공백과 끝의 "1부·1통"을 떼고 본다(대법원 서식은 "1통")
+  function fcKey(x) { return String(x).replace(/\s+/g, '').replace(/\d+(부|통)$/, ''); }
+  function fcAttachList(s) {
+    var a = String(s.fcAtt || '').split('|').filter(Boolean).map(function (k) { return FC_ATT[k]; }).filter(Boolean);
+    fcSplit(s.attach).forEach(function (x) { if (!a.some(function (y) { return fcKey(y) === fcKey(x); })) a.push(x); });
+    return a;
+  }
+  function fcSignMark(s, cfg) {
+    var at = String(s.fcAtt || ''), seal = /seal/.test(at), sign = /sign/.test(at);
+    if (seal || sign) return '<span class="np-sg">' + (seal && sign ? '(인감 날인 또는 서명)' : seal ? '(인감 날인)' : '(서명)') + '</span>';
+    return cfg.showSeal && s.sealImg ? sealHTML(s, cfg) : '<span class="np-sg">(서명 또는 날인)</span>';
+  }
+  function renderFact(s, cfg) {
+    var idv = String(s.fcId || '').trim();
+    var rows = '<tr><td class="k">확인자 성명</td><td class="v">' + vOr(s.name) + '</td><td class="k">' + (idv ? '주민등록번호' : '생년월일') + '</td><td class="v">' + (idv ? esc(idv) : lgDate(s.dept)) + '</td></tr>' +
+      '<tr><td class="k">주　소</td><td class="v" colspan="3">' + vOr(s.addr) + '</td></tr>' +
+      '<tr><td class="k">연 락 처</td><td class="v">' + vOr(s.tel) + '</td><td class="k">대상자와의 관계</td><td class="v">' + vOr(s.position) + '</td></tr>';
+    var tgt = String(s.fcTgtName || '').trim() || String(s.fcTgtBirth || '').trim()
+      ? '<tr><td class="k">확인 대상</td><td class="v">' + vOr(s.fcTgtName) + '</td><td class="k">생년월일</td><td class="v">' + (String(s.fcTgtBirth || '').trim() ? lgDate(s.fcTgtBirth) : '&nbsp;') + '</td></tr>' : '';
+    var use = '<tr><td class="k">용　도</td><td class="v">' + vOr(s.fcPurpose) + '</td><td class="k">제 출 처</td><td class="v">' + (s.recipient ? recvHTML(s.recipient, '귀중') : '&nbsp;') + '</td></tr>';
+    var n = 0, sec = function (t, b) { n++; return '<div class="lg-sec">' + n + '. ' + t + '</div>' + b; }, box = function (v) { return '<div class="lg-content">' + (esc(v) || '&nbsp;') + '</div>'; };
+    var att = fcAttachList(s), cause = String(s.cause || '').trim();
+    return '<div class="lg-page lg-incident lg-fact">' +
+      '<div class="lg-title">사 실 확 인 서</div>' +
+      '<table class="lg-terms lg-inc-head"><tbody>' + rows + tgt + use + '</tbody></table>' +
+      sec('확인 내용', box(s.content)) +
+      (cause ? sec('직접 확인하지 못한 부분', box(s.cause)) : '') +
+      (att.length ? '<div class="lg-sec">첨부</div><div class="lg-special">' + att.map(function (x, i) { return (i + 1) + '. ' + esc(x); }).join('\n') + '</div>' : '') +
+      '<div class="lg-decl">' + (esc(s.lead) || (cause ? '위 내용은 사실대로 적었으며, 직접 확인하지 못한 부분은 따로 구분하여 적었습니다.' : '위 내용은 사실과 다름없음을 확인합니다.')) + '</div>' +
+      '<div class="lg-date">' + (s.date ? korDate(s.date) : blankDate()) + '</div>' +
+      // 인감증명서·본인서명사실확인서를 붙이면 출력 뒤 직접 날인·서명해야 하므로(본인서명사실확인법 제2조·제13조) 올린 이미지는 찍지 않고 자리 표시만 둔다
+      '<div class="lg-signline">확인자　<span class="lg-sign">' + vOr(s.name) + fcSignMark(s, cfg) + '</span></div>' +
+    '</div>';
+  }
   function renderIncident(state, cfg) {
     var s = state;
+    if (cfg.factKind) return renderFact(s, cfg);
     var L = cfg.labels || {};
     // 작성자·제출처·발생 일시를 4열 표 하나로 모아 본문(경위·원인·다짐) 공간을 확보한다
     // 진술서: labels.dept·position으로 머리 칸 이름을 바꾸고(생년월일·사건과의 관계), showAddr면 주소 줄을 넣는다
     var head = '<table class="lg-terms lg-inc-head"><tbody>' +
-      '<tr><td class="k">' + esc(L.dept || '소　속') + '</td><td class="v">' + vOr(s.dept) + '</td><td class="k">' + esc(L.position || '직　위') + '</td><td class="v">' + vOr(s.position) + '</td></tr>' +
+      '<tr><td class="k">' + esc(L.dept || '소　속') + '</td><td class="v">' + (L.dept === '생년월일' ? lgDate(s.dept) : vOr(s.dept)) + '</td><td class="k">' + esc(L.position || '직　위') + '</td><td class="v">' + vOr(s.position) + '</td></tr>' +
       '<tr><td class="k">성　명</td><td class="v">' + vOr(s.name) + '</td><td class="k">연 락 처</td><td class="v">' + vOr(s.tel) + '</td></tr>' +
       (cfg.showAddr ? '<tr><td class="k">주　소</td><td class="v" colspan="3">' + vOr(s.addr) + '</td></tr>' : '') +
       '<tr><td class="k">' + esc(L.when || '발생 일시') + '</td><td class="v">' + lgDate(s.incDate) + '</td><td class="k">' + esc(L.place || '발생 장소') + '</td><td class="v">' + vOr(s.place) + '</td></tr>' +

@@ -1054,6 +1054,37 @@
           '<p class="field-help">내용증명은 <b>동일한 내용 3부</b>(발신인 보관용·수신인 발송용·우체국 보관용)를 만들어 우체국 창구에서 등기로 발송합니다. 상대방에게 도달한 날짜까지 증명하려면 <b>배달증명</b>을 함께 신청하세요.</p>' +
         '</div>';
     }
+    if (cfg.variant === 'incident' && cfg.factKind) {
+      var fta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
+      var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+      return '' +
+        '<div class="form-sec"><h2>확인자 (작성자)</h2>' +
+          '<div class="row2">' + lf('name', '성명', '홍길동') + lf('dept', '생년월일', '', 'date') + '</div>' +
+          lf('addr', '주소', '서울시 ○○구 ○○로 12') +
+          '<div class="row2">' + lf('tel', '연락처', '010-0000-0000') + lf('position', '확인 대상자와의 관계', '이웃 / 직장 동료 / 지인') + '</div>' +
+          lf('fcId', '주민등록번호 (선택, 제출처가 요구할 때만)', '') +
+          '<p class="field-help ec-gap">대법원 증인진술서처럼 보통은 <b>생년월일</b>만 적습니다. 제출처가 주민등록번호를 요구할 때만 적으세요. 적으면 생년월일 대신 들어갑니다.</p>' +
+          sealField(cfg, '확인자 도장·서명 이미지 (선택)') +
+        '</div>' +
+        '<div class="form-sec"><h2>확인 대상·용도</h2>' +
+          '<div class="row2">' + lf('fcTgtName', '확인 대상 (선택)', '김민지') + lf('fcTgtBirth', '확인 대상 생년월일 (선택)', '', 'date') + '</div>' +
+          lf('fcPurpose', '용도', '법원 제출용 / 회사 제출용') + lf('recipient', '제출처', '○○지방법원 / ○○주식회사') +
+          '<p class="field-help">누구에 관한 사실인지(확인 대상)가 있으면 적고, 어디에 무엇으로 쓰는지 적어 두면 받는 쪽이 판단하기 쉽습니다. 제출처 뒤에는 "귀중"이 붙습니다. 사람에게 내면 끝에 "귀하"를 붙여 적으세요.</p>' +
+        '</div>' +
+        '<div class="form-sec"><h2>확인 내용</h2>' +
+          fta('content', '확인 내용', 6, '언제, 어디서, 누가, 무엇을 했는지 직접 보고 겪은 것을 시간 순서로 적습니다. 예)\n저는 2024년 3월부터 2026년 10월까지 ○○구 ○○로 12 다세대주택 201호에 살았고, 같은 기간 김민지 씨가 바로 옆 202호에 사는 것을 거의 매일 보았습니다.',
+            '<b>직접 보거나 겪은 사실</b>을 적고(남에게 들은 것은 아래 칸에), 개인 의견이나 법률적 견해는 빼세요(대법원 증인진술서 작성 안내). 날짜·장소·사람을 구체적으로 적을수록 받는 쪽이 판단하기 쉽습니다.') +
+          fta('cause', '직접 확인하지 못한 부분 (선택)', 3, '예) 202호 계약자가 누구인지는 모르고, 이사 날짜는 이웃에게 들었습니다.',
+            '남에게 들은 사실은 <b>누구에게 어떻게 들었는지</b> 적습니다. 해당 없으면 비워 두세요. 문서에서 항목째 빠집니다.') +
+          '<div class="field"><label>첨부 서류</label><div class="aw-chips small">' + multi('fcAtt', 'seal', '인감증명서') + multi('fcAtt', 'sign', '본인서명사실확인서') + multi('fcAtt', 'idc', '신분증 사본') + '</div>' +
+            '<p class="field-help">법으로 정해진 첨부 서류는 없고 제출처의 요구에 따릅니다. 제출처가 요구하면 <b>인감도장을 찍고 인감증명서를 붙이거나, 손으로 서명하고 본인서명사실확인서를 붙입니다</b>(대법원 [가사] 부재사실확인서 서식 안내). 인감증명서를 내야 하는 경우 본인서명사실확인서를 내면 인감증명서를 낸 것으로 봅니다(본인서명사실 확인 등에 관한 법률 제13조). 이때는 <b>출력한 뒤 직접 인감을 찍거나 손으로 서명</b>하세요. 화면에서 올린 서명·도장 이미지는 인감 날인이나 본인 서명으로 인정되지 않을 수 있어, 이 두 첨부를 고르면 문서에는 이미지 대신 날인·서명 자리만 표시됩니다. 본인의 서명이나 날인이 있으면 본인이 작성한 문서로 추정되지만, 내용이 사실이라는 추정은 아닙니다(민사소송법 제358조). 서명이 본인 것임을 더 확실히 하려면 공증인에게 사서증서 인증을 받을 수 있습니다(공증인법 제57조).</p></div>' +
+          lf('attach', '그 밖의 첨부 (선택, 여러 개는 쉼표로)', '예: 관리비 영수증 사본 1부') +
+          '<div class="field"><label>맺음 문구 (선택)</label><input id="f-lead" placeholder="비우면 표준 문구가 들어갑니다." oninput="Formda.app.onField(\'lead\', this.value)"></div>' +
+          lf('date', '작성일자', '', 'date') +
+          '<p class="field-help"><b>먼저 확인하세요</b>: 실거주 의무용 「거주사실 확인서」는 지방자치단체(시·군·구청)가 발급하는 서식(주택법 시행규칙 별지 제25호의4)이라 이 양식으로 대신할 수 없습니다. 대출·건강보험 등에 내는 무상거주(사실)확인서는 은행·한국주택금융공사 등 제출처가 정한 서식이 있는지 먼저 물어보세요. 재직은 <a href="/tools/employment.html">재직증명서</a>, 경력은 <a href="/tools/career-certificate.html">경력증명서</a>를 쓰고, 법원이 내라고 한 증인진술서(민사소송규칙 제79조)는 법원 안내(대법원 증인진술서 양식 등)에 따릅니다.</p>' +
+          '<p class="field-help">자기 이름으로 쓴 확인서는 내용이 거짓이어도 사문서위조는 아니지만(대법원 83도332), 재산이 걸린 소송에서 거짓 확인서를 증거로 내 법원을 속이면 이를 낸 사람에게 소송사기가(대법원 97도2786), 수사기관에 내 다른 사람을 처벌받게 하려 했다면 무고(형법 제156조)가 문제될 수 있습니다. 거짓인 줄 알면서 그런 데 쓰일 것을 알고 써 준 사람도 함께 문제될 수 있습니다.</p>' +
+        '</div>';
+    }
     if (cfg.variant === 'incident') {
       var L = cfg.labels || {};
       function ta(id, label, rows, ph, help) {

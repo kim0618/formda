@@ -131,6 +131,13 @@
       });
       next.sealImg = cur.sealImg || null;
       // 합의서 이혼 종류: 이름을 바꿔 온 사람에게 예시 생년월일을 붙이지 않는다
+      // 진술서·사실확인서: 이름을 바꿔 온 사람에게 새 종류의 예시 생년월일·주소·연락처·관계를 붙이지 않는다.
+      // 사실확인서 생년월일 칸은 날짜 입력이라 진술서에서 "1990년생"처럼 적어 온 값은 비운다
+      if (this.cfg.variant === 'incident' && this.kinds) {
+        var ws = this.sampleState;
+        if (next.name !== ws.name) ['dept', 'addr', 'tel', 'position'].forEach(function (k) { if (next[k] === ws[k]) next[k] = ''; });
+        if (this.cfg.factKind && next.dept && !/^\d{4}-\d{2}-\d{2}$/.test(String(next.dept))) next.dept = '';
+      }
       if (this.cfg.agKind === 'divorce' || this.cfg.agKind === 'criminal') ['pr', 'ag'].forEach(function (p) { if (next[p + 'Name'] !== this.sampleState[p + 'Name'] && next[p + 'Birth'] === this.sampleState[p + 'Birth']) next[p + 'Birth'] = ''; }, this);
       // 위임장: 개인만 쓰는 종류(가족관계·상속예금)로 오면 법인 상태를 끄고, 법인 예시 값은 개인 예시로 되돌린다
       if (this.cfg.variant === 'mandate' && (this.cfg.mdKind === 'fam' || this.cfg.mdKind === 'inh') && next.prCorp === 'on') {
@@ -429,6 +436,8 @@
       // 경위 문서 (legal variant 'incident') 필드
       this.setVal('recipient', s.recipient); this.setVal('incDate', s.incDate); this.setVal('place', s.place);
       this.setVal('cause', s.cause); this.setVal('action', s.action); this.setVal('pledge', s.pledge);
+      // 12/03 진술서 도구 사실확인서 종류 칸(해당 입력칸 없으면 무시). 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
+      if (this.cfg && this.cfg.factKind) ['fcId', 'fcTgtName', 'fcTgtBirth', 'fcPurpose'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
       // 급여명세서 (payslip) 가족 필드 (해당 입력칸 없으면 setVal 자동 무시)
       this.setVal('bizNo', s.bizNo); this.setVal('ceo', s.ceo);
       this.setVal('empName', s.empName); this.setVal('empDept', s.empDept); this.setVal('empRank', s.empRank);
@@ -636,6 +645,7 @@
           this.applyState({
             dept: '', position: '', name: '', tel: '', addr: '', recipient: '', incDate: '', place: '',
             content: '', cause: '', action: '', pledge: '', attach: '', lead: '', date: this.today(), sealImg: null,
+            fcId: '', fcTgtName: '', fcTgtBirth: '', fcPurpose: '', fcAtt: '',
           });
         } else if (this.cfg.variant === 'travelconsent') {
           this.applyState({
