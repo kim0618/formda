@@ -606,6 +606,25 @@ table + .lg-sec, .lg-parties + .lg-sec { margin-top: 18px; }   /* 11/27: 표에 
 .ex-info .v span { vertical-align: middle; }
 .ex-amount-kr { margin-top: -1px; border: 1px solid #c6cad1; border-top: none; padding: 9px 12px; font-size: 13px; font-weight: 700; text-align: right; }
 
+/* 품의서 (expense 도구 pmKind, 12/09) */
+.pm-boxes { display: flex; align-items: flex-start; gap: 6px; flex: none; }
+.pm-page .ex-info .v { word-break: break-word; }
+.pm-purpose { white-space: pre-wrap; line-height: 1.7; max-height: 112px; overflow: hidden; }
+.pm-sec { margin: 2px 0 6px; font-size: 12.5px; font-weight: 700; }
+.pm-bgt { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; table-layout: fixed; }
+.pm-bgt th, .pm-bgt td { border: 1px solid #c6cad1; padding: 7px 10px; }
+.pm-bgt th { background: #f5f6f8; color: #555; font-weight: 600; }
+.pm-bgt .r { text-align: right; } .pm-bgt .c { text-align: center; }
+.pm-neg { color: #b91c1c; font-weight: 700; }
+.pm-line { margin-top: 10px; font-size: 12.5px; word-break: break-word; }
+.pm-line b { display: inline-block; width: 52px; font-weight: 700; }
+.pm-foot { margin-top: auto; text-align: center; padding-top: 22px; }
+.pm-decl { font-size: 13.5px; margin-bottom: 14px; }
+.pm-date { font-size: 14px; letter-spacing: 2px; margin-bottom: 14px; }
+.pm-sign { display: inline-flex; align-items: center; font-size: 14px; }
+.pm-sign b { font-weight: 700; margin: 0 4px; }
+.pm-to { margin-top: 18px; text-align: left; font-size: 15px; font-weight: 700; }
+
 /* ===== 업무 인수인계서 (handover) ===== */
 .ho-page { display: flex; flex-direction: column; min-height: 1011px; }
 .ho-title { text-align: center; font-size: 27px; font-weight: 800; letter-spacing: 8px; padding-bottom: 12px; border-bottom: 2.5px solid #111; margin-bottom: 6px; }

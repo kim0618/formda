@@ -1965,6 +1965,7 @@
 
   // ===== 지출결의서 (expense) - 품목·합계 machinery 재사용 + 결재란 =====
   function renderExpense(state, cfg, opts) {
+    if (cfg.pmKind) return renderPumui(state, cfg, opts);
     opts = opts || {};
     var s = state;
     var t = calc.totals(state.items, '0', false); // 부가세 분리 없음: 합계 = 금액 총합
@@ -2000,6 +2001,70 @@
         '<table class="qt-tot"><tbody><tr class="sum"><td class="k">합　계</td><td class="v">' + comma(t.total) + ' 원</td></tr></tbody></table>' +
         '<div class="ex-amount-kr">' + (t.total > 0 ? '一金 ' + calc.korAmount(t.total) + '원整' : '') + '</div>' +
         (s.note ? '<div class="qt-note">' + esc(s.note) + '</div>' : '') +
+      '</div>';
+    return wrap(inner, opts);
+  }
+
+  // ===== 12/09 품의서 (expense 도구 pmKind) =====
+  // 서울교육청 공립학교회계 규칙 별지 8의2 지출품의서: 품의번호·제목·요구부서·품의 개요 / 예산내역 / 품목내역(내용·규격·수량·예상단가·예상금액)
+  // / "위 사항을 ○년 ○월 ○일까지 완료하여 주시기 바랍니다." 날짜·요구자 (인)·○○ 귀하 / 결재·협조. 예산 칸은 선택(기본 끔)
+  function renderPumui(state, cfg, opts) {
+    opts = opts || {};
+    var s = state;
+    var t = calc.totals(state.items, '0', false);
+    var minRows = opts.single ? 5 : (cfg.maxItems || 10);
+    var n = Math.max(state.items.length, minRows);
+    var rows = '';
+    for (var k = 0; k < n; k++) {
+      var it = state.items[k];
+      if (!it) { rows += '<tr class="qt-er"><td></td><td></td><td></td><td></td><td></td><td></td></tr>'; continue; }
+      var line = (it.qty || 0) * (it.price || 0);
+      rows += '<tr><td class="c">' + (k + 1) + '</td><td class="l">' + (esc(it.name) || '') + '</td><td class="l">' + (esc(it.spec) || '') + '</td>' +
+        '<td class="c">' + (it.qty ? comma(it.qty) : '') + '</td><td class="r">' + (it.price ? comma(it.price) : '') + '</td><td class="r">' + (line ? comma(line) : '') + '</td></tr>';
+    }
+    var list = function (v, dflt) { var a = String(v == null ? '' : v).split(',').map(function (x) { return x.trim(); }).filter(Boolean); return a.length ? a : (dflt || []); };
+    var box = function (side, names) {
+      return '<table class="ex-approval"><tbody><tr><th class="ex-ap-side" rowspan="2">' + side + '</th>' +
+        names.map(function (a) { return '<th>' + esc(a) + '</th>'; }).join('') + '</tr><tr>' + names.map(function () { return '<td></td>'; }).join('') + '</tr></tbody></table>';
+    };
+    var coop = list(s.pmCoop);
+    var title = /^(품의서|지출품의서|구매품의서)$/.test(s.pmType || '') ? s.pmType : '품의서';
+    var titleTxt = title.length <= 3 ? title.split('').join(' ') : title;
+    var bgt = '';
+    if (s.pmBudget === 'on') {
+      var has = s.pmBgtLeft !== '' && s.pmBgtLeft != null, left = Number(s.pmBgtLeft) || 0, after = left - t.total;
+      bgt = '<div class="pm-sec">예산 내역</div>' +
+        '<table class="pm-bgt"><thead><tr><th>예산 과목</th><th>현재 예산 잔액</th><th>품의 금액</th><th>품의 후 잔액</th></tr></thead><tbody><tr>' +
+        '<td class="c">' + vOr(s.pmBgtItem) + '</td><td class="r">' + (has ? comma(left) : '&nbsp;') + '</td><td class="r">' + comma(t.total) + '</td>' +
+        '<td class="r' + (has && after < 0 ? ' pm-neg' : '') + '">' + (has ? (after < 0 ? '-' + comma(-after) : comma(after)) : '&nbsp;') + '</td></tr></tbody></table>';
+    }
+    var closing = s.pmDue ? '위 사항을 ' + korDate(s.pmDue) + '까지 완료하여 주시기 바랍니다.' : '위와 같이 예산을 집행하고자 합니다.';
+    var inner =
+      '<div class="ex-page pm-page">' +
+        '<div class="ex-head"><div class="ex-title">' + esc(titleTxt) + '</div>' +
+          '<div class="pm-boxes">' + box('결<br>재', list(s.approvers, ['담당', '팀장', '대표'])) + (coop.length ? box('협<br>조', coop) : '') + '</div></div>' +
+        '<div class="qt-meta"><span>' + (s.date ? '품의일자 : ' + esc(s.date) : '') + '</span>' +
+          '<span>' + (s.no ? '품의번호 : ' + esc(s.no) : '') + '</span></div>' +
+        '<table class="ex-info"><tbody>' +
+          '<tr><td class="k">제　목</td><td class="v" colspan="3">' + vOr(s.pmSubject) + '</td></tr>' +
+          '<tr><td class="k">요구부서</td><td class="v">' + vOr(s.dept) + '</td><td class="k">요구자</td><td class="v">' + vOr(s.writer) + '</td></tr>' +
+          '<tr><td class="k">품의 개요</td><td class="v" colspan="3"><div class="pm-purpose">' + vOr(s.pmPurpose) + '</div></td></tr>' +
+        '</tbody></table>' +
+        bgt +
+        '<div class="pm-sec">품목 내역</div>' +
+        '<table class="qt-items"><colgroup><col style="width:7%"><col style="width:25%"><col style="width:22%"><col style="width:9%"><col style="width:17%"><col style="width:20%"></colgroup>' +
+          '<thead><tr><th>No</th><th>내용</th><th>규격</th><th>수량</th><th>예상단가</th><th>예상금액</th></tr></thead>' +
+          '<tbody>' + rows + '</tbody></table>' +
+        '<table class="qt-tot"><tbody><tr class="sum"><td class="k">합　계</td><td class="v">' + comma(t.total) + ' 원</td></tr></tbody></table>' +
+        '<div class="ex-amount-kr">' + (t.total > 0 ? '一金 ' + calc.korAmount(t.total) + '원整' : '') + '</div>' +
+        (s.pmAttach ? '<div class="pm-line"><b>첨　부</b>' + esc(s.pmAttach) + '</div>' : '') +
+        (s.note ? '<div class="qt-note">' + esc(s.note) + '</div>' : '') +
+        '<div class="pm-foot">' +
+          '<div class="pm-decl">' + closing + '</div>' +
+          '<div class="pm-date">' + korDate(s.date) + '</div>' +
+          '<div class="pm-sign">요구자　<b>' + vOr(s.writer) + '</b>' + sealHTML(s, cfg) + '</div>' +
+          (s.pmTo ? '<div class="pm-to">' + esc(s.pmTo) + ' 귀하</div>' : '') +
+        '</div>' +
       '</div>';
     return wrap(inner, opts);
   }

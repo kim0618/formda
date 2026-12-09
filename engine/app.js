@@ -38,7 +38,7 @@
       // 데스크톱 A4 기본 130%. 모바일·가로형(명함)은 폭에 맞게 100%(아니면 폭을 넘어 잘림)
       // 기본 배율 100% = 미리보기 폭을 꽉 채움(회색 여백 최소화). 세로가 길면 스크롤.
       this.userZoom = 1;
-      this.MAX_ITEMS = (tool.doc && tool.doc.maxItems) || 14;   // 무료: 문서별 한 페이지 분량
+      this.MAX_ITEMS = this.cfg.maxItems || 14;   // 무료: 문서별 한 페이지 분량(종류마다 다를 수 있음: 품의서 10)
       this.sampleState = this.resolveSample(this.kindSample(kind)); // 원본 샘플 보관 (샘플 불러오기용)
 
       // 입력폼 주입 (한 번만)
@@ -122,6 +122,7 @@
       var cur = this.state || {}, oldSample = this.sampleState || {};
       this.kind = kind.id;
       this.cfg = this.kindCfg(kind);
+      this.MAX_ITEMS = this.cfg.maxItems || 14;
       this.sampleState = this.resolveSample(this.kindSample(kind));
       document.getElementById('formPanel').innerHTML = F.formEngine[this.docType](this.cfg);
       this.mountDesign();
@@ -468,6 +469,12 @@
       this.setCheck('withhold', s.withhold);   // 프리랜서 용역계약서 원천징수 체크박스 동기화
       // 지출결의서 (expense) 가족 필드 (dept·no·date·note는 위에서 처리)
       this.setVal('writer', s.writer); this.setVal('approvers', s.approvers);
+      // 12/09 품의서 종류 칸. 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
+      if (this.docType === 'expense' && this.cfg && this.cfg.pmKind) {
+        ['pmSubject', 'pmPurpose', 'pmDue', 'pmAttach', 'pmTo', 'pmCoop', 'pmBgtItem'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        var bl = document.getElementById('f-pmBgtLeft'); if (bl) bl.value = (s.pmBgtLeft === '' || s.pmBgtLeft == null) ? '' : Number(s.pmBgtLeft).toLocaleString('ko-KR');   // 0은 0으로 보인다
+        this.syncPick();
+      }
       // 인수인계서 (handover) 가족 필드
       this.setVal('hoFrom', s.hoFrom); this.setVal('hoFromDept', s.hoFromDept); this.setVal('hoFromPos', s.hoFromPos);
       this.setVal('hoTo', s.hoTo); this.setVal('hoToDept', s.hoToDept); this.setVal('hoToPos', s.hoToPos);
@@ -551,6 +558,8 @@
         this.applyState({
           date: this.today(), no: '', dept: '', writer: '', approvers: '담당,팀장,대표',
           items: [{ name: '', spec: '', qty: 1, price: 0 }], note: '', sealImg: null,
+          pmType: this.state.pmType || '품의서', pmSubject: '', pmPurpose: '', pmDue: '', pmAttach: '', pmTo: '', pmCoop: '',
+          pmBudget: this.state.pmBudget || '', pmBgtItem: '', pmBgtLeft: '',
         });
         return;
       }
@@ -750,7 +759,7 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget') && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowAmount();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -817,8 +826,13 @@
     // 문서가 A4를 넘친 높이(px, 넘치지 않으면 0 이하)
     overflowAmount: function () {
       var pg = document.querySelector('#doc .doc-page'); if (!pg) return 0;
-      var pb = parseFloat(getComputedStyle(pg).paddingBottom) || 0;
-      return pg.scrollHeight - pb - pg.clientHeight;
+      // 모바일 입력 탭에서는 미리보기가 숨겨져 높이가 늘 같게 재졌다(12/09 재검증: 행 추가 되돌림이 안 들음) → overflowing과 같이 잠깐 띄워 잰다
+      var pv = document.querySelector('.pane-preview.hide');
+      if (pv) pv.classList.add('export-render');
+      try {
+        var pb = parseFloat(getComputedStyle(pg).paddingBottom) || 0;
+        return pg.scrollHeight - pb - pg.clientHeight;
+      } finally { if (pv) pv.classList.remove('export-render'); }
     },
     syncPick: function () {
       var st = this.state || {};
@@ -893,6 +907,10 @@
           ? '대신 내는 사람은 <b>위임장</b>과 작성자의 <b>인감증명서</b>(본인서명사실확인서로 대신할 수 있음, 본인서명사실 확인 등에 관한 법률 제13조)를 준비합니다. 문서 첨부란에 자동으로 들어갑니다(관계에 변호인·법무사를 적으면 빠집니다. 법원 예규도 이들은 예외로 둡니다). 경찰 고소취소장 서식 안내문은 위임장과 인감을, 법원 접수 예규(재판예규 제1856호 제2조 제3항)는 작성자의 인감증명서를 요구합니다. 공소청이나 담당 기관이 다른 서류를 요구하는지 미리 확인하세요. 반의사불벌죄의 처벌불원 결정은 작성자 본인이 해야 하고, 대리인은 제출만 맡습니다.'
           : '본인이 직접 낼 때는 <b>신분증</b>을 가져가 담당 수사관이나 법원 접수처에 냅니다. 법원은 접수 담당자가 신분증으로 본인인지 확인합니다(재판예규 제1856호 제2조 제1항).');
       }
+      // 품의서: 예산 칸 열고 닫기
+      var pbb = document.getElementById('pmBgtBox'); if (pbb) pbb.style.display = st.pmBudget === 'on' ? '' : 'none';
+      var pdw = document.getElementById('pmDueWarn');
+      if (pdw) { var early = st.pmDue && st.date && st.pmDue < st.date; pdw.style.display = early ? '' : 'none'; }
       var bs = document.querySelectorAll('[data-pick]');
       for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', st[bs[i].getAttribute('data-pick')] === bs[i].getAttribute('data-v'));
       var ms = document.querySelectorAll('[data-multi]');
@@ -955,7 +973,7 @@
       if (this._reqWarned === id) { this._reqWarned = null; var ne = document.getElementById('f-' + id); if (ne) ne.classList.remove('need'); }
       var prev = this.state[id], wasOver = this.overflowing(), ov0 = wasOver ? this.overflowAmount() : 0;
       this.state[id] = v;
-      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime' || /^p(Day|S|E|Bs|Be)\d$/.test(id) || id === 'payType' || id === 'startDate' || id === 'endDate' || id === 'wBirth' || id === 'pHol') this.syncPick();
+      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime' || /^p(Day|S|E|Bs|Be)\d$/.test(id) || id === 'payType' || id === 'startDate' || id === 'endDate' || id === 'wBirth' || id === 'pHol' || id === 'pmDue') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
       // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)
@@ -975,7 +993,7 @@
       try { return this._overflowing(); } finally { if (pv) pv.classList.remove('export-render'); }
     },
     _overflowing: function () {
-      var els = document.querySelectorAll('#doc .rs-cell, #doc .nt-body, #doc .aw-body, #doc .ct-letter, #doc .ct-handover, #doc .ct-body, #doc .rs-etc, #doc .qt-note, #doc .lg-content, #doc .lg-special, #doc .lg-clauses, #doc .ps-note, #doc .ec-note, #doc .ho-note');
+      var els = document.querySelectorAll('#doc .rs-cell, #doc .nt-body, #doc .aw-body, #doc .ct-letter, #doc .ct-handover, #doc .ct-body, #doc .rs-etc, #doc .qt-note, #doc .lg-content, #doc .lg-special, #doc .lg-clauses, #doc .ps-note, #doc .ec-note, #doc .ho-note, #doc .pm-purpose');
       for (var i = 0; i < els.length; i++) {
         if (els[i].scrollHeight > els[i].clientHeight + 2) return true;
       }
@@ -996,7 +1014,7 @@
       this.markInput();
       var c = F.calc.cleanInt(el.value, F.calc.MAX_PRICE_DIGITS);
       // 정산란(전잔액·입금액)은 비운 칸을 0과 구분해 문서에 빈칸으로 둔다
-      this.state[id] = (!c.digits && (id === 'prevBalance' || id === 'paidAmount')) ? '' : c.value;
+      this.state[id] = (!c.digits && (id === 'prevBalance' || id === 'paidAmount' || id === 'pmBgtLeft')) ? '' : c.value;
       el.value = c.digits ? c.value.toLocaleString('ko-KR') : '';
       this.renderDoc();
       if (id === 'payAmount' && this.docType === 'contract') this.syncPick();
@@ -1005,7 +1023,7 @@
     drawRows: function () {
       var host = document.getElementById('rows');
       if (host) {
-        host.innerHTML = (this.docType === 'expense')
+        host.innerHTML = (this.docType === 'expense' && !(this.cfg && this.cfg.pmKind))
           ? F.formEngine.expenseRows(this.state.items)   // 지출결의서: 계정과목·적요·금액
           : (this.docType === 'handover')
             ? F.formEngine.handoverRows(this.state.items) // 인수인계서: 업무·인계내용
@@ -1023,9 +1041,15 @@
 
     addRow: function () {
       if (this.state.items.length >= this.MAX_ITEMS) return;
+      var ov0 = this.overflowAmount();
       this.state.items.push({ name: '', spec: '', qty: 1, price: 0 });
-      this.drawRows();
       this.renderDoc();
+      // 위 칸 글이 길어 빈 줄을 줄여 한 장에 맞춘 상태면, 행을 더하면 아래(날짜·서명)가 잘린다 → 되돌린다(12/09)
+      if (this.overflowing() && this.overflowAmount() > ov0) {
+        this.state.items.pop(); this.renderDoc();
+        this.toast('문서 한 장 분량을 넘어 행을 더 넣을 수 없어요. 위 칸의 글을 줄이면 더 넣을 수 있어요.');
+      }
+      this.drawRows();
     },
 
     delRow: function (i) {
@@ -1479,6 +1503,7 @@
       if (this.cfg.variant === 'resignation' && !this.cfg.rsRec && /^(사직원|퇴직원)$/.test(this.state.rsTitle || '')) base = this.state.rsTitle;
       if (this.cfg.variant === 'nonpros' && F.docRender.npTitle) base = F.docRender.npTitle(this.state, this.cfg);
       if (this.cfg.ecKind === 'daily' && this.state.dSite === 'gen') base = '일용근로자_근로계약서';
+      if (this.cfg.pmKind && /^(품의서|지출품의서|구매품의서)$/.test(this.state.pmType || '')) base = this.state.pmType;
       if (this.cfg.variant === 'award') {
         var title = String(this.state.docTitle || '').replace(/\s+/g, '') || base;
         var n = String(this.state.batch || '').split('\n').filter(function (l) { return l.trim(); }).length;

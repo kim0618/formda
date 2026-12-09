@@ -130,14 +130,15 @@
   function itemRows(items) {
     var calc = root.Formda.calc;
     var retQty = !!(root.Formda.app && root.Formda.app.cfg && root.Formda.app.cfg.taxColumns);
+    var pm = !!(root.Formda.app && root.Formda.app.cfg && root.Formda.app.cfg.pmKind);   // 품의서: 내용·예상단가
     return items.map(function (it, i) {
       var priceVal = it.price ? it.price.toLocaleString('ko-KR') : '';
       return '<tr>' +
-        '<td data-label="품목"><input value="' + calc.esc(it.name) + '" placeholder="품목명" oninput="Formda.app.onName(' + i + ', this.value)"></td>' +
+        '<td data-label="' + (pm ? '내용' : '품목') + '"><input value="' + calc.esc(it.name) + '" placeholder="' + (pm ? '내용(품명)' : '품목명') + '" oninput="Formda.app.onName(' + i + ', this.value)"></td>' +
         '<td data-label="규격"><input value="' + calc.esc(it.spec || '') + '" placeholder="규격" oninput="Formda.app.onSpec(' + i + ', this.value)"></td>' +
         // 거래명세서는 반품 마이너스 수량을 받으므로 숫자 전용 키패드(마이너스 키 없음)를 쓰지 않는다
         '<td data-label="수량"><input inputmode="' + (retQty ? 'text' : 'numeric') + '" value="' + (it.qty || '') + '"' + (retQty ? ' placeholder="수량(반품 -2)"' : ' placeholder="수량"') + ' oninput="Formda.app.onQty(' + i + ', this)"></td>' +
-        '<td data-label="단가"><input inputmode="numeric" value="' + priceVal + '" placeholder="단가" oninput="Formda.app.onPrice(' + i + ', this)"></td>' +
+        '<td data-label="' + (pm ? '예상단가' : '단가') + '"><input inputmode="numeric" value="' + priceVal + '" placeholder="' + (pm ? '예상단가' : '단가') + '" oninput="Formda.app.onPrice(' + i + ', this)"></td>' +
         '<td style="text-align:center"><button class="del" type="button" onclick="Formda.app.delRow(' + i + ')">×</button></td>' +
         '</tr>';
     }).join('');
@@ -1406,6 +1407,7 @@
 
   // ===== 지출결의서 (expense) - 품목행(itemRows)·합계는 business-invoice와 공유 =====
   function expenseForm(cfg) {
+    if (cfg.pmKind) return pumuiForm(cfg);
     return '' +
       '<div class="form-sec"><h2>기본 정보</h2>' +
         '<div class="row2">' +
@@ -1430,6 +1432,52 @@
         sealField(cfg, '작성자 도장·서명 이미지 (선택)') +
         '<div class="field"><label>비고</label>' +
           '<textarea id="f-note" rows="2" placeholder="지출 목적, 첨부(영수증 등) 안내" oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
+      '</details>';
+  }
+
+  // 12/09 품의서(지출결의서 도구 종류): 지출 전 승인. 칸은 서울교육청 지출품의서(별지 8의2)·제주 별지1·정치자금 별지36 기준
+  function pumuiForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
+    var dateF = function (id, label) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" type="date" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
+    return '' +
+      '<div class="form-sec"><h2>기본 정보</h2>' +
+        '<div class="field"><label>문서 제목</label><div class="aw-chips small">' + pick('pmType', '품의서') + pick('pmType', '지출품의서') + pick('pmType', '구매품의서') + '</div></div>' +
+        '<div class="row2">' + dateF('date', '품의일자') + lf('no', '품의번호', '2026-001') + '</div>' +
+        '<div class="row2">' + lf('dept', '요구부서', '경영지원팀') + lf('writer', '요구자', '홍길동') + '</div>' +
+        lf('approvers', '결재선 (쉼표로 구분)', '담당,팀장,대표') +
+        lf('pmCoop', '협조 부서 (선택, 쉼표로 구분)', '재무팀') +
+        '<p class="field-help">결재선에 적은 순서대로 상단 결재란이 만들어집니다. 예산이나 구매를 다른 부서와 맞춰야 하면 협조 부서를 적으세요. 비우면 협조란이 빠집니다.</p>' +
+        lf('pmTo', '받는 사람', '대표이사') +
+        '<p class="field-help">문서 아래 "○○ 귀하"로 들어갑니다. 최종 결재권자(대표이사, 학교장 등)를 적습니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>품의 내용</h2>' +
+        lf('pmSubject', '제목', '신규 입사자 업무용 노트북 구입') +
+        '<div class="field"><label>품의 개요</label>' +
+          '<textarea id="f-pmPurpose" rows="3" placeholder="무엇을, 왜 사거나 집행하려는지 적습니다" oninput="Formda.app.onField(\'pmPurpose\', this.value)"></textarea></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>품목 내역</h2>' +
+        '<table class="items items-biz">' +
+          '<colgroup><col style="width:30%"><col style="width:28%"><col style="width:13%"><col style="width:24%"><col style="width:5%"></colgroup>' +
+          '<thead><tr><th>내용</th><th>규격</th><th>수량</th><th>예상단가</th><th></th></tr></thead>' +
+          '<tbody id="rows"></tbody>' +
+        '</table>' +
+        '<button class="addrow" id="addRowBtn" type="button" onclick="Formda.app.addRow()">+ 항목 추가</button>' +
+        '<p class="field-help" id="rowLimit" style="display:none">무료는 한 페이지 분량까지 작성할 수 있어요.</p>' +
+        '<p class="field-help">예상금액(수량 × 예상단가)과 합계, 한글 금액은 자동으로 채워집니다. 아직 사기 전이라 견적서 기준 금액을 적습니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>기한·첨부</h2>' +
+        '<div class="row2">' + dateF('pmDue', '완료(납품) 기한 (선택)') + lf('pmAttach', '첨부 (선택)', '견적서 2부') + '</div>' +
+        '<p class="field-help need-warn" id="pmDueWarn" style="display:none;color:#b91c1c">완료 기한이 품의일자보다 앞입니다. 날짜를 확인하세요.</p>' +
+        '<p class="field-help">기한을 적으면 "위 사항을 ○년 ○월 ○일까지 완료하여 주시기 바랍니다."로, 비우면 "위와 같이 예산을 집행하고자 합니다."로 끝납니다.</p>' +
+      '</div>' +
+      '<details class="form-opt"><summary>선택 항목 (예산·도장·비고)</summary>' +
+        '<div class="field"><label>예산 칸</label><div class="aw-chips small">' + pick('pmBudget', 'on', '예산 칸 넣기') + '</div>' +
+          '<p class="field-help">학교·기관이나 예산을 나눠 쓰는 회사는 예산 과목과 남은 예산을 함께 적습니다. 품의 후 잔액은 자동으로 계산됩니다.</p></div>' +
+        '<div id="pmBgtBox" style="display:none"><div class="row2">' + lf('pmBgtItem', '예산 과목', '비품') +
+          '<div class="field"><label>현재 예산 잔액 (원)</label><input id="f-pmBgtLeft" inputmode="numeric" placeholder="0" oninput="Formda.app.onMoney(\'pmBgtLeft\', this)"></div></div></div>' +
+        sealField(cfg, '요구자 도장·서명 이미지 (선택)') +
+        '<div class="field"><label>비고</label>' +
+          '<textarea id="f-note" rows="2" placeholder="업체 비교 결과, 참고 사항" oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
       '</details>';
   }
 
