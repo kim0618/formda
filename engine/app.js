@@ -65,6 +65,8 @@
       }
     },
 
+    // 12/09 사고경위서 종류에만 있는 칸
+    AC_KEYS: ['acType', 'acCar1', 'acCar2', 'acIns', 'acR1', 'acN1', 'acC1', 'acH1', 'acR2', 'acN2', 'acC2', 'acH2', 'acR3', 'acN3', 'acC3', 'acH3', 'acDmg', 'acPrev', 'acChk', 'acChkName'],
     // ----- 종류(kinds) -----
     kindOf: function (id) {
       var ks = this.kinds || [];
@@ -149,6 +151,13 @@
       // 현금보관증에 적은 맡긴 사람·보관인·금액·약속과 보관인 도장도 영수증·입금표에 다녀오면 되살린다(12/09 2차 재검증)
       if (kpSwitch && !this.cfg.kpKind) { this._kpKeep = {}; Object.keys(oldSample).concat(['sealImg']).forEach(function (k) { if (k !== 'date') this._kpKeep[k] = cur[k]; }, this); }
       if (kpSwitch && this.cfg.kpKind && this._kpKeep) Object.keys(this._kpKeep).forEach(function (k) { if (this._kpKeep[k] !== undefined) next[k] = this._kpKeep[k]; }, this);
+      // 12/09 사고경위서에만 있는 칸(유형·차량·관련자·피해·재발 방지·확인자)은 경위서에 다녀와도 그대로 되살린다(비운 칸이 예시로 돌아오지 않게)
+      var acBack = false;
+      if (this.docType === 'legal' && (this.kindOf(prevKindId) || {}).doc && (this.kindOf(prevKindId).doc.accKind || this.cfg.accKind)) {
+        // 떠날 때의 경위도 같이 적어 둔다: 경위서에서 경위를 새로 써 왔으면 예시 그대로였던 차량·관련자·피해는 그 경위와 짝이 아니다
+        if (!this.cfg.accKind) { this._acKeep = { content: cur.content }; this.AC_KEYS.forEach(function (k) { this._acKeep[k] = cur[k]; }, this); }
+        else if (this._acKeep) { acBack = next.content === this._acKeep.content; this.AC_KEYS.forEach(function (k) { if (this._acKeep[k] !== undefined) next[k] = this._acKeep[k]; }, this); }
+      }
       // 합의서 이혼 종류: 이름을 바꿔 온 사람에게 예시 생년월일을 붙이지 않는다
       // 진술서·사실확인서: 이름을 바꿔 온 사람에게 새 종류의 예시 생년월일·주소·연락처·관계를 붙이지 않는다.
       // 사실확인서 생년월일 칸은 날짜 입력이라 진술서에서 "1990년생"처럼 적어 온 값은 비운다
@@ -156,6 +165,14 @@
         var ws = this.sampleState;
         if (next.name !== ws.name) ['dept', 'addr', 'tel', 'position'].forEach(function (k) { if (next[k] === ws[k]) next[k] = ''; });
         if (this.cfg.factKind && next.dept && !/^\d{4}-\d{2}-\d{2}$/.test(String(next.dept))) next.dept = '';
+        // 경위서 ↔ 사고경위서(12/09 재검증): 직접 쓴(또는 비운) 경위를 옮겨 왔으면 새 종류 예시의 장소·원인·조치·첨부와
+        // 사고경위서 예시(차량·관련자·피해·재발 방지)를 붙이지 않는다(지게차 경위에 주차장 접촉사고 원인이 붙던 문제)
+        var accSw = !!this.cfg.accKind !== !!(((this.kindOf(prevKindId) || {}).doc || {}).accKind);
+        if (accSw && next.content !== ws.content) {
+          // 사고경위서에 다녀와 되살린 칸은 떠날 때와 같은 경위로 돌아왔을 때만(acBack) 그때 보던 값 그대로 둔다(직접 고친 값은 늘 남는다)
+          ['place', 'cause', 'action', 'attach'].concat(acBack ? [] : this.AC_KEYS.filter(function (k) { return k !== 'acChk' && k !== 'acChkName'; }))
+            .forEach(function (k) { if (next[k] === ws[k]) next[k] = ''; });
+        }
       }
       // 알바 이력서 첫 알바(12/09 재검증): 이름을 바꿔 온 사람에게 새 종류 예시 생년월일을 붙이지 않고(청소년 안내가 엉뚱하게 뜸),
       // 쓴 자기소개는 종류마다 칸이 달라 옮기지 않으므로 보관된다고 알린다
@@ -504,6 +521,8 @@
       this.setVal('cause', s.cause); this.setVal('action', s.action); this.setVal('pledge', s.pledge);
       // 12/03 진술서 도구 사실확인서 종류 칸(해당 입력칸 없으면 무시). 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
       if (this.cfg && this.cfg.factKind) ['fcId', 'fcTgtName', 'fcTgtBirth', 'fcPurpose'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+      // 12/09 경위서 도구 사고경위서 종류 칸(해당 입력칸 없으면 무시)
+      if (this.cfg && this.cfg.accKind) this.AC_KEYS.forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
       // 급여명세서 (payslip) 가족 필드 (해당 입력칸 없으면 setVal 자동 무시)
       this.setVal('bizNo', s.bizNo); this.setVal('ceo', s.ceo);
       this.setVal('empName', s.empName); this.setVal('empDept', s.empDept); this.setVal('empRank', s.empRank);
@@ -569,6 +588,7 @@
       if (F.track) F.track('load_sample', { doc_type: this.slug || this.docType });
       var next = JSON.parse(JSON.stringify(this.sampleState));
       if (this.cfg && this.cfg.variant === 'petition') { this._ptToPicked = false; this._ptKeep = {}; }
+      this._acKeep = null;   // 사고경위서에 적어 둔 칸도 버린다(예시를 다시 불렀는데 다른 종류에서 옛 값이 되살아나지 않게)
       // 상장 계열: 지금 고른 종류의 예시로 채우되, 사용자가 고른 모양(테두리·서체·방향)은 유지
       if (this.cfg && this.cfg.variant === 'award' && this.state) {
         ['awStyle', 'awFont', 'awOrient'].forEach(function (k) { if (this.state[k]) next[k] = this.state[k]; }, this);
@@ -735,10 +755,13 @@
             srName: '', srId: '', srAddr: '', srTel: '', rcName: '', rcId: '', rcAddr: '', rcTel: '', sealImg: null,
           });
         } else if (this.cfg.variant === 'incident') {
+          this._acKeep = null;   // 경위서에서 지웠는데 사고경위서로 가면 보관해 둔 예시 차량·관련자가 되살아나지 않게(12/09 재검증)
           this.applyState({
             dept: '', position: '', name: '', tel: '', addr: '', recipient: '', incDate: '', place: '',
             content: '', cause: '', action: '', pledge: '', attach: '', lead: '', date: this.today(), sealImg: null,
             fcId: '', fcTgtName: '', fcTgtBirth: '', fcPurpose: '', fcAtt: '',
+            acType: '', acCar1: '', acCar2: '', acIns: '', acR1: '', acN1: '', acC1: '', acH1: '', acR2: '', acN2: '', acC2: '', acH2: '',
+            acR3: '', acN3: '', acC3: '', acH3: '', acDmg: '', acPrev: '', acChk: '', acChkName: '',
           });
         } else if (this.cfg.variant === 'travelconsent') {
           this.applyState({
@@ -848,7 +871,7 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent' || id === 'acType' || id === 'acChk') && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowAmount();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -963,6 +986,9 @@
         aah.innerHTML = am; aah.style.display = am ? '' : 'none';
         var anw = document.getElementById('albaNightWarn'); if (anw) { anw.textContent = nightMsg; anw.style.display = nightMsg ? '' : 'none'; }
       }
+      // 12/09 사고경위서: 교통·차량을 고르면 차량 정보 칸, 확인자 서명란을 켜면 확인자 칸
+      var acb = document.getElementById('acCarBox'); if (acb) acb.style.display = st.acType === 'car' ? '' : 'none';
+      var acx = document.getElementById('acChkBox'); if (acx) acx.style.display = st.acChk === 'on' ? '' : 'none';
       // 합의서 이혼 종류: 위자료 나눠 주기 횟수 칸, 연금 세부 칸 열고 닫기
       var dvc = document.getElementById('dvAliCntBox');
       if (dvc) {

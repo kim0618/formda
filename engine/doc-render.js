@@ -1595,10 +1595,39 @@
       '<div class="lg-signline">확인자　<span class="lg-sign">' + vOr(s.name) + fcSignMark(s, cfg) + '</span></div>' +
     '</div>';
   }
+  // ===== 12/09 사고경위서 종류 =====
+  // 근거: 공공기관·보험사 사고경위서 26틀(~/notes/formda-accident/). 사고 유형은 체크 칸(6/26), 차량 정보는 차량 서식(법제처 42/44), 관련자 표는 차량·연구실형 서식
+  var AC_TYPES = [['car', '교통·차량'], ['work', '작업·안전사고'], ['fac', '시설·물품 파손'], ['etc', '기타']];
+  function acHead(s) {
+    var t = AC_TYPES.map(function (x) { return '<span class="lg-acc-ck">' + (s.acType === x[0] ? '■' : '□') + ' ' + x[1] + '</span>'; }).join('');
+    var rows = '<tr><td class="k">사고 유형</td><td class="v lg-acc-types" colspan="3">' + t + '</td></tr>';
+    if (s.acType === 'car') rows += '<tr><td class="k">우리 차량</td><td class="v">' + vOr(s.acCar1) + '</td><td class="k">상대 차량</td><td class="v">' + vOr(s.acCar2) + '</td></tr>' +
+      '<tr><td class="k">보험 접수</td><td class="v" colspan="3">' + vOr(s.acIns) + '</td></tr>';
+    return rows;
+  }
+  function acPeople(s) {
+    var rows = [1, 2, 3].filter(function (n) { return ['acR', 'acN', 'acC', 'acH'].some(function (k) { return String(s[k + n] || '').trim(); }); });
+    if (!rows.length) return '';
+    return '<table class="lg-sched-tbl lg-acc-ppl"><colgroup><col style="width:14%"><col style="width:16%"><col style="width:34%"><col style="width:36%"></colgroup>' +
+      '<thead><tr><th>관련자</th><th>성명</th><th>소속·연락처</th><th>피해 정도</th></tr></thead><tbody>' +
+      rows.map(function (n) { return '<tr><td>' + esc(s['acR' + n] || '') + '</td><td>' + esc(s['acN' + n] || '') + '</td><td>' + esc(s['acC' + n] || '') + '</td><td>' + esc(s['acH' + n] || '') + '</td></tr>'; }).join('') +
+      '</tbody></table>';
+  }
+  // 본문: 공공 사고경위서 서식처럼 왼쪽 항목명·오른쪽 내용 표(칸이 많아 제목 줄을 따로 두면 A4를 넘는다)
+  // 재발 방지 대책은 회사가 요구할 때만 적어 비우면 줄째 뺀다
+  function acBody(s, L) {
+    var row = function (k, v, cls) { return '<tr><td class="k">' + k + '</td><td class="v lg-acc-txt' + (cls || '') + '">' + (esc(v) || '&nbsp;') + '</td></tr>'; };
+    return '<table class="lg-terms lg-acc-body"><tbody>' +
+      row(esc(L.content || '사고 경위'), s.content, ' lg-acc-main') + row(esc(L.cause || '원인'), s.cause) + row('피해 내용', s.acDmg) + row(esc(L.action || '조치 및 결과'), s.action) +
+      (String(s.acPrev || '').trim() ? row('재발 방지<br>대책', s.acPrev) : '') +
+      '</tbody></table>' +
+      // 첨부는 짧은 목록이라 남는 높이를 받지 않게 표를 따로 둔다
+      (String(s.attach || '').trim() ? '<table class="lg-terms lg-acc-body lg-acc-att"><tbody>' + row('첨　부', s.attach) + '</tbody></table>' : '');
+  }
   function renderIncident(state, cfg) {
     var s = state;
     if (cfg.factKind) return renderFact(s, cfg);
-    var L = cfg.labels || {};
+    var L = cfg.labels || {}, acc = !!cfg.accKind;
     // 작성자·제출처·발생 일시를 4열 표 하나로 모아 본문(경위·원인·다짐) 공간을 확보한다
     // 진술서: labels.dept·position으로 머리 칸 이름을 바꾸고(생년월일·사건과의 관계), showAddr면 주소 줄을 넣는다
     var head = '<table class="lg-terms lg-inc-head"><tbody>' +
@@ -1606,24 +1635,29 @@
       '<tr><td class="k">성　명</td><td class="v">' + vOr(s.name) + '</td><td class="k">연 락 처</td><td class="v">' + vOr(s.tel) + '</td></tr>' +
       (cfg.showAddr ? '<tr><td class="k">주　소</td><td class="v" colspan="3">' + vOr(s.addr) + '</td></tr>' : '') +
       '<tr><td class="k">' + esc(L.when || '발생 일시') + '</td><td class="v">' + lgDate(s.incDate) + '</td><td class="k">' + esc(L.place || '발생 장소') + '</td><td class="v">' + vOr(s.place) + '</td></tr>' +
+      (acc ? acHead(s) : '') +
       '<tr><td class="k">제 출 처</td><td class="v" colspan="3">' + (s.recipient ? recvHTML(s.recipient, '귀하') : '&nbsp;') + '</td></tr>' +
       '</tbody></table>';
     var n = 0;
     function sec(title, body) { n++; return '<div class="lg-sec">' + n + '. ' + title + '</div>' + body; }
     function box(v) { return '<div class="lg-content">' + (esc(v) || '&nbsp;') + '</div>'; }
-    return '<div class="lg-page lg-incident">' +
+    return '<div class="lg-page lg-incident' + (acc ? ' lg-acc' : '') + '">' +
       '<div class="lg-title">' + esc(cfg.docTitle) + '</div>' +
       head +
-      sec(L.content || '경위', box(s.content)) +
+      (acc ? acPeople(s) + acBody(s, L) : sec(L.content || '경위', box(s.content)) +
       // causeOptional: 진술서의 "직접 확인하지 못한 부분"처럼 비우면 항목째 뺀다
       (cfg.showCause && (!cfg.causeOptional || s.cause) ? sec(L.cause || '원인', box(s.cause)) : '') +
       (cfg.showAction ? sec(L.action || '조치 및 영향', box(s.action)) : '') +
       // 다짐은 쓰지 않을 권리가 있어(대법원 2009두6605) 비우면 항목째 뺀다
       (cfg.showPledge && s.pledge ? sec(L.pledge || '재발 방지 다짐', box(s.pledge)) : '') +
-      (s.attach ? '<div class="lg-sec">첨부</div><div class="lg-special">' + esc(s.attach) + '</div>' : '') +
+      (s.attach ? '<div class="lg-sec">첨부</div><div class="lg-special">' + esc(s.attach) + '</div>' : '')) +
       '<div class="lg-decl">' + (esc(s.lead) || esc((cfg.causeOptional && s.cause && cfg.declWithCause) || cfg.decl || '위와 같이 제출합니다.')) + '</div>' +
       '<div class="lg-date">' + korDate(s.date) + '</div>' +
-      '<div class="lg-signline">' + esc(cfg.signLabel || '작성자') + '　<span class="lg-sign">' + vOr(s.name) + sealHTML(s, cfg) + '</span></div>' +
+      // 사고경위서 확인자 서명란은 작성자와 한 줄에 둔다(한 장 안에 칸을 더 남기려고)
+      (acc && s.acChk === 'on'
+        ? '<div class="lg-signrow lg-acc-chk"><div class="lg-signcell">확인자　<span class="lg-sign">' + (String(s.acChkName || '').trim() ? esc(s.acChkName) : '<span class="lg-acc-blank"></span>') + '<span class="np-sg">(서명)</span></span></div>' +
+          '<div class="lg-signcell">' + esc(cfg.signLabel || '작성자') + '　<span class="lg-sign">' + vOr(s.name) + sealHTML(s, cfg) + '</span></div></div>'
+        : '<div class="lg-signline">' + esc(cfg.signLabel || '작성자') + '　<span class="lg-sign">' + vOr(s.name) + sealHTML(s, cfg) + '</span></div>') +
     '</div>';
   }
   // ===== 12/03 처벌불원서·고소취하서(고소취소장) =====

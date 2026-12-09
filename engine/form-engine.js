@@ -1260,6 +1260,9 @@
     }
     if (cfg.variant === 'incident') {
       var L = cfg.labels || {};
+      // 12/09 사고경위서 종류: 사고 유형·차량 정보·관련자·피해 내용·재발 방지·확인자 칸
+      var acc = !!cfg.accKind;
+      var apick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
       function ta(id, label, rows, ph, help) {
         return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + ph +
           '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>';
@@ -1272,13 +1275,32 @@
           lf('recipient', '제출 대상', cfg.recipientPh || '예: 대표이사 / 영업1팀장 ○○○') +
           sealField(cfg, (cfg.signLabel || '작성자') + ' 도장·서명 이미지 (선택)') +
         '</div>' +
-        '<div class="form-sec"><h2>' + (L.content || '경위') + '</h2>' +
+        '<div class="form-sec"><h2>' + (acc ? '사고 내용' : (L.content || '경위')) + '</h2>' +
+          (acc ? '<div class="field"><label>사고 유형</label><div class="aw-chips small">' + apick('acType', 'car', '교통·차량') + apick('acType', 'work', '작업·안전사고') + apick('acType', 'fac', '시설·물품 파손') + apick('acType', 'etc', '기타') + '</div>' +
+            '<p class="field-help">문서에는 네 가지가 모두 찍히고 고른 것에 표시됩니다. 고르지 않으면 출력한 뒤 손으로 표시할 수 있습니다.</p></div>' : '') +
           '<div class="row2">' + lf('incDate', L.when || '발생 일시', cfg.whenPh || '2026-11-18 09:40') + lf('place', L.place || '발생 장소', cfg.placePh || '본사 3층 사무실') + '</div>' +
+          (acc ? '<div id="acCarBox" style="display:none">' +
+            '<div class="row2">' + lf('acCar1', '우리 차량번호', '12가 3456 (회사 업무용 승용차)') + lf('acCar2', '상대 차량번호 (선택)', '34나 5678') + '</div>' +
+            lf('acIns', '보험사·사고 접수번호 (선택)', '○○손해보험 / 접수번호 2026-1234567') + '</div>' +
+            '<div class="field"><label>관련자 (선택, 최대 3명)</label></div>' +
+              [['상대방', '이○○', '○○상사 / 010-0000-0000', '범퍼 긁힘, 부상 없음'], ['목격자', '박○○', '주차관리원 / 010-0000-0000', '없음'], ['피해자', '최○○', '010-0000-0000', '손목 염좌, 병원 진료']].map(function (ph, i) {
+                var n = i + 1;
+                return '<div class="ac-pp"><div class="ac-pp-h">관련자 ' + n + '</div>' +
+                  '<div class="row2">' + lf('acR' + n, '구분', '예: ' + ph[0]) + lf('acN' + n, '성명', ph[1]) + '</div>' +
+                  '<div class="row2">' + lf('acC' + n, '소속·연락처', ph[2]) + lf('acH' + n, '피해 정도', ph[3]) + '</div></div>';
+              }).join('') +
+            '<p class="field-help ec-gap">상대방·목격자·다친 사람을 적습니다. 비운 사람은 문서에 나오지 않고, 다 비우면 표째 빠집니다. 연락처는 당사자가 동의한 경우에만 적으세요.</p>' : '') +
           ta('content', L.content || '경위', 6, cfg.contentPh || '', cfg.contentHelp) +
           (cfg.showCause ? ta('cause', (L.cause || '원인') + (cfg.causeOptional ? ' (선택)' : ''), 3, cfg.causePh || '', cfg.causeHelp) : '') +
+          (acc ? ta('acDmg', '피해 내용', 3, '예) 인적 피해: 없음\n물적 피해: 상대 차량 뒤 범퍼 긁힘(수리 견적 35만원)', '다친 사람(인적 피해)과 부서진 물건(물적 피해)을 나눠 적고, 금액은 견적·영수증이 있을 때만 적습니다. 아직 모르면 "확인 중"으로 적으세요.') : '') +
           (cfg.showAction ? ta('action', L.action || '조치 및 영향', 3, cfg.actionPh || '') : '') +
+          (acc ? ta('acPrev', '재발 방지 대책 (선택)', 2, '예) 후진할 때는 후방 카메라와 양쪽 사이드미러를 함께 확인합니다.', '회사가 요구하면 적습니다. 비우면 문서에서 항목째 빠집니다.') : '') +
           (cfg.showPledge ? ta('pledge', L.pledge || '재발 방지 다짐', 3, cfg.pledgePh || '', cfg.pledgeHelp) : '') +
           lf('attach', '첨부 (선택)', cfg.attachPh || '예: 거래처 확인 메일 1부') +
+          (acc ? '<p class="field-help ec-gap">사고 현장·피해 부위 사진은 찍은 매수를 첨부 칸에 적고 따로 붙여 냅니다.</p>' +
+            '<div class="field"><label>확인자 서명란</label><div class="aw-chips small">' + apick('acChk', 'on', '확인자 서명란 넣기') + '</div>' +
+            '<div id="acChkBox" style="display:none;margin-top:8px">' + lf('acChkName', '확인자 (선택, 비우면 빈칸)', '총무팀장 김○○').replace('<input ', '<input maxlength="20" ') + '</div>' +
+            '<p class="field-help">팀장·현장 관리자가 내용을 확인하고 서명하는 칸입니다. 회사 양식에 확인란이 있으면 넣으세요.</p></div>' : '') +
           '<div class="field"><label>맺음 문구 (선택)</label><input id="f-lead" placeholder="비우면 표준 문구가 들어갑니다." oninput="Formda.app.onField(\'lead\', this.value)"></div>' +
           '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
           (cfg.formHelp ? '<p class="field-help">' + cfg.formHelp + '</p>' : '') +

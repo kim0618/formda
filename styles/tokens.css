@@ -1846,3 +1846,28 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 #ptToHelp, #ptRoleHelp, #ptCaseHelp { margin-bottom: 12px; }
 .np-warnline { color: #b45309; font-weight: 600; }
 .pt-gap { margin-bottom: 14px; }
+/* 12/09 사고경위서 종류: 유형 체크·관련자 표·확인자 서명란 */
+.lg-acc .lg-title { margin-bottom: 18px; }
+.lg-acc .lg-inc-head { margin-bottom: 12px; }
+.lg-acc .lg-inc-head td { padding: 6px 12px; }
+.lg-acc-types { white-space: normal; }
+.lg-acc-ck { display: inline-block; margin-right: 16px; }
+.lg-acc-ppl { margin: 0 0 14px; table-layout: fixed; }
+.lg-acc-ppl td { text-align: left; height: auto; word-break: break-all; }
+.lg-acc-ppl th { font-size: 12px; }
+.lg-acc .lg-content { margin-bottom: 12px; }
+.lg-acc .lg-sec { margin-bottom: 8px; }
+.lg-acc-chk { margin-top: 6px; align-items: center; }
+.lg-acc-blank { display: inline-block; width: 90px; border-bottom: 1px solid #999; height: 1em; }
+.lg-acc-body { margin: 0 0 6px; }
+.lg-acc-body td { padding: 7px 12px; }
+.lg-acc-body .k { width: 14%; text-align: center; letter-spacing: 0; vertical-align: middle; }
+.lg-acc-txt { white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.7; font-size: 13px; color: #222; height: 40px; vertical-align: top; }
+.lg-acc-main { height: 120px; }
+.lg-acc .lg-decl { margin: 14px 0 8px; }
+.lg-acc-body { flex: 1 0 auto; }   /* 남는 높이는 본문 칸에(빈 양식을 출력해 손으로 쓸 때도 한 장을 채운다) */
+.lg-acc-chk .lg-signcell:first-child { max-width: 46%; overflow-wrap: anywhere; }
+.lg-acc { min-height: 1011px; }   /* 이력서(.rs-page)와 같은 A4 콘텐츠 높이: 본문 표가 남는 높이를 채운다 */
+.lg-acc-att { flex: 0 0 auto; margin-top: -7px; }
+.lg-acc-att .lg-acc-txt { height: auto; }
+.ac-pp-h { font-size: 12.5px; font-weight: 700; color: var(--ink); margin: 2px 0 6px; }
