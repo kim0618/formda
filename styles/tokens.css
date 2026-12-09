@@ -1787,3 +1787,25 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .ec-part .ec-date { margin: 12px 0 8px; }
 .ec-part .ec-sign { gap: 8px; }
 .ec-part .ec-plines { gap: 3px; }
+
+/* 12/09 탄원서(선처·엄벌): 법원 [형사] 탄원서 틀 + 연명부 별지 */
+.lg-petition .lg-title { margin-bottom: 20px; }
+.lg-petition .pt-case { margin-bottom: 14px; }
+.lg-petition .pt-case td { padding: 7px 14px; }
+.lg-petition .pt-case .k { width: 16%; }
+.lg-petition .lg-ptbl td { padding: 5px 10px; }
+.pt-body { font-size: 14px; line-height: 1.85; color: #111; margin: 22px 4px 14px; word-break: keep-all; }   /* 높이 한도 없음: 넘침은 페이지 전체 검사가 막는다 */
+.pt-body p { margin: 0 0 8px; text-indent: 0.6em; white-space: pre-wrap; }
+.lg-petition .lg-date { margin: 16px 0 16px; }
+.pt-list-lead { font-size: 13.5px; margin: 0 0 8px; word-break: keep-all; line-height: 1.6; }
+.pt-ltbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; table-layout: fixed; }
+.pt-ltbl th, .pt-ltbl td { border: 1px solid #9ca3af; padding: 0 8px; height: 44px; word-break: keep-all; overflow: hidden; }
+.pt-ltbl th { background: #f5f6f8; height: 34px; font-weight: 600; color: #333; }
+.pt-ltbl .n { width: 9%; text-align: center; }
+.pt-ltbl th:nth-child(2) { width: 18%; } .pt-ltbl th:nth-child(3) { width: 20%; } .pt-ltbl th:nth-child(5) { width: 20%; }
+.pt-h { font-size: 13.5px; font-weight: 700; margin: 0 0 6px; letter-spacing: 1px; }
+.lg-petition .pt-who .k { width: 16%; }
+.lg-petition .pt-who td { padding: 6px 12px; }
+#ptToHelp, #ptRoleHelp, #ptCaseHelp { margin-bottom: 12px; }
+.np-warnline { color: #b45309; font-weight: 600; }
+.pt-gap { margin-bottom: 14px; }

@@ -1637,6 +1637,84 @@
     for (var i = 0; i < rules.length; i++) if (rules[i][0].test(t)) return { type: rules[i][1], text: rules[i][2] };
     return { type: CHK, text: '이 죄명은 자동 안내 목록에 없습니다. 처벌불원서로 사건이 끝나는지(반의사불벌죄·친고죄인지)는 담당 수사관이나 재판부에 확인하세요. 해당하지 않으면 형을 정할 때 참작되는 자료가 됩니다.' };
   }
+  // ===== 12/09 탄원서(선처·엄벌) =====
+  // 틀 = 법원 전자소송 [형사] 탄원서(사건·피고인 → 본문 → 날짜 → 탄원인 (서명 또는 날인) → ○○법원 귀중).
+  // 받는 곳: 경찰은 경찰 서식 선례 "○○경찰서장 귀하", 공소청은 공소청 서식 선례 "○○지방공소청장 귀하", 법원은 "○○지방법원 귀중"(recheck1209/SOURCES.txt).
+  // 본문은 사용자가 쓴 단락만 잇는다(완성 예문 없음). 앞뒤 한 문장만 표준 문장.
+  function ptOfLabel(s) { return s.ptTo === 'court' || !s.ptTo ? '피고인' : '피의자'; }
+  function ptRecv(s) {
+    var ag = String(s.ptAgency || '').trim(), to = s.ptTo || 'court';
+    if (/(귀하|귀중)$/.test(ag)) return ag;   // 사용자가 받는 말까지 적었으면 그대로
+    if (/(서장|청장)$/.test(ag)) return ag + ' 귀하';
+    if (!ag) return to === 'court' ? '○○지방법원 귀중' : to === 'spo' ? '○○지방공소청장 귀하' : '○○경찰서장 귀하';
+    if (to === 'police') return /(경찰서|경찰청|지구대|파출소)$/.test(ag) ? ag + '장 귀하' : ag + ' 귀하';
+    if (to === 'spo') return /(공소청|지청)$/.test(ag) ? ag + '장 귀하' : ag + ' 귀하';
+    return ag + ' 귀중';
+  }
+  function ptBody(s, cfg) {
+    var strict = cfg.ptKind === 'strict', of = ptOfLabel(s), keys = strict ? ['ptP1', 'ptP2', 'ptP3', 'ptP4'] : ['ptP1', 'ptP2', 'ptP3', 'ptP4', 'ptP5', 'ptP6'];
+    var paras = keys.map(function (k) { return String(s[k] || '').trim(); }).filter(Boolean);
+    var close = String(s.ptClose || '').trim() || (strict
+      ? (s.ptTo === 'court' || !s.ptTo ? '이러한 피해와 사정을 살펴 주시어 ' + of + '에게 그 죄에 맞는 엄중한 처벌을 내려 주시기를 탄원합니다.' : '이러한 피해와 사정을 살펴 주시어 ' + of + '의 죄를 엄중히 처리하여 주시기를 탄원합니다.')
+      : '이러한 사정을 헤아려 주시어 ' + of + '에게 너그러운 ' + (s.ptTo === 'court' || !s.ptTo ? '판결' : '처분') + '을 내려 주시기를 간곡히 탄원합니다.');
+    return ['위 사건에 관하여 탄원인은 다음과 같이 탄원합니다.'].concat(paras, [close]);
+  }
+  var PT_ATT = { idc: '탄원인 신분증 사본 1부', emp: '탄원인 재직증명서 1부', fam: '가족관계증명서 1부' };
+  function ptAttachList(s) {
+    var a = [];
+    String(s.ptAtt || '').split('|').forEach(function (k) { if (PT_ATT[k]) a.push(PT_ATT[k]); });
+    if (s.ptList === 'on') a.push('탄원인 연명부 1부');
+    String(s.ptAttEtc || '').split(/\n|,(?!\d)\s*/).forEach(function (x) { x = x.trim(); if (x && a.indexOf(x) < 0) a.push(x); });
+    return a;
+  }
+  function ptCaseText(s) {
+    var caseNo = String(s.ptCaseNo || '').trim(), crime = String(s.ptCrime || '').trim();
+    if (s.ptTo === 'court' || !s.ptTo) return [caseNo, crime].filter(Boolean).map(esc).join('　') || '&nbsp;';
+    return (crime ? esc(crime) + (/사건$/.test(crime) ? '' : ' 사건') : '　　　　') + (caseNo ? '　(' + (s.ptTo === 'spo' ? '사건번호 ' : '접수번호 ') + esc(caseNo) + ')' : '');
+  }
+  function renderPetition(state, cfg) {
+    var s = state, of = ptOfLabel(s), court = s.ptTo === 'court' || !s.ptTo;
+    var rows = [['사　　건', ptCaseText(s)]];
+    if (String(s.ptDept || '').trim()) rows.push([court ? '재 판 부' : '담　　당', esc(s.ptDept)]);
+    var ofv = vOr(s.ptOf) + (String(s.ptOfBirth || '').trim() ? '　(' + lgDate(s.ptOfBirth) + '생)' : '');
+    rows.push([of.split('').join(' '), ofv]);
+    // 탄원인은 2열 표(본문 자리를 넓히려고). 직업·관계는 적었을 때만
+    var job = String(s.ptJob || '').trim(), rel = String(s.ptRel || '').trim();
+    var pr = '<tr><td class="k">성　　명</td><td>' + vOr(s.ptName) + '</td><td class="k">생년월일</td><td>' + lgDate(s.ptBirth) + '</td></tr>' +
+      '<tr><td class="k">주　　소</td><td colspan="3">' + vOr(s.ptAddr) + '</td></tr>' +
+      '<tr><td class="k">연 락 처</td><td' + (job ? '' : ' colspan="3"') + '>' + vOr(s.ptTel) + '</td>' + (job ? '<td class="k">직　　업</td><td>' + esc(job) + '</td>' : '') + '</tr>' +
+      (rel ? '<tr><td class="k">관　　계</td><td colspan="3">' + esc(rel) + '</td></tr>' : '');
+    var att = ptAttachList(s);
+    return '<div class="lg-page lg-petition">' +
+      '<div class="lg-title">탄　원　서</div>' +
+      '<table class="lg-terms pt-case"><tbody>' + lgRows(rows) + '</tbody></table>' +
+      '<div class="pt-h">탄 원 인</div><table class="lg-terms pt-case pt-who"><tbody>' + pr + '</tbody></table>' +
+      '<div class="pt-body">' + ptBody(s, cfg).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
+      (att.length ? '<div class="np-att">첨부　' + att.map(function (x, i) { return (i + 1) + '. ' + esc(x); }).join('　') + '</div>' : '') +
+      '<div class="lg-date">' + (s.date ? korDate(s.date) : blankDate()) + '</div>' +
+      '<div class="lg-signline">탄원인　<span class="lg-sign">' + vOr(s.ptName) + (cfg.showSeal && s.sealImg ? sealHTML(s, cfg) : '<span class="np-sg">(서명 또는 날인)</span>') + '</span></div>' +
+      '<div class="np-recv">' + esc(ptRecv(s)) + '</div>' +
+    '</div>';
+  }
+  // 연명부 별지: 이름·관계는 미리 적을 수 있고, 서명 칸은 늘 비워 둔다(각자 직접 서명). 15줄 한 장
+  var PT_LIST_ROWS = 15;
+  function renderPetitionList(state, cfg) {
+    var s = state, of = ptOfLabel(s);
+    var names = String(s.ptListN || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).slice(0, PT_LIST_ROWS);
+    var rows = '';
+    for (var i = 0; i < PT_LIST_ROWS; i++) {
+      var parts = (names[i] || '').split(/\s*[,/]\s*/);
+      rows += '<tr><td class="n">' + (i + 1) + '</td><td>' + (esc(parts[0] || '') || '&nbsp;') + '</td><td>' + esc(parts[1] || '') + '</td><td>' + esc(parts.slice(2).join(', ')) + '</td><td></td></tr>';
+    }
+    var head = ptCaseText(s);
+    return '<div class="lg-page lg-petition pt-list">' +
+      '<div class="lg-title">탄 원 인　연 명 부</div>' +
+      '<div class="pt-list-lead">사건　' + head + '　/　' + of + '　' + vOr(s.ptOf) + '</div>' +
+      '<div class="pt-list-lead">위 사건에 관한 탄원인 ' + vOr(s.ptName) + '의 탄원서 내용에 동의하여 아래와 같이 직접 서명합니다.</div>' +
+      '<table class="pt-ltbl"><thead><tr><th class="n">번호</th><th>성명</th><th>관계</th><th>주소 (시·군·구)</th><th>서명</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="np-recv">' + esc(ptRecv(s)) + '</div>' +
+    '</div>';
+  }
   function legal(state, cfg, opts) {
     opts = opts || {};
     var inner;
@@ -1653,6 +1731,11 @@
     else if (cfg.variant === 'travelconsent') inner = renderTravelConsent(state, cfg);
     else if (cfg.variant === 'incident') inner = renderIncident(state, cfg);
     else if (cfg.variant === 'nonpros') inner = renderNonPros(state, cfg);
+    else if (cfg.variant === 'petition') {
+      inner = renderPetition(state, cfg);
+      // 연명부 별지를 둘째 장으로(썸네일에는 첫 장만)
+      if (state.ptList === 'on' && !opts.single) return '<div class="doc-pages">' + [inner, renderPetitionList(state, cfg)].map(function (h) { return pageEl(h); }).join('') + '</div>';
+    }
     else {
       inner = renderLoan(state, cfg);
       var sc = (opts.single || !schedAttached(state)) ? null : loanSchedule(state);
@@ -2123,7 +2206,8 @@
     birthIso: birthIso,   // 영문 재직증명서 생년월일 경고
     loanScheduleOf: loanSchedule,
     ecPartInfo: ecPartInfo, hmText: hmText, ecMinor: ecMinor, ecAge: ecAge,   // 근로계약서 알바: 요일별 근로시간·주 합계   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
-    npGuide: npGuide, npTitle: npTitle,   // 처벌불원서: 죄명 안내·파일 이름
+    npGuide: npGuide, npTitle: npTitle,
+    ptRecv: ptRecv,   // 탄원서: 받는 곳(시험용)   // 처벌불원서: 죄명 안내·파일 이름
     'business-invoice': businessInvoice,
     'resume': renderResume,
     'certificate': certificate,

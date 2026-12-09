@@ -28,6 +28,8 @@ const PATHS = {
   mandate: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 8h9M7.5 11h6"/><circle cx="14.5" cy="16" r="3"/><path d="m13.2 16 1 1 1.8-2"/>',
   // 12/03 처벌불원서: 문서 + 확인 표시
   nonpunish: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 7.5h9M7.5 10.5h9M7.5 13.5h5"/><path d="M14 17.2l1.6 1.6 3-3.2"/>',
+  // 12/09 탄원서: 편지 + 손
+  petition: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 7.5h9M7.5 10.5h9M7.5 13.5h6"/><path d="M14.5 19.5c0-1.6 1-2.6 2.2-2.6s2.3 1 2.3 2.6"/><circle cx="16.8" cy="15.3" r="1.3"/>',
   pledge: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 8h5M7.5 10.5h5"/><path d="M14.2 8l1.6 3.3L17.4 8M15.8 11.3v2.4M14.4 12.3h2.8"/><path d="M7.5 15.5h9M7.5 18h5"/>',
   agreement: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 7.5h9M7.5 10h9M7.5 12.5h6"/><path d="M7.5 17.8h3.5M13 17.8h3.5"/><path d="M7.8 16.6c.9-.8 1.7-.8 2.4 0M13.3 16.6c.9-.8 1.7-.8 2.4 0"/>',
   contentproof: '<rect x="2.5" y="6" width="16" height="12.5" rx="2"/><path d="m3.2 7.3 7.3 5 7.3-5"/><circle cx="18.5" cy="7" r="3.3"/><path d="m17.1 7 .9.9 1.7-1.7"/>',

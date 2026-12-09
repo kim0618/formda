@@ -119,7 +119,7 @@
       if (!this.kinds) return;
       var kind = this.kindOf(id);
       if (kind.id === this.kind) return;
-      var cur = this.state || {}, oldSample = this.sampleState || {};
+      var cur = this.state || {}, oldSample = this.sampleState || {}, prevKindId = this.kind;
       this.kind = kind.id;
       this.cfg = this.kindCfg(kind);
       this.MAX_ITEMS = this.cfg.maxItems || 14;
@@ -139,6 +139,33 @@
         if (next.name !== ws.name) ['dept', 'addr', 'tel', 'position'].forEach(function (k) { if (next[k] === ws[k]) next[k] = ''; });
         if (this.cfg.factKind && next.dept && !/^\d{4}-\d{2}-\d{2}$/.test(String(next.dept))) next.dept = '';
       }
+      // 탄원서: 고른 제출 단계는 종류를 바꿔도 그대로 둔다. 기관·담당·번호가 예시 그대로였다면 단계가 새 예시와 다를 때 비운다
+      if (this.cfg.variant === 'petition') {
+        var ps = this.sampleState, PB = ['ptP1', 'ptP2', 'ptP3', 'ptP4', 'ptP5', 'ptP6', 'ptRel', 'ptRole', 'ptClose'];
+        // 이름을 바꿔 온 사람에게 새 종류 예시의 생년월일·주소·연락처·직업을 붙이지 않는다(대상자도 같게)
+        if (next.ptName !== ps.ptName) ['ptBirth', 'ptAddr', 'ptTel', 'ptJob'].forEach(function (k) { if (next[k] === ps[k]) next[k] = ''; });
+        if (next.ptOf !== ps.ptOf && next.ptOfBirth === ps.ptOfBirth) next.ptOfBirth = '';
+        // 본문·관계·처지는 종류마다 질문이 달라 옮기지 않고 종류별로 보관했다가 돌아오면 되살린다.
+        // 예시와 다른 값(지운 칸 포함)이 하나라도 있으면 보관한다. 관계 칸의 피고인/피의자 자동 치환은 사용자 입력으로 치지 않는다
+        this._ptKeep = this._ptKeep || {};
+        var nz = function (k, v) { v = String(v == null ? '' : v); return k === 'ptRel' ? v.replace(/^(피의자|피고인)/, '') : v; };
+        var had = PB.some(function (k) { return nz(k, cur[k]) !== nz(k, oldSample[k]); });
+        var wrote = ['ptP1', 'ptP2', 'ptP3', 'ptP4', 'ptP5', 'ptP6', 'ptClose'].some(function (k) { return String(cur[k] || '').trim() && cur[k] !== oldSample[k]; });
+        if (had) { var sv = {}; PB.forEach(function (k) { sv[k] = cur[k]; }); this._ptKeep[prevKindId] = sv; } else delete this._ptKeep[prevKindId];
+        var kept = this._ptKeep[kind.id];
+        if (kept) PB.forEach(function (k) { next[k] = kept[k]; });
+        else if (next.ptName !== ps.ptName) { next.ptRel = ''; next.ptRole = ''; }   // 다른 사람이 쓰는데 새 예시의 관계·처지를 붙이지 않는다
+        if (wrote) this.toast('쓴 본문은 종류마다 따로 보관돼요. 다시 돌아오면 그대로 있어요.');
+      }
+      // 제출 단계: 직접 골랐거나 기관·담당·번호를 직접 적었으면 그 단계를 유지한다(적은 기관과 단계가 어긋나지 않게).
+      // 단계가 새 예시와 다르면 예시 그대로인 기관·담당·번호는 비운다
+      if (this.cfg.variant === 'petition' && cur.ptTo && (this._ptToPicked || ['ptAgency', 'ptDept', 'ptCaseNo'].some(function (k) { return String(cur[k] || '').trim() && cur[k] !== oldSample[k]; }))) {
+        var ns = this.sampleState;
+        if (cur.ptTo !== ns.ptTo) ['ptAgency', 'ptDept', 'ptCaseNo'].forEach(function (k) { if (next[k] === ns[k]) next[k] = ''; });
+        next.ptTo = cur.ptTo;
+      }
+      // 되살린 관계 칸의 호칭을 지금 제출 단계에 맞춘다
+      if (this.cfg.variant === 'petition' && /^(피의자|피고인)/.test(String(next.ptRel || ''))) next.ptRel = next.ptRel.replace(/^(피의자|피고인)/, next.ptTo === 'court' ? '피고인' : '피의자');
       if (this.cfg.agKind === 'divorce' || this.cfg.agKind === 'criminal') ['pr', 'ag'].forEach(function (p) { if (next[p + 'Name'] !== this.sampleState[p + 'Name'] && next[p + 'Birth'] === this.sampleState[p + 'Birth']) next[p + 'Birth'] = ''; }, this);
       // 위임장: 개인만 쓰는 종류(가족관계·상속예금)로 오면 법인 상태를 끄고, 법인 예시 값은 개인 예시로 되돌린다
       if (this.cfg.variant === 'mandate' && (this.cfg.mdKind === 'fam' || this.cfg.mdKind === 'inh') && next.prCorp === 'on') {
@@ -421,6 +448,12 @@
           'npBody', 'npDetail', 'mrName', 'mrRel', 'mrTel', 'sbName', 'sbRel', 'sbBirth', 'npAttach'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
         this.syncPick();
       }
+      // 12/09 탄원서 칸. 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
+      if (this.cfg && this.cfg.variant === 'petition') {
+        ['ptAgency', 'ptDept', 'ptCaseNo', 'ptCrime', 'ptOf', 'ptOfBirth', 'ptName', 'ptBirth', 'ptAddr', 'ptTel', 'ptJob', 'ptRel',
+          'ptP1', 'ptP2', 'ptP3', 'ptP4', 'ptP5', 'ptP6', 'ptClose', 'ptAttEtc', 'ptListN'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        this.syncPick();
+      }
       // 내용증명 (content-proof) 필드
       this.setVal('subject', s.subject); this.setVal('deadline', s.deadline);
       this.setVal('srName', s.srName); this.setVal('srId', s.srId); this.setVal('srAddr', s.srAddr); this.setVal('srTel', s.srTel);
@@ -495,6 +528,7 @@
     loadSample: function () {
       if (F.track) F.track('load_sample', { doc_type: this.slug || this.docType });
       var next = JSON.parse(JSON.stringify(this.sampleState));
+      if (this.cfg && this.cfg.variant === 'petition') { this._ptToPicked = false; this._ptKeep = {}; }
       // 상장 계열: 지금 고른 종류의 예시로 채우되, 사용자가 고른 모양(테두리·서체·방향)은 유지
       if (this.cfg && this.cfg.variant === 'award' && this.state) {
         ['awStyle', 'awFont', 'awOrient'].forEach(function (k) { if (this.state[k]) next[k] = this.state[k]; }, this);
@@ -645,6 +679,15 @@
             npReason: 'agree', npBody: '', npDetail: '', npMinor: '', mrName: '', mrRel: '', mrTel: '',
             npSub: this.state.npSub || 'self', sbName: '', sbRel: '', sbBirth: '', npAttach: '', date: this.today(), sealImg: null,
           });
+        } else if (this.cfg.variant === 'petition') {
+          // 제출처는 지금 고른 그대로 둔다(칸 이름·안내가 그 선택에 맞춰져 있음). 다른 종류에 보관해 둔 본문도 버린다
+          this._ptKeep = {};
+          this.applyState({
+            ptTo: this.state.ptTo || 'court', ptAgency: '', ptDept: '', ptCaseNo: '', ptCrime: '', ptOf: '', ptOfBirth: '',
+            ptName: '', ptBirth: '', ptAddr: '', ptTel: '', ptJob: '', ptRel: '', ptRole: '',
+            ptP1: '', ptP2: '', ptP3: '', ptP4: '', ptP5: '', ptP6: '', ptClose: '', ptAtt: '', ptAttEtc: '', ptList: '', ptListN: '',
+            date: this.today(), sealImg: null,
+          });
         } else if (this.cfg.variant === 'contentproof') {
           this.applyState({
             subject: '', amount: 0, content: '', deadline: '', special: '', lead: '', date: this.today(),
@@ -759,7 +802,7 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList') && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowAmount();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -783,6 +826,21 @@
       if (id === 'crNonPros' && this.state.crNonPros === 'on' && this.state.crNoPunish !== 'on') { this.state.crNoPunish = 'on'; this.renderDoc(); this.syncPick(); this.toast('처벌불원서를 붙여서 합의서의 처벌불원 조항도 켰어요.'); }
       // 처벌불원서: 제출처(경찰서·공소청·법원)를 바꿨는데 기관 이름이 이전 단계 것이면 기관·부서·번호를 비운다
       // (그대로 두면 "○○경찰서 귀중", 법원 사건번호가 "접수번호"로 찍히는 등 어긋난 문서가 된다)
+      // 탄원서: 제출처를 바꿨는데 기관 이름이 이전 단계 것이면 기관·담당·번호를 비운다
+      if (id === 'ptTo') this._ptToPicked = true;   // 종류를 바꿔도 사용자가 고른 단계는 유지(setKind)
+      // 관계 칸이 예시 그대로면 호칭(피고인·피의자)도 단계에 맞춘다
+      if (id === 'ptTo' && /^(피의자|피고인)/.test(String(this.state.ptRel || ''))) {
+        var ofw2 = this.state.ptTo === 'court' ? '피고인' : '피의자', nr = this.state.ptRel.replace(/^(피의자|피고인)/, ofw2);
+        if (nr !== this.state.ptRel) { this.state.ptRel = nr; this.setVal('ptRel', nr); this.renderDoc(); }
+      }
+      if (id === 'ptTo' && this.state.ptTo !== prev && prev) {
+        var PT_AG = { police: /(경찰서|지구대|파출소)$/, spo: /(공소청|지청)$/, court: /(법원|지원|지법)$/ }, pav = String(this.state.ptAgency || '').trim();
+        if (pav && PT_AG[this.state.ptTo] && !PT_AG[this.state.ptTo].test(pav)) {
+          this.state.ptAgency = ''; this.state.ptDept = ''; this.state.ptCaseNo = '';
+          this.applyState(this.state);
+          this.toast('내는 곳이 바뀌어 기관 이름·담당·번호 칸을 비웠어요. 새로 적어 주세요.');
+        }
+      }
       if (id === 'npTo' && this.state.npTo !== prev && prev) {
         var NP_AG = { police: /(경찰서|지구대|파출소)$/, spo: /(공소청|지청)$/, court: /(법원|지원|지법)$/ }, agv = String(this.state.npAgency || '').trim();
         if (agv && NP_AG[this.state.npTo] && !NP_AG[this.state.npTo].test(agv)) {
@@ -911,6 +969,42 @@
       var pbb = document.getElementById('pmBgtBox'); if (pbb) pbb.style.display = st.pmBudget === 'on' ? '' : 'none';
       var pdw = document.getElementById('pmDueWarn');
       if (pdw) { var early = st.pmDue && st.date && st.pmDue < st.date; pdw.style.display = early ? '' : 'none'; }
+      // 탄원서: 제출처에 따른 칸 이름·안내, 탄원인 처지별 안내, 연명부 칸
+      var ptb = document.getElementById('ptToHelp');
+      if (ptb) {
+        var pto = st.ptTo || 'court', T2 = function (id, t) { var e = document.getElementById(id); if (e) e.innerHTML = t; };
+        var P2 = function (id, t) { var e = document.getElementById('f-' + id); if (e) e.placeholder = t; };
+        var strictK = this.cfg && this.cfg.ptKind === 'strict';
+        T2('ptOfH', pto === 'court' ? '피고인' : '피의자');
+        T2('ptDeptLabel', pto === 'court' ? '재판부 (선택)' : pto === 'spo' ? '담당 검사실 (선택)' : '담당 부서·수사관 (선택)');
+        T2('ptCaseLabel', pto === 'court' ? '사건번호' : pto === 'spo' ? '사건번호 (선택)' : '접수번호 (선택)');
+        P2('ptAgency', pto === 'court' ? '서울○○지방법원' : pto === 'spo' ? '서울○○지방공소청' : '서울○○경찰서');
+        P2('ptDept', pto === 'court' ? '제○형사단독 / 제○형사부' : pto === 'spo' ? '○○○호 검사실' : '수사과 ○○팀 / 수사관 ○○○');
+        P2('ptCaseNo', pto === 'court' ? '2026고단1234' : pto === 'spo' ? '통지서에 적힌 번호' : '2026-012345');
+        T2('ptCaseHelp', pto === 'court' ? '사건번호는 공소장·소환장이나 대법원 "나의 사건검색"에서 확인합니다. 재판 중인 사건은 사건번호와 재판부를 적어야 기록에 제대로 붙습니다.' : '번호를 모르면 비워 두고 죄명과 피의자 이름으로 사건을 특정해도 됩니다. 사건관계인이나 가족이라면 담당 수사관에게 번호를 물어볼 수 있습니다.');
+        T2('ptToHelp', pto === 'court'
+          ? '기소되어 재판 중이면 재판부가 있는 <b>법원</b>에 우편이나 방문으로 냅니다. 형사 전자소송은 피고인·변호인·피해자 같은 소송관계인이 쓰는 것이라 <b>제3자 탄원인은 보통 종이</b>로 냅니다(재판장 허가를 받으면 전자 제출도 할 수 있습니다).'
+          : pto === 'spo'
+            ? '경찰이 사건을 넘긴(송치) 뒤에는 사건이 있는 <b>공소청</b>에 냅니다(2026년 10월 2일 검찰청에서 바뀜). 우편·방문이나 형사사법포털 "진정서/탄원서" 민원으로 낼 수 있습니다.'
+            : '경찰이 조사 중이면 사건을 맡은 <b>경찰서</b> 담당 수사관에게 우편이나 방문으로 냅니다. 형사사법포털의 온라인 탄원서 제출은 적용 대상이 사건관계인과 그 가족·대리인·변호인으로 안내되어 있습니다. 구속영장 심사 전이라면 변호인에게 전해 의견서와 함께 내 달라고 부탁하세요.');
+        var role = st.ptRole || '';
+        T2('ptRoleHelp', strictK
+          ? (role === 'victim' ? '탄원서와 별도로, 재판이 열리면 피해자는 법정에서 <b>의견을 진술</b>하게 해 달라고 신청할 수 있고, 재판장이 진술 대신 의견을 적은 서면을 내게 할 수도 있습니다(형사소송법 제294조의2, 형사소송규칙 제134조의10·제134조의11).'
+            : role === 'third' ? '사건을 직접 겪지 않았다면 아는 사실만 적고, 어떤 관계로 알게 됐는지 밝히세요. 사건과의 관계를 밝히지 못한 채 서명만 모은 탄원서는 진정성을 확인하기 어려워 반영이 약할 수 있습니다.'
+            : role === 'family' ? '피해자가 겪는 어려움을 곁에서 본 대로 적으세요. 피해자가 원하지 않는 내용은 넣지 않는 것이 좋습니다.' : '')
+          : (role === 'victim' ? '피해자가 처벌을 원하지 않는다는 뜻은 <a href="/tools/non-punishment.html">처벌불원서</a>로 밝히는 것이 정확합니다. 피해자의 처벌불원은 양형기준의 감경 인자이고, 폭행처럼 반의사불벌죄면 사건이 끝납니다.'
+            : role === 'friend' ? '알고 지낸 기간과 만난 자리를 구체적으로 적으면 관계가 분명해집니다. 직장 동료라면 재직증명서를 붙이기도 합니다.'
+            : role === 'family' ? '함께 지내며 본 일과 앞으로 곁에서 할 일을 구체적으로 적으면 좋습니다. 관계를 보여 주려고 가족관계증명서를 붙이기도 합니다.' : ''));
+        var rh = document.getElementById('ptRoleHelp'); if (rh) rh.style.display = rh.innerHTML ? '' : 'none';
+        T2('ptVictimHelp', '성범죄 사건이라면 피해자의 이름이나 알아볼 수 있는 정보는 꼭 필요한 만큼만 적고, 인터넷에 올리지 마세요(성폭력처벌법 제24조 제2항).');
+        var plb = document.getElementById('ptListBox'); if (plb) plb.style.display = st.ptList === 'on' ? '' : 'none';
+        var ofw = pto === 'court' ? '피고인' : '피의자';
+        T2('ptRelLabel', strictK ? '관계 (선택)' : ofw + (pto === 'court' ? '과' : '와') + '의 관계');
+        if (!strictK) P2('ptRel', '예: ' + ofw + '의 이모 / 직장 동료');
+        // 연명부는 한 장 15줄: 넘는 이름은 문서에 들어가지 않으므로 알린다
+        var nLn = String(st.ptListN || '').split('\n').filter(function (l) { return l.trim(); }).length, lw = document.getElementById('ptListWarn');
+        if (lw) { lw.style.display = st.ptList === 'on' && nLn > 15 ? '' : 'none'; lw.textContent = nLn > 15 ? '연명부 한 장에는 15명까지 들어가요. ' + (nLn - 15) + '명은 문서에 들어가지 않았어요. 연명부를 한 장 더 출력해 직접 적어 주세요.' : ''; }
+      }
       var bs = document.querySelectorAll('[data-pick]');
       for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', st[bs[i].getAttribute('data-pick')] === bs[i].getAttribute('data-v'));
       var ms = document.querySelectorAll('[data-multi]');
@@ -970,10 +1064,10 @@
     },
     onField: function (id, v) {
       this.markInput();
-      if (this._reqWarned === id) { this._reqWarned = null; var ne = document.getElementById('f-' + id); if (ne) ne.classList.remove('need'); }
+      if (this._reqWarned) for (var rk in this._reqWarned) { if (rk.split('|').indexOf(id) >= 0) { delete this._reqWarned[rk]; var ne = document.getElementById('f-' + rk.split('|')[0]); if (ne) ne.classList.remove('need'); } }
       var prev = this.state[id], wasOver = this.overflowing(), ov0 = wasOver ? this.overflowAmount() : 0;
       this.state[id] = v;
-      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime' || /^p(Day|S|E|Bs|Be)\d$/.test(id) || id === 'payType' || id === 'startDate' || id === 'endDate' || id === 'wBirth' || id === 'pHol' || id === 'pmDue') this.syncPick();
+      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime' || id === 'ptListN' || /^p(Day|S|E|Bs|Be)\d$/.test(id) || id === 'payType' || id === 'startDate' || id === 'endDate' || id === 'wBirth' || id === 'pHol' || id === 'pmDue') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
       // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)
@@ -1517,14 +1611,15 @@
     checkRequired: function () {
       var req = this.cfg && this.cfg.required; if (!req) return true;
       for (var i = 0; i < req.length; i++) {
-        var k = req[i][0];
-        if (String(this.state[k] == null ? '' : this.state[k]).trim()) continue;
-        if (this._reqWarned === k) return true;
-        this._reqWarned = k;
+        var k = req[i][0], st0 = this.state, ks = String(k).split('|');   // 'a|b' = 그중 하나라도 채우면 통과
+        if (ks.some(function (x) { return String(st0[x] == null ? '' : st0[x]).trim(); })) continue;
+        this._reqWarned = this._reqWarned || {};
+        if (this._reqWarned[k]) continue;   // 이미 안내한 칸은 비운 채 저장해도 된다(다음 필수 칸은 계속 검사)
+        this._reqWarned[k] = true;
         // 탭이 보이는 모바일에서만 입력 탭으로 전환(PC에서 호출하면 미리보기에 hide가 붙는다)
         var tabs = document.querySelector('.tabs');
         if (this.showPane && tabs && getComputedStyle(tabs).display !== 'none') this.showPane('input');
-        var el = document.getElementById('f-' + k);
+        var el = document.getElementById('f-' + ks[0]);
         if (el) { el.classList.add('need'); el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
         this.toast(req[i][1] + ' (비운 채로 저장하려면 한 번 더 누르세요)');
         return false;

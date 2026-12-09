@@ -912,6 +912,84 @@
         '<li>스토킹, 특수폭행, 폭행치상, 상해, 성범죄는 처벌불원서를 내도 <b>사건이 끝나지 않습니다</b>.</li>' +
       '</ul></div>';
   }
+  // 12/09 탄원서(선처·엄벌). 틀 = 법원 [형사] 탄원서(사건·피고인·탄원인·날짜·서명·받는 곳). 본문은 단락별 질문형 안내만(완성 예문 없음)
+  var PT_PARAS = {
+    lenient: [
+      ['ptP1', '어떤 사이인가요?', '언제부터, 얼마나 자주, 어떤 자리에서 알고 지냈나요?'],
+      ['ptP2', '직접 본 평소 모습', '성품을 꾸미는 말보다, 직접 보고 겪은 일 한두 가지를 적어 보세요.'],
+      ['ptP3', '사건 뒤 스스로 한 일', '사과, 치료, 교육 이수, 차량 처분처럼 실제로 한 일만 적어 보세요.'],
+      ['ptP4', '피해 회복 노력', '피해자에게 사과하거나 합의·배상을 했나요? 아직이라면 어떤 노력을 하고 있나요?'],
+      ['ptP5', '가족·생활 사정', '구금되거나 일을 못 하게 되면 가족 가운데 누가 어떻게 곤란해지나요?'],
+      ['ptP6', '앞으로 곁에서 할 일', '다시 그런 일이 없도록 탄원인이 맡을 몫은 무엇인가요?'],
+    ],
+    strict: [
+      ['ptP1', '사건과 어떤 관계인가요?', '피해자 본인인지, 가족인지, 사건을 아는 사람인지와 사건을 어떻게 겪었는지 적어 보세요.'],
+      ['ptP2', '피해와 지금 겪는 어려움', '어떤 피해를 입었고, 몸·마음·생활·경제적으로 지금 어떤 어려움이 있나요?'],
+      ['ptP3', '사건 뒤 가해자의 태도', '사과나 피해 회복 시도가 있었나요? 합의를 강요하거나 연락으로 괴롭힌 일이 있었나요?'],
+      ['ptP4', '바라는 점', '수사기관이나 재판부에 무엇을 바라나요?'],
+    ],
+  };
+  function petitionForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var strict = cfg.ptKind === 'strict';
+    var paras = PT_PARAS[strict ? 'strict' : 'lenient'];
+    var roles = strict
+      ? pick('ptRole', 'victim', '피해자 본인') + pick('ptRole', 'family', '피해자 가족') + pick('ptRole', 'third', '그 밖의 사람')
+      : pick('ptRole', 'family', '가족') + pick('ptRole', 'friend', '친구·지인·동료') + pick('ptRole', 'victim', '피해자');
+    return '' +
+      '<div class="form-sec"><h2>어디에 내나요</h2>' +
+        '<div class="aw-chips small">' + pick('ptTo', 'police', '경찰서 (수사 중)') + pick('ptTo', 'spo', '공소청 (송치 후)') + pick('ptTo', 'court', '법원 (재판 중)') + '</div>' +
+        '<p class="field-help" id="ptToHelp"></p>' +
+        '<div class="row2">' + lf('ptAgency', '기관 이름', '서울○○지방법원') + '<div class="field"><label id="ptDeptLabel">재판부 (선택)</label><input id="f-ptDept" placeholder="제○형사단독" oninput="Formda.app.onField(\'ptDept\', this.value)"></div></div>' +
+        '<div class="row2"><div class="field"><label id="ptCaseLabel">사건번호</label><input id="f-ptCaseNo" placeholder="2026고단1234" oninput="Formda.app.onField(\'ptCaseNo\', this.value)"></div>' + lf('ptCrime', '죄명 (선택)', '예: 도로교통법위반(음주운전)') + '</div>' +
+        '<p class="field-help" id="ptCaseHelp"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2 id="ptOfH">피고인</h2>' +
+        '<div class="row2">' + lf('ptOf', '성명', '이준호') + lf('ptOfBirth', '생년월일 (선택)', '', 'date') + '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>탄원인 (작성자)</h2>' +
+        '<div class="aw-chips small np-chips">' + roles + '</div>' +
+        '<p class="field-help" id="ptRoleHelp"></p>' +
+        '<div class="row2">' + lf('ptName', '성명', '김정숙') + lf('ptBirth', '생년월일', '', 'date') + '</div>' +
+        lf('ptAddr', '주소', '서울시 ...') +
+        '<div class="row2">' + lf('ptTel', '연락처', '010-0000-0000') + lf('ptJob', '직업 (선택)', '예: 자영업, 회사원') + '</div>' +
+        '<p class="field-help pt-gap">공무원이 탄원서를 쓰는 것을 직접 금지한 법령은 확인되지 않지만, 직위를 내세우면 공무원 행동강령(국가공무원 기준, 지방공무원은 소속 기관 행동강령)의 직위 사적 이용 문제가 될 수 있습니다. 직업 칸은 비우거나 "공무원"처럼만 적어도 됩니다. 걱정되면 소속 기관 행동강령책임관에게 확인하세요.</p>' +
+        '<div class="field"><label id="ptRelLabel">' + (strict ? '관계 (선택)' : '피고인과의 관계') + '</label><input id="f-ptRel" placeholder="' + (strict ? '예: 피해자 본인 / 피해자의 어머니' : '예: 피고인의 이모 / 직장 동료') + '" oninput="Formda.app.onField(\'ptRel\', this.value)"></div>' +
+        sealField(cfg, '도장·서명 이미지 (선택)') +
+      '</div>' +
+      '<div class="form-sec"><h2>탄원 내용</h2>' +
+        '<p class="field-help pt-gap">질문에 답하듯 탄원인이 <b>직접 보고 겪은 일</b>을 적으세요. 빈 칸은 문서에서 빠집니다. 인터넷 예문을 옮긴 글은 진정성을 인정받기 어려워 폼다는 예문을 넣지 않습니다. 본문은 한 장(약 1,000자)에 들어가도록 되어 있습니다.</p>' +
+        paras.map(function (p) {
+          return '<div class="field"><label>' + p[1] + '</label><textarea id="f-' + p[0] + '" rows="3" placeholder="' + p[2] + '" oninput="Formda.app.onField(\'' + p[0] + '\', this.value)"></textarea>' +
+            (p[0] === 'ptP4' && !strict ? '<p class="field-help">2026년 7월 1일 이후 기소된 사건부터 양형기준은 <b>공탁</b>을 피해자 의견과 공탁금 회수 가능성 등을 따져 실질적인 피해 회복일 때만 감경 인자로 봅니다. 공탁만 했다면 그렇다고 사실대로 적으세요.</p>' : '') +
+            (p[0] === 'ptP2' && strict ? '<p class="field-help" id="ptVictimHelp"></p>' : '') +
+          '</div>';
+        }).join('') +
+        '<div class="field"><label>맺음 문장 (선택)</label><input id="f-ptClose" placeholder="비우면 표준 문장이 들어갑니다." oninput="Formda.app.onField(\'ptClose\', this.value)"></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>첨부와 연명부</h2>' +
+        '<div class="field"><label>함께 낼 서류 (선택)</label><div class="aw-chips small">' + multi('ptAtt', 'idc', '신분증 사본') + multi('ptAtt', 'emp', '재직증명서') + multi('ptAtt', 'fam', '가족관계증명서') + '</div>' +
+          '<p class="field-help">법원·경찰이 첨부를 요구하는 규정은 찾을 수 없고, 탄원인이 실제 있는 사람이고 관계가 맞는다는 것을 보여 주려고 붙이는 관행입니다. 신분증 사본은 주민등록번호 뒷자리를 가리세요.</p></div>' +
+        lf('ptAttEtc', '그 밖의 첨부 (선택)', '예: 교육 수료증 사본 1부') +
+        '<div class="aw-chips small np-chips">' + pick('ptList', 'on', '연명부를 둘째 장으로 붙이기') + '</div>' +
+        '<div id="ptListBox" style="display:none">' +
+          '<div class="field"><label>연명부에 미리 적을 이름 (선택)</label><textarea id="f-ptListN" rows="3" placeholder="한 줄에 한 명. 예) 홍길동, 직장 동료" oninput="Formda.app.onField(\'ptListN\', this.value)"></textarea><p class="field-help np-warnline" id="ptListWarn" style="display:none"></p></div>' +
+        '</div>' +
+        '<p class="field-help pt-gap">연명부에는 동의하는 사람이 이름과 관계를 적고 <b>각자 직접 서명</b>합니다. 주민등록번호는 받지 않습니다. 다른 사람 이름을 대신 적고 서명하면 사문서위조가 될 수 있습니다. 비우면 빈 줄 15칸이 나옵니다.</p>' +
+        lf('date', '작성일자', '', 'date') +
+      '</div>' +
+      '<div class="form-sec"><h2>내기 전에 꼭 확인하세요</h2><ul class="np-warn">' +
+        '<li>탄원서는 수사기관과 법원이 처분이나 형을 정할 때 참고하는 자료입니다(법원은 형법 제51조의 사정을 참작). <b>결과를 보장하지 않습니다</b>.</li>' +
+        (strict
+          ? '<li>서명을 받으려고 돌리거나 인터넷에 올리며 거짓 사실을 퍼뜨리면 명예훼손(형법 제307조 제2항), 처벌받게 할 목적으로 없는 일을 꾸며 신고하면 무고(제156조)가 될 수 있습니다.</li>' +
+            '<li>성범죄 사건은 피해자를 알아볼 수 있는 정보를 피해자 동의 없이 인터넷·인쇄물 등에 공개하면 안 됩니다(성폭력처벌법 제24조 제2항). 실명이 없어도 누구인지 알 수 있으면 처벌될 수 있으니, 온라인으로 서명을 모을 때 특히 조심하세요.</li>'
+          : '<li><b>피해자를 탓하거나 오해라고 몰아가는 문장</b>, 무죄를 주장하는 내용은 오히려 불리하게 읽힐 수 있습니다. 피고인 쪽이 피해자를 모욕하거나 인적사항을 드러내면 성범죄 양형기준상 가중 요소(2차 피해 야기)가 될 수 있습니다.</li>' +
+            '<li>피고인 쪽이 합의하려고 피해자를 계속 괴롭히거나 부당하게 압박하면 양형기준상 가중 요소(합의 시도 중 피해 야기)가 됩니다.</li>') +
+        '<li>수사 단계에 낸 탄원서도 기소되면 재판 기록에 들어가, 피고인·변호인과 위임장을 낸 피고인 가족이 열람·복사할 수 있습니다(형사소송법 제35조). 주소·연락처가 상대에게 보일 수 있습니다.</li>' +
+        '<li>다른 사람 이름으로 쓰거나 대신 서명하면 사문서위조가 될 수 있습니다.</li>' +
+      '</ul></div>';
+  }
   // 12/03 합의서 형사·폭행·교통사고 종류. 경찰 합의서 서식 문장 + 처벌불원서 별지(선택)
   function crimAgreeForm(cfg) {
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
@@ -968,6 +1046,7 @@
   // 차용증 / 위임장 (legal) - cfg.variant로 분기
   function legalForm(cfg) {
     if (cfg.variant === 'nonpros') return nonprosForm(cfg);
+    if (cfg.variant === 'petition') return petitionForm(cfg);
     if (cfg.variant === 'pledge') {
       return '' +
         '<div class="form-sec"><h2>채권자 (받는 사람)</h2>' +

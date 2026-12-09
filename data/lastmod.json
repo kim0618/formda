@@ -1,23 +1,23 @@
 {
  "category/business.html": [
-  "2026-12-03",
-  "69f0934c1105"
+  "2026-12-09",
+  "64f5c4ba69e4"
  ],
  "category/job.html": [
   "2026-12-03",
   "d9d4c991a6d4"
  ],
  "category/life.html": [
-  "2026-12-03",
-  "35e5228453c1"
+  "2026-12-09",
+  "58dc0e0f9468"
  ],
  "category/text.html": [
   "2026-11-23",
   "e31aea5dfce4"
  ],
  "index.html": [
-  "2026-12-03",
-  "ff249735ca25"
+  "2026-12-09",
+  "ff93fdb912e8"
  ],
  "pages/about.html": [
   "2026-12-01",
@@ -166,6 +166,10 @@
  "tools/pdf-watermark.html": [
   "2026-08-25",
   "c96729ca86e3"
+ ],
+ "tools/petition.html": [
+  "2026-12-09",
+  "111044fb4883"
  ],
  "tools/qr.html": [
   "2026-08-25",
