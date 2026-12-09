@@ -10,6 +10,9 @@
   }
 
   function businessInvoiceForm(cfg) {
+    if (cfg.kpKind) return keepForm(cfg);
+    var dep = !!cfg.depKind;   // 12/09 입금표: 입금일·입금 방법, 내역·금액 행, 외상 잔액
+    var depPick = function (val) { return '<button type="button" data-pick="depMethod" data-v="' + val + '" onclick="Formda.app.pickVal(\'depMethod\', \'' + val + '\')">' + val + '</button>'; };
     var vatBlock = cfg.showVat
       ? '<div class="field"><label>부가세</label>' +
           '<select id="f-vat" onchange="Formda.app.onField(\'vat\', this.value)">' +
@@ -69,15 +72,33 @@
           : '') +
       '</div>' +
 
+      // 3-0. 입금 정보 (입금표)
+      (dep
+        ? '<div class="form-sec"><h2>입금 정보</h2>' +
+            '<div class="row2"><div class="field"><label>입금일</label><input id="f-depDate" type="date" oninput="Formda.app.onField(\'depDate\', this.value)"></div><div class="field"></div></div>' +
+            '<div class="field"><label>입금 방법</label><div class="aw-chips small">' + depPick('현금') + depPick('계좌이체') + depPick('수표') + '</div></div>' +
+          '</div>'
+        : '') +
+
       // 3. 품목과 금액
-      '<div class="form-sec"><h2>품목과 금액</h2>' +
-        '<table class="items items-biz">' +
-          '<colgroup><col style="width:32%"><col style="width:18%"><col style="width:13%"><col style="width:27%"><col style="width:10%"></colgroup>' +
-          '<thead><tr><th>품목</th><th>규격</th><th>수량</th><th>단가</th><th></th></tr></thead>' +
+      '<div class="form-sec"><h2>' + (dep ? '입금 내역' : '품목과 금액') + '</h2>' +
+        (dep
+          ? '<table class="items">' +
+              '<colgroup><col style="width:36%"><col style="width:30%"><col style="width:29%"><col style="width:5%"></colgroup>' +
+              '<thead><tr><th>내역</th><th>비고</th><th>금액</th><th></th></tr></thead>'
+          : '<table class="items items-biz">' +
+              '<colgroup><col style="width:32%"><col style="width:18%"><col style="width:13%"><col style="width:27%"><col style="width:10%"></colgroup>' +
+              '<thead><tr><th>품목</th><th>규격</th><th>수량</th><th>단가</th><th></th></tr></thead>') +
           '<tbody id="rows"></tbody>' +
         '</table>' +
-        '<button class="addrow" id="addRowBtn" type="button" onclick="Formda.app.addRow()">+ 품목 추가</button>' +
-        '<p class="field-help" id="rowLimit" style="display:none">무료는 한 페이지 분량까지 작성할 수 있어요. 더 많은 품목·여러 페이지는 추후 지원할 예정입니다.</p>' +
+        '<button class="addrow" id="addRowBtn" type="button" onclick="Formda.app.addRow()">+ ' + (dep ? '내역' : '품목') + ' 추가</button>' +
+        (dep
+          ? '<div class="sub mt">외상 잔액 정산 (선택)</div>' +
+            '<div class="row2"><div class="field"><label>입금 전 잔액 (원)</label><input id="f-prevBalance" inputmode="numeric" placeholder="비우면 정산 줄이 빠집니다" oninput="Formda.app.onMoney(\'prevBalance\', this)"></div><div class="field"></div></div>' +
+            '<p class="field-help">거래처가 갚아야 할 외상 잔액을 적으면 "이번 입금액"과 "남은 잔액"이 자동으로 계산됩니다.</p>' +
+            '<p class="field-help">입금표는 돈을 받았다는 확인용입니다. 사업자가 비용 증빙으로 받아 둬야 하는 세금계산서·현금영수증·신용카드 매출전표·계산서를 원칙적으로 대신하지 못합니다(법인세법 제116조, 소득세법 제160조의2).</p>'
+          : '') +
+        '<p class="field-help" id="rowLimit" style="display:none">무료는 한 페이지 분량까지 작성할 수 있어요. ' + (dep ? '내역이 더 많으면 입금표를 한 장 더 만들어 주세요.' : '더 많은 품목·여러 페이지는 추후 지원할 예정입니다.') + '</p>' +
         (vatBlock ? '<div style="margin-top:14px">' + vatBlock + '</div>' : '') +
         (cfg.balance
           ? '<div class="sub mt">미수금 정산 (선택)</div>' +
@@ -124,6 +145,57 @@
           '<textarea id="f-note" rows="2" placeholder="유효기간, 입금계좌 등" ' +
           'oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
       '</details>';
+  }
+
+  // 12/09 입금표 내역 행: 내역(name)·비고(spec)·금액(price), 수량은 1
+  function depositRows(items) {
+    var calc = root.Formda.calc;
+    return items.map(function (it, i) {
+      var priceVal = it.price ? it.price.toLocaleString('ko-KR') : '';
+      return '<tr>' +
+        '<td><input value="' + calc.esc(it.name) + '" placeholder="예: 물품대금" oninput="Formda.app.onName(' + i + ', this.value)"></td>' +
+        '<td><input value="' + calc.esc(it.spec || '') + '" placeholder="비고" oninput="Formda.app.onSpec(' + i + ', this.value)"></td>' +
+        '<td><input inputmode="numeric" value="' + priceVal + '" placeholder="0" oninput="Formda.app.onPrice(' + i + ', this)"></td>' +
+        '<td style="text-align:center"><button class="del" type="button" onclick="Formda.app.delRow(' + i + ')">×</button></td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  // 12/09 현금보관증(영수증 도구 종류): 맡긴 사람·보관인·금액·목적·돌려줄 날과 방법·약정. 사업자 칸 없음
+  function keepForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var dateF = function (id, label) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" type="date" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
+    var person = function (p, who) {
+      return '<div class="row2">' + lf(p + 'Name', '성명', who) + dateF(p + 'Birth', '생년월일') + '</div>' +
+        '<div class="row2">' + lf(p + 'Tel', '연락처', '010-0000-0000') + '<div class="field"></div></div>' +
+        lf(p + 'Addr', '주소', '서울시 ○○구 ○○로 12');
+    };
+    return '' +
+      '<div class="form-sec"><h2>맡긴 사람 (돈 주인)</h2>' + person('kpOwn', '김민수') + '</div>' +
+      '<div class="form-sec"><h2>보관인 (돈을 맡는 사람)</h2>' + person('kp', '이영희') +
+        sealField(cfg, '보관인 도장·서명 이미지 (선택)') + '</div>' +
+      '<div class="form-sec"><h2>맡긴 돈</h2>' +
+        '<div class="row2"><div class="field"><label>보관 금액 (원)</label><input id="f-kpAmt" inputmode="numeric" placeholder="0" oninput="Formda.app.onMoney(\'kpAmt\', this)"></div>' +
+          '<div class="field"><label>작성일 (맡긴 날)</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div></div>' +
+        lf('kpPurpose', '보관 목적 (선택)', '예: 해외 출장 기간 동안 맡겨 두는 돈') +
+        '<p class="field-help">목적이나 용도를 정해 맡긴 돈을 맡은 사람이 그 취지에 반해 쓰면 횡령죄가 될 수 있습니다(대법원 94도2076). 무엇 때문에 맡기는지 적어 두면 나중에 다툼을 줄입니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>돌려줄 날·방법</h2>' +
+        '<div class="field"><label>돌려줄 날</label><div class="aw-chips small">' + pick('kpRetType', 'date', '날짜를 정함') + pick('kpRetType', 'demand', '요구하면 바로') + '</div></div>' +
+        '<div id="kpRetDateBox">' + dateF('kpRetDate', '반환 기일') +
+          '<p class="field-help need-warn" id="kpRetWarn" style="display:none;color:#b91c1c">반환 기일이 작성일보다 앞입니다. 날짜를 확인하세요.</p></div>' +
+        '<p class="field-help" id="kpRetHelp" style="margin-bottom:14px"></p>' +
+        '<div class="field"><label>돌려줄 방법</label><div class="aw-chips small">' + pick('kpRetMethod', 'cash', '현금') + pick('kpRetMethod', 'account', '계좌이체') + '</div></div>' +
+        '<div id="kpAcctBox">' + lf('kpRetAcct', '받을 계좌', '○○은행 123-456-789012 (예금주 김민수)') + '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>약속</h2>' +
+        '<div class="field"><label>문서에 넣을 약속</label><div class="aw-chips small">' + multi('kpTerms', 'nouse', '동의 없이 쓰지 않음') + multi('kpTerms', 'return', '돌려줄 때 보관증 회수') + '</div>' +
+          '<p class="field-help">맡은 사람은 맡긴 사람의 동의 없이 맡은 돈을 쓰지 못합니다(민법 제694조). 돈을 다 돌려준 보관인은 보관증을 돌려 달라고 할 수 있습니다(민법 제475조). 돌려받아 두면 같은 돈을 다시 달라는 다툼을 줄일 수 있습니다.</p></div>' +
+        '<div class="field"><label>맡긴 사람 확인란</label><div class="aw-chips small">' + pick('kpOwnSign', 'on', '맡긴 사람 서명 칸 넣기') + '</div></div>' +
+        '<div class="field"><label>특약 (선택)</label><textarea id="f-note" rows="2" placeholder="예: 보관 중 분실·도난은 보관인이 책임진다" oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
+        '<p class="field-help np-guide">빌려주는 돈이라면 <a href="/tools/loan.html">차용증</a>을 쓰세요. 제목이 현금보관증인 문서에 "차용금액"이라고 적은 사건에서 법원이 빌려준 돈(소비대차)으로 본 예가 있습니다(인천지방법원 2020가합58426, 항소심 서울고등법원 2022나14934, 대법원 2024다254387로 확정). 공증을 받으려면 공증사무소에 어떤 방식이 되는지 먼저 확인하세요.</p>' +
+      '</div>';
   }
 
   // 품목 입력행 (수량/단가 콤마·자릿수 제한은 app 핸들러에서)
@@ -1624,6 +1696,7 @@
     'expense': expenseForm,
     'handover': handoverForm,
     expenseRows: expenseRows,
+    depositRows: depositRows,
     handoverRows: handoverRows,
     payslipEarnRows: payslipEarnRows,
     payslipDeductRows: payslipDeductRows,

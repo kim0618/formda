@@ -606,6 +606,37 @@ table + .lg-sec, .lg-parties + .lg-sec { margin-top: 18px; }   /* 11/27: 표에 
 .ex-info .v span { vertical-align: middle; }
 .ex-amount-kr { margin-top: -1px; border: 1px solid #c6cad1; border-top: none; padding: 9px 12px; font-size: 13px; font-weight: 700; text-align: right; }
 
+/* 입금표 (receipt 도구 depKind, 12/09) */
+.dp-info { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 12px; table-layout: fixed; }
+.dp-info td { border: 1px solid #c6cad1; padding: 8px 10px; }
+.dp-info .k { background: #f5f6f8; color: #555; font-weight: 600; width: 15%; text-align: center; white-space: nowrap; }
+.rc-items.dp-items { margin-bottom: 12px; }
+.dp-bal { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 18px; table-layout: fixed; }
+.dp-bal td { border: 1px solid #c6cad1; padding: 8px 10px; }
+.dp-bal .k { background: #f5f6f8; color: #555; font-weight: 600; text-align: center; white-space: nowrap; width: 15%; }
+.dp-bal .v { text-align: right; overflow-wrap: anywhere; }
+
+/* 현금보관증 (receipt 도구 kpKind, 12/09) */
+.kp-page { display: flex; flex-direction: column; min-height: 1011px; }
+.kp-amount { margin-bottom: 16px; }
+.kp-tbl, .kp-sign { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: fixed; }
+.kp-tbl { margin-bottom: 12px; }
+.kp-tbl td, .kp-sign td, .kp-tbl th, .kp-sign th { border: 1px solid #c6cad1; padding: 8px 10px; word-break: break-word; overflow-wrap: anywhere; }
+.kp-tbl .k, .kp-sign .k { background: #f5f6f8; color: #555; font-weight: 600; width: 14%; text-align: center; white-space: nowrap; }
+.kp-side { width: 9%; background: #eef0f3; font-weight: 700; text-align: center; line-height: 1.4; }
+.kp-tbl2 .k { width: 23%; }
+.kp-confirm { margin: 10px 0 12px; }
+.kp-terms { margin: 0 0 10px; padding-left: 22px; font-size: 13px; line-height: 1.85; }
+.kp-note { font-size: 12.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; max-height: 88px; overflow: hidden; margin-bottom: 6px; }
+.kp-note b { margin-right: 6px; }
+.kp-foot { margin-top: auto; padding-top: 14px; }
+.kp-date { text-align: center; font-size: 15px; letter-spacing: 2px; margin-bottom: 14px; }
+.kp-sig { color: #555; font-size: 11.5px; margin-left: 10px; }
+.kp-sign .qt-seal-img { vertical-align: middle; margin-left: 6px; }
+.kp-ownsign { margin-top: 14px; font-size: 13px; text-align: right; overflow-wrap: anywhere; }
+.kp-ownsign b { font-weight: 700; }
+.kp-to { margin-top: 18px; font-size: 16px; font-weight: 700; min-height: 22px; overflow-wrap: anywhere; }
+
 /* 품의서 (expense 도구 pmKind, 12/09) */
 .pm-boxes { display: flex; align-items: flex-start; gap: 6px; flex: none; }
 .pm-page .ex-info .v { word-break: break-word; }

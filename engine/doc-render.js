@@ -248,7 +248,12 @@
       '<table class="rc-items"><colgroup><col style="width:38%"><col style="width:16%"><col style="width:12%"><col style="width:17%"><col style="width:17%"></colgroup>' +
         '<thead><tr><th>품　목</th><th>규격</th><th>수량</th><th>단가</th><th>금액</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       (state.note ? '<div class="qt-note">' + esc(state.note) + '</div>' : '') +
-      '<table class="qt-supplier rc-supplier"><tbody>' +
+      rcSupplier(state, cfg);
+    return wrap(inner, opts);
+  }
+  // 영수증·입금표 공급자(돈을 받은 쪽) 표
+  function rcSupplier(state, cfg) {
+    return '<table class="qt-supplier rc-supplier"><tbody>' +
         '<tr><th class="qt-side" rowspan="6">공급자</th><td class="k">등록번호</td><td class="v">' + (esc(state.fromReg) || '&nbsp;') + '</td></tr>' +
         '<tr><td class="k">상　호</td><td class="v">' + (esc(state.from) || '&nbsp;') + '</td></tr>' +
         '<tr><td class="k">대표자</td><td class="v"><span>' + (esc(state.fromCeo) || '&nbsp;') + '</span>' + sealHTML(state, cfg) + '</td></tr>' +
@@ -256,6 +261,91 @@
         '<tr><td class="k">업태/종목</td><td class="v">' + (esc(state.fromBiz) || '&nbsp;') + '</td></tr>' +
         '<tr><td class="k">전　화</td><td class="v">' + (esc(state.fromTel) || '&nbsp;') + '</td></tr>' +
       '</tbody></table>';
+  }
+
+  // ===== 12/09 입금표 (영수증 도구 depKind) =====
+  // 법정 서식 없음. 영수증 틀 + 입금일·입금 방법 + 내역(내역·비고·금액) + 외상 잔액 정산(입금 전 잔액이 있을 때만)
+  function renderDeposit(state, cfg, opts) {
+    var s = state, t = calc.totals(state.items, '0', false);
+    var minRows = opts.single ? 4 : (cfg.maxItems || 8);
+    var n = Math.max(state.items.length, minRows), rows = '';
+    for (var k = 0; k < n; k++) {
+      var it = state.items[k];
+      if (!it) { rows += '<tr class="qt-er"><td></td><td></td><td></td><td></td></tr>'; continue; }
+      var line = (it.qty || 0) * (it.price || 0);
+      rows += '<tr><td class="c">' + (k + 1) + '</td><td class="l">' + (esc(it.name) || '') + '</td><td class="l">' + (esc(it.spec) || '') + '</td><td class="r">' + (line ? comma(line) : '') + '</td></tr>';
+    }
+    var hasPrev = s.prevBalance !== '' && s.prevBalance != null, prev = Number(s.prevBalance) || 0, rest = prev - t.total;
+    var bal = hasPrev
+      ? '<table class="dp-bal"><tbody><tr><td class="k">입금 전 잔액</td><td class="v">' + comma(prev) + ' 원</td>' +
+          '<td class="k">이번 입금액</td><td class="v">' + comma(t.total) + ' 원</td>' +
+          '<td class="k">남은 잔액</td><td class="v' + (rest < 0 ? ' pm-neg' : '') + '"><b>' + (rest < 0 ? '-' + comma(-rest) : comma(rest)) + ' 원</b></td></tr></tbody></table>'
+      : '';
+    var inner =
+      '<div class="rc-title">' + esc(cfg.docTitle) + '</div>' +
+      '<div class="qt-meta"><span>No. ' + (esc(s.no) || '') + '</span>' +
+        '<span>' + (s.date ? cfg.dateLabel + ' : ' + esc(s.date) : '') + '</span></div>' +
+      '<div class="rc-recv">' + recvHTML(s.to, cfg.recipientSuffix, true) + '</div>' +
+      '<div class="rc-amount">' +
+        '<div class="rc-amount-kr">일금 ' + (t.total > 0 ? calc.korAmount(t.total) + '원정' : '') + '</div>' +
+        '<div class="rc-amount-num">₩ ' + comma(t.total) + '</div></div>' +
+      '<div class="rc-confirm">위 금액을 정히 영수합니다.</div>' +
+      '<table class="dp-info"><tbody><tr><td class="k">입금일</td><td class="v">' + (korDate(s.depDate) || '&nbsp;') + '</td>' +
+        '<td class="k">입금 방법</td><td class="v">' + (esc(s.depMethod) || '&nbsp;') + '</td></tr></tbody></table>' +
+      '<table class="rc-items dp-items"><colgroup><col style="width:8%"><col style="width:40%"><col style="width:30%"><col style="width:22%"></colgroup>' +
+        '<thead><tr><th>No</th><th>내　역</th><th>비　고</th><th>금　액</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      bal +
+      (s.note ? '<div class="qt-note">' + esc(s.note) + '</div>' : '') +
+      rcSupplier(s, cfg);
+    return wrap(inner, opts);
+  }
+
+  // ===== 12/09 현금보관증 (영수증 도구 kpKind) =====
+  // 개인 간 법정 서식 없음. 금액 표기·"위의 금액을 정히 보관합니다"는 관공서 금전 보관증(출입국관리법 시행규칙 별지26 등) 원문,
+  // 약정은 민법 694(동의 없이 사용 금지)·698·699(언제든 반환 청구, 소비임치는 702)·475(채권증서 반환)
+  function renderKeep(state, cfg, opts) {
+    var s = state, amt = Number(s.kpAmt) || 0;
+    var terms = String(s.kpTerms || '').split('|');
+    var demand = s.kpRetType === 'demand' || !s.kpRetDate;
+    var when = demand ? '맡긴 사람이 돌려 달라고 하면 즉시' : korDate(s.kpRetDate) + '까지';
+    var how = s.kpRetMethod === 'account' ? (s.kpRetAcct ? '위 계좌로 이체하여' : '맡긴 사람의 계좌로 이체하여') : '현금으로';
+    var list = [];
+    if (terms.indexOf('nouse') >= 0) list.push('보관인은 맡긴 사람의 동의 없이 위 금액을 사용하지 않습니다.');
+    list.push('보관인은 위 금액을 ' + when + ' 맡긴 사람에게 ' + how + ' 돌려드립니다.');
+    if (terms.indexOf('return') >= 0) list.push('위 금액을 돌려받을 때 맡긴 사람은 이 보관증을 보관인에게 돌려줍니다.');
+    var row = function (k, v) { return '<tr><td class="k">' + k + '</td><td class="v" colspan="3">' + v + '</td></tr>'; };
+    var person = function (nm, birth, addr, tel) {
+      return '<tr><td class="k">성　명</td><td class="v">' + vOr(nm) + '</td><td class="k">생년월일</td><td class="v">' + (korDate(birth) || '&nbsp;') + '</td></tr>' +
+        row('주　소', vOr(addr)) + row('연락처', vOr(tel));
+    };
+    var inner =
+      '<div class="kp-page">' +
+        '<div class="rc-title">' + esc(cfg.docTitle) + '</div>' +
+        '<div class="rc-amount kp-amount">' +
+          '<div class="rc-amount-kr">一金 ' + (amt > 0 ? calc.korAmount(amt) + '원整' : '') + '</div>' +
+          '<div class="rc-amount-num">(₩ ' + comma(amt) + ')</div></div>' +
+        '<table class="kp-tbl"><tbody>' +
+          '<tr><th class="kp-side" rowspan="3">맡긴<br>사람</th>' + person(s.kpOwnName, s.kpOwnBirth, s.kpOwnAddr, s.kpOwnTel).replace(/^<tr>/, '') +
+        '</tbody></table>' +
+        '<table class="kp-tbl kp-tbl2"><tbody>' +
+          (s.kpPurpose ? row('보관 목적', esc(s.kpPurpose)) : '') +
+          row('돌려줄 날', demand ? '맡긴 사람이 요구할 때' : korDate(s.kpRetDate)) +
+          row('돌려줄 방법', s.kpRetMethod === 'account' ? '계좌이체' + (s.kpRetAcct ? ' · ' + esc(s.kpRetAcct) : '') : '현금') +
+        '</tbody></table>' +
+        '<div class="rc-confirm kp-confirm">위의 금액을 정히 보관합니다.</div>' +
+        '<ol class="kp-terms">' + list.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
+        (s.note ? '<div class="kp-note"><b>특약</b> ' + esc(s.note) + '</div>' : '') +
+        '<div class="kp-foot">' +
+          '<div class="kp-date">' + korDate(s.date) + '</div>' +
+          '<table class="kp-sign"><tbody>' +
+            '<tr><th class="kp-side" rowspan="3">보관인</th><td class="k">성　명</td><td class="v"><span>' + vOr(s.kpName) + '</span><span class="kp-sig">(서명 또는 인)</span>' + (s.sealImg ? '<img class="qt-seal-img" src="' + s.sealImg + '" alt="도장">' : '') + '</td>' +
+              '<td class="k">생년월일</td><td class="v">' + (korDate(s.kpBirth) || '&nbsp;') + '</td></tr>' +
+              row('주　소', vOr(s.kpAddr)) + row('연락처', vOr(s.kpTel)) +
+          '</tbody></table>' +
+          (s.kpOwnSign === 'on' ? '<div class="kp-ownsign">위 내용을 확인하고 위 금액을 맡겼습니다.　맡긴 사람　<b>' + vOr(s.kpOwnName) + '</b>　(서명 또는 인)</div>' : '') +
+          '<div class="kp-to">' + (s.kpOwnName ? esc(s.kpOwnName) + ' 귀하' : '') + '</div>' +
+        '</div>' +
+      '</div>';
     return wrap(inner, opts);
   }
 
@@ -2197,6 +2287,8 @@
   // 무료: 항상 1페이지 (품목은 app에서 14개로 캡). cfg.layout으로 문서별 레이아웃 분기
   function businessInvoice(state, cfg, opts) {
     opts = opts || {};
+    if (cfg.kpKind) return renderKeep(state, cfg, opts);
+    if (cfg.depKind) return renderDeposit(state, cfg, opts);
     if (cfg.layout === 'receipt') return renderReceipt(state, cfg, opts);
     return renderDefault(state, cfg, opts);
   }
