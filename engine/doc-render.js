@@ -891,6 +891,25 @@
     var colgroup = widths ? '<colgroup>' + widths.map(function (w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup>' : '';
     return '<table class="rs-table">' + colgroup + '<thead>' + thead + '</thead><tbody>' + rows + '</tbody></table>';
   }
+  // 알바 이력서 근무 가능 시간에 밤 10시 이후·아침 6시 전이 들어 있는지(18세 미만 경고용, 12/09).
+  // "18:00", "18시 30분", "오후 9시", "밤 11시"를 시각으로 본다("5시간"은 제외). 오후·저녁·밤이 붙은 시각 뒤의 숫자만 있는 시각은
+  // 같은 오후로 이어 본다("오후 3시~9시"). 접두어 없는 "N시"가 6시 전이면 오후일 수 있어 경고하지 않는다. 22:00 정각 퇴근은 허용
+  function albaNight(txt) {
+    var t = String(txt || ''), night = false, carry = '';
+    var re = /(오전|오후|아침|저녁|밤|새벽)?\s*(\d{1,2})\s*(?::\s*(\d{2})|시(?!간)\s*(?:(\d{1,2})\s*분|(반))?)/g, mt;
+    while ((mt = re.exec(t))) {
+      var pre = mt[1] || '', h = +mt[2], m = mt[5] ? 30 : +(mt[3] || mt[4] || 0), colon = mt[3] != null;
+      if (pre) carry = pre;
+      var eff = pre || carry;
+      if (eff === '새벽' || eff === '오전' || eff === '아침') { if (h < 6) night = true; continue; }
+      if (eff === '오후' || eff === '저녁' || eff === '밤') { if (h < 12) h += 12; else if (h === 12 && eff !== '오후') h = 24; }
+      else if (!colon && h < 6) continue;   // "1시~5시"처럼 오전·오후가 없는 6시 전 숫자는 오후일 수 있어 경고하지 않는다
+      // 밤 10시 정각에 끝나는 것은 허용, 밤 10시부터 시작하는 것("22시부터", "22:00~", "22:00 이후")은 야간
+      var after = t.slice(re.lastIndex).replace(/^\s+/, '');
+      if (h > 22 || (h === 22 && m > 0) || h < 6 || (h === 22 && /^(~|-|–|부터|이후)/.test(after))) night = true;
+    }
+    return night;
+  }
   function renderAlbaResume(state, cfg, opts) {
     var s = state;
     var photo = s.photo ? '<img src="' + s.photo + '" alt="사진">' : '<span>사진<br>3 × 4</span>';
@@ -906,12 +925,35 @@
       '<tr><td class="k">지원 업무</td><td class="v" colspan="3">' + v(s.applyPart) + '</td></tr>' +
       '<tr><td class="k">가능 요일</td><td class="v">' + v(s.availDays) + '</td><td class="k">가능 시간</td><td class="v">' + v(s.availTime) + '</td></tr>' +
       '<tr><td class="k">시작 가능일</td><td class="v">' + v(s.availStart) + '</td><td class="k">희망 기간</td><td class="v">' + v(s.availPeriod) + '</td></tr>' +
+      (cfg.firstKind ? '<tr><td class="k">알바 경력</td><td class="v" colspan="3">없음 (첫 아르바이트)</td></tr>' : '') +
       '<tr><td class="k">보건증·자격</td><td class="v" colspan="3">' + v(String(s.etc || '').split(/\n+/).filter(Boolean).join(' · ')) + '</td></tr>' +
+      (cfg.firstKind && s.fiParent === 'on' ? '<tr><td class="k">부모님 동의</td><td class="v" colspan="3">부모님 동의서 · 가족관계증명서 준비됨</td></tr>' : '') +
       '</tbody></table>';
     var eduCols = [{ key: 'period', cls: 'c' }, { key: 'school', cls: 'l' }, { key: 'major', cls: 'l' }, { key: 'status', cls: 'c' }];
     var carCols = [{ key: 'period', cls: 'c' }, { key: 'company', cls: 'l' }, { key: 'role', cls: 'l', wrap: true }, { key: 'task', cls: 'l' }];
     var eduMin = opts.single ? 2 : (cfg.maxEdu || 2);
     var carMin = opts.single ? 3 : (cfg.maxCareer || 4);
+    // 첫 알바(경력 없음): 경력 표 대신 한 줄, 적은 활동만 표로(빈 채움 행 없음), 자기소개는 세 단으로 크게
+    if (cfg.firstKind) {
+      var acts = (s.acts || []).filter(function (a) { return a && (String(a.period || '').trim() || String(a.act || '').trim() || String(a.role || '').trim()); });
+      var actCols = [{ key: 'period', cls: 'c' }, { key: 'act', cls: 'l' }, { key: 'role', cls: 'l', wrap: true }];
+      // 세 칸은 비어도 늘 둔다(손으로 쓸 자리). 표가 남은 세로 공간을 채워 자기소개 칸이 커진다
+      var fi = [['지원 동기', s.fiMotive], ['나의 장점', s.fiStrength], ['근무 약속', s.fiPromise]];
+      var fiHtml = '<table class="rs-info rs-fi"><colgroup><col style="width:84px"><col></colgroup><tbody>' +
+        fi.map(function (x) { return '<tr><td class="k">' + x[0] + '</td><td class="v rs-fi-t">' + (esc(x[1]) || '&nbsp;') + '</td></tr>'; }).join('') + '</tbody></table>';
+      var innerF =
+        '<div class="rs-page rs-alba rs-first">' +
+        '<div class="rs-title">' + esc(cfg.docTitle) + '</div>' +
+        '<div class="rs-top"><div class="rs-info-wrap">' + info + '</div><div class="rs-photo">' + photo + '</div></div>' +
+        '<div class="rs-sec">희망 근무 조건·경력·보건증</div>' + wish +
+        '<div class="rs-sec">학력사항</div>' + rsTable(s.edu, eduCols, 1, ['기간', '학교명', '전공·학년', '상태'], [22, 32, 30, 16]) +
+        (acts.length ? '<div class="rs-sec">경험·활동</div>' + rsTable(acts, actCols, acts.length, ['기간', '활동', '맡은 일'], [22, 30, 48]) : '') +
+        '<div class="rs-sec">자기소개</div>' + fiHtml +
+        '<div class="rs-foot"><span>' + (s.date ? '작성일 : ' + korDate(s.date) : '') + '</span>' +
+          '<span>지원자 : ' + v(s.name) + ' (인)</span></div>' +
+        '</div>';
+      return wrap(innerF, opts);
+    }
     var inner =
       '<div class="rs-page rs-alba">' +
       '<div class="rs-title">' + esc(cfg.docTitle) + '</div>' +
@@ -2297,7 +2339,7 @@
     wageMonths: wageMonths,   // 고용·임금확인서 입력칸 달 이름
     birthIso: birthIso,   // 영문 재직증명서 생년월일 경고
     loanScheduleOf: loanSchedule,
-    ecPartInfo: ecPartInfo, hmText: hmText, ecMinor: ecMinor, ecAge: ecAge,   // 근로계약서 알바: 요일별 근로시간·주 합계   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
+    ecPartInfo: ecPartInfo, hmText: hmText, ecMinor: ecMinor, ecAge: ecAge, albaNight: albaNight,   // 근로계약서 알바: 요일별 근로시간·주 합계   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
     npGuide: npGuide, npTitle: npTitle,
     ptRecv: ptRecv,   // 탄원서: 받는 곳(시험용)   // 처벌불원서: 죄명 안내·파일 이름
     'business-invoice': businessInvoice,

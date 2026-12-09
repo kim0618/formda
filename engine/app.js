@@ -157,6 +157,13 @@
         if (next.name !== ws.name) ['dept', 'addr', 'tel', 'position'].forEach(function (k) { if (next[k] === ws[k]) next[k] = ''; });
         if (this.cfg.factKind && next.dept && !/^\d{4}-\d{2}-\d{2}$/.test(String(next.dept))) next.dept = '';
       }
+      // 알바 이력서 첫 알바(12/09 재검증): 이름을 바꿔 온 사람에게 새 종류 예시 생년월일을 붙이지 않고(청소년 안내가 엉뚱하게 뜸),
+      // 쓴 자기소개는 종류마다 칸이 달라 옮기지 않으므로 보관된다고 알린다
+      var albaWrote = false;
+      if (this.docType === 'resume' && this.cfg.variant === 'alba' && this.kinds) {
+        if (next.name !== this.sampleState.name && next.birth === this.sampleState.birth) next.birth = '';
+        albaWrote = ['selfIntro', 'fiMotive', 'fiStrength', 'fiPromise'].some(function (k) { return String(cur[k] || '').trim() && cur[k] !== oldSample[k]; });
+      }
       // 탄원서: 고른 제출 단계는 종류를 바꿔도 그대로 둔다. 기관·담당·번호가 예시 그대로였다면 단계가 새 예시와 다를 때 비운다
       if (this.cfg.variant === 'petition') {
         var ps = this.sampleState, PB = ['ptP1', 'ptP2', 'ptP3', 'ptP4', 'ptP5', 'ptP6', 'ptRel', 'ptRole', 'ptClose'];
@@ -206,6 +213,7 @@
       this.updateProfileBar();   // 입력칸을 새로 그려 내 정보 불러오기·지우기 버튼이 숨김 기본값으로 돌아가므로 다시 맞춘다(12/09)
       this.syncKindExtras();
       if (emptied) this.toast('적어 둔 정보와 맞지 않는 영문 예시는 비웠어요. 영문 칸을 채워 주세요.');
+      if (albaWrote) this.toast('쓴 자기소개는 종류마다 따로 보관돼요. 다시 돌아오면 그대로 있어요.');
       var nm = document.getElementById('sealName');
       if (nm && next.sealImg) nm.textContent = '도장 적용됨';
       this.markKindBar();
@@ -387,6 +395,8 @@
       // 알바 이력서 (resume variant 'alba') 필드
       this.setVal('applyPart', s.applyPart); this.setVal('availDays', s.availDays); this.setVal('availTime', s.availTime);
       this.setVal('availStart', s.availStart); this.setVal('availPeriod', s.availPeriod); this.setVal('selfIntro', s.selfIntro);
+      // 12/09 첫 알바 종류: 자기소개 세 칸(종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다)
+      if (this.docType === 'resume' && this.cfg && this.cfg.firstKind) ['fiMotive', 'fiStrength', 'fiPromise'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
       // 증명·증서 가족 필드 (해당 입력칸 없으면 setVal 자동 무시)
       this.setVal('dept', s.dept);
       this.setVal('position', s.position);
@@ -550,6 +560,7 @@
       this.drawRows();
       this.drawEdu();
       this.drawCareer();
+      this.drawAct();
       if (this.cfg && this.cfg.variant === 'award') this.syncAwChips();
       this.renderDoc();
     },
@@ -662,6 +673,7 @@
           career: [{ period: '', company: '', role: '', task: '' }],
           etc: '', date: this.today(),
           applyPart: '', availDays: '', availTime: '', availStart: '', availPeriod: '', selfIntro: '',
+          acts: [{ period: '', act: '', role: '' }], fiMotive: '', fiStrength: '', fiPromise: '', fiParent: '',
         });
         return;
       }
@@ -836,7 +848,7 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent') && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowAmount();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -928,6 +940,29 @@
     },
     syncPick: function () {
       var st = this.state || {};
+      // 12/09 알바 이력서: 생년월일로 만 나이·청소년 여부 안내, 18세 미만이 밤 10시~아침 6시를 적으면 경고
+      var aah = document.getElementById('albaAgeHelp');
+      if (aah && this.docType === 'resume') {
+        // 생년월일: 2010-03-02 / 2010.3.2 / 2010/3/2 / 2010년 3월 2일 / 20100302. 없는 날짜·뒤에 다른 글자가 붙으면 판정하지 않는다
+        var bt = String(st.birth || '').trim(), bm = /^(\d{4})\s*(?:[-.\/]|년)\s*(\d{1,2})\s*(?:[-.\/]|월)\s*(\d{1,2})\s*(?:일)?\.?$/.exec(bt) || /^(\d{4})(\d{2})(\d{2})$/.exec(bt);
+        var td = this.today().split('-'), am = '', nightMsg = '';
+        if (bm) {
+          var by = +bm[1], bmo = +bm[2], bd = +bm[3], dt = new Date(by, bmo - 1, bd);
+          var age = +td[0] - by - ((+td[1] * 100 + +td[2]) < (bmo * 100 + bd) ? 1 : 0);
+          if (dt.getFullYear() === by && dt.getMonth() === bmo - 1 && dt.getDate() === bd && age >= 0 && age < 100) {
+            if (age < 15) am = '<b>만 15세 미만</b>은 고용노동부장관이 발급한 취직인허증이 있어야 일할 수 있습니다(근로기준법 제64조).<br>';
+            if (age < 18) am += '<b>만 18세 미만</b>이면 매장(사업주)이 <b>가족관계증명서와 부모님(친권자·후견인) 동의서</b>를 갖춰 두어야 해서, 채용되면 이 두 서류를 요청받습니다(근로기준법 제66조). 중학교에 다니면 18세 미만까지 취직인허증도 있어야 합니다(제64조). 하루 7시간·주 35시간까지 일할 수 있고, 합의하면 하루 1시간·주 5시간까지 늘릴 수 있습니다(제69조). 밤 10시~아침 6시와 휴일 근무는 원칙적으로 할 수 없고, 본인이 동의하고 사업주가 고용노동부장관 인가를 받은 경우에만 가능합니다(제70조). 근로계약서는 꼭 서면으로 받으세요(제67조).';
+            if (+td[0] - by < 19) am += (am ? '<br>' : '') + '<b>' + (by + 19) + '년 1월 1일 전까지는 청소년</b>이라 소주방·호프처럼 주로 술을 파는 곳, 노래연습장, 숙박업(일부 제외) 등에서는 일할 수 없습니다(청소년보호법 제2조·제29조).';
+            if (age < 18) {
+              var night = false;
+              night = F.docRender.albaNight(st.availTime);
+              if (night) nightMsg = '18세 미만은 밤 10시~아침 6시에 일할 수 없는 것이 원칙입니다(근로기준법 제70조). 근무 가능 시간을 아침 6시~밤 10시 안으로 적는 편이 좋습니다.';
+            }
+          }
+        }
+        aah.innerHTML = am; aah.style.display = am ? '' : 'none';
+        var anw = document.getElementById('albaNightWarn'); if (anw) { anw.textContent = nightMsg; anw.style.display = nightMsg ? '' : 'none'; }
+      }
       // 합의서 이혼 종류: 위자료 나눠 주기 횟수 칸, 연금 세부 칸 열고 닫기
       var dvc = document.getElementById('dvAliCntBox');
       if (dvc) {
@@ -1111,7 +1146,7 @@
       if (this._reqWarned) for (var rk in this._reqWarned) { if (rk.split('|').indexOf(id) >= 0) { delete this._reqWarned[rk]; var ne = document.getElementById('f-' + rk.split('|')[0]); if (ne) ne.classList.remove('need'); } }
       var prev = this.state[id], wasOver = this.overflowing(), ov0 = wasOver ? this.overflowAmount() : 0;
       this.state[id] = v;
-      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime' || id === 'ptListN' || /^p(Day|S|E|Bs|Be)\d$/.test(id) || id === 'payType' || id === 'startDate' || id === 'endDate' || id === 'wBirth' || id === 'pHol' || id === 'pmDue' || id === 'kpRetDate') this.syncPick();
+      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime' || id === 'ptListN' || /^p(Day|S|E|Bs|Be)\d$/.test(id) || id === 'payType' || id === 'startDate' || id === 'endDate' || id === 'wBirth' || id === 'pHol' || id === 'pmDue' || id === 'kpRetDate' || id === 'birth' || id === 'availTime') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
       // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)
@@ -1214,10 +1249,36 @@
       var b = document.getElementById('addCareerBtn');
       if (b) b.disabled = (this.state.career || []).length >= (this.cfg.maxCareer || 5);
     },
+    // 12/09 첫 알바 종류: 경험·활동 행(최대 cfg.maxAct)
+    drawAct: function () {
+      var h = document.getElementById('actRows');
+      if (!h) return;
+      if (!this.state.acts || !this.state.acts.length) this.state.acts = [{ period: '', act: '', role: '' }];
+      h.innerHTML = F.formEngine.actRows(this.state.acts);
+      var b = document.getElementById('addActBtn');
+      if (b) b.disabled = this.state.acts.length >= (this.cfg.maxAct || 3);
+    },
+    addAct: function () {
+      if ((this.state.acts || []).length >= (this.cfg.maxAct || 3)) return;
+      this.state.acts.push({ period: '', act: '', role: '' });
+      this.drawAct(); this.renderDoc();
+    },
+    delAct: function (i) {
+      this.state.acts.splice(i, 1);
+      this.drawAct(); this.renderDoc();
+    },
+    onAct: function (i, f, v, el) {
+      var prev = this.state.acts[i][f];
+      this.state.acts[i][f] = v; this.renderDoc();
+      if (el && this.overflowing() && String(v || '').length >= String(prev || '').length) { this.state.acts[i][f] = prev; el.value = prev || ''; this.renderDoc(); this.toast('문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.'); }
+    },
     addEdu: function () {
       if ((this.state.edu || []).length >= (this.cfg.maxEdu || 4)) return;
+      var ov0 = this.overflowAmount();
       this.state.edu.push({ period: '', school: '', major: '', status: '' });
       this.drawEdu(); this.renderDoc();
+      // 빈 행이 늘어 한 장을 넘기면 되돌린다(12/09 재검증: 첫 알바는 학력 빈 행을 1줄만 잡아 둔다)
+      if (this.overflowing() && this.overflowAmount() > ov0) { this.state.edu.pop(); this.drawEdu(); this.renderDoc(); this.toast('문서 한 장 분량을 넘어 더 넣을 수 없어요. 다른 칸을 줄이면 넣을 수 있어요.'); }
     },
     delEdu: function (i) {
       this.state.edu.splice(i, 1);

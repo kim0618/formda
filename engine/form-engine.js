@@ -84,7 +84,7 @@
       '<div class="form-sec"><h2>' + (dep ? '입금 내역' : '품목과 금액') + '</h2>' +
         (dep
           ? '<table class="items">' +
-              '<colgroup><col style="width:36%"><col style="width:30%"><col style="width:29%"><col style="width:5%"></colgroup>' +
+              '<colgroup><col style="width:36%"><col style="width:30%"><col style="width:29%"><col style="width:30px"></colgroup>' +
               '<thead><tr><th>내역</th><th>비고</th><th>금액</th><th></th></tr></thead>'
           : '<table class="items items-biz">' +
               '<colgroup><col style="width:32%"><col style="width:18%"><col style="width:13%"><col style="width:27%"><col style="width:10%"></colgroup>' +
@@ -783,11 +783,11 @@
           '<div class="seal-name" id="photoName"></div></div>' +
       '</div>' +
       '<div class="form-sec"><h2>학력사항</h2>' +
-        '<table class="items"><colgroup><col style="width:30%"><col style="width:28%"><col style="width:24%"><col style="width:13%"><col style="width:5%"></colgroup>' +
+        '<table class="items"><colgroup><col style="width:30%"><col style="width:28%"><col style="width:24%"><col style="width:13%"><col style="width:30px"></colgroup>' +
           '<thead><tr><th>재학기간</th><th>학교명</th><th>전공·학위</th><th>졸업</th><th></th></tr></thead><tbody id="eduRows"></tbody></table>' +
         '<button class="addrow" id="addEduBtn" type="button" onclick="Formda.app.addEdu()">+ 학력 추가</button></div>' +
       '<div class="form-sec"><h2>경력사항</h2>' +
-        '<table class="items"><colgroup><col style="width:26%"><col style="width:24%"><col style="width:22%"><col style="width:23%"><col style="width:5%"></colgroup>' +
+        '<table class="items"><colgroup><col style="width:26%"><col style="width:24%"><col style="width:22%"><col style="width:23%"><col style="width:30px"></colgroup>' +
           '<thead><tr><th>근무기간</th><th>회사명</th><th>직위·부서</th><th>담당업무</th><th></th></tr></thead><tbody id="careerRows"></tbody></table>' +
         '<button class="addrow" id="addCareerBtn" type="button" onclick="Formda.app.addCareer()">+ 경력 추가</button></div>' +
       '<div class="form-sec"><h2>자격·기타</h2>' +
@@ -798,6 +798,8 @@
 
   // 알바 이력서 (resume 가족 variant 'alba') - 희망 근무 조건·자기소개 칸이 추가되고 경력은 아르바이트 경력 기준
   function albaResumeForm(cfg) {
+    var first = !!cfg.firstKind;
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
     function af(id, label, ph) {
       return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" placeholder="' + (ph || '') +
         '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>';
@@ -805,6 +807,7 @@
     return '' +
       '<div class="form-sec"><h2>인적사항</h2>' +
         '<div class="row2">' + af('name', '성명') + af('birth', '생년월일', '2004-05-21') + '</div>' +
+        '<p class="field-help" id="albaAgeHelp" style="display:none;margin:-4px 0 14px"></p>' +
         '<div class="row2 row2-m1">' + af('tel', '연락처', '010-0000-0000') + af('email', '이메일 (선택)') + '</div>' +
         af('addr', '거주지', '예: 서울 마포구 합정동 (동까지만 적어도 됩니다)') +
         '<div class="field"><label>사진 (선택)</label>' +
@@ -818,24 +821,41 @@
         '<div class="row2 row2-m1">' + af('availDays', '근무 가능 요일', '예: 월·수·금, 주말 가능') + af('availTime', '근무 가능 시간', '예: 평일 18:00~22:00') + '</div>' +
         '<div class="row2 row2-m1">' + af('availStart', '근무 시작 가능일', '예: 즉시 가능 / 12월 1일부터') + af('availPeriod', '희망 근무 기간', '예: 6개월 이상') + '</div>' +
         '<p class="field-help">사장님이 가장 먼저 보는 칸입니다. "협의 가능"보다 <b>요일과 시간을 숫자로</b> 적으면 연락 받을 확률이 높아집니다.</p>' +
+        '<p class="field-help need-warn" id="albaNightWarn" style="display:none;color:#b91c1c"></p>' +
       '</div>' +
       '<div class="form-sec"><h2>학력사항</h2>' +
-        '<table class="items"><colgroup><col style="width:30%"><col style="width:28%"><col style="width:24%"><col style="width:13%"><col style="width:5%"></colgroup>' +
+        '<table class="items"><colgroup><col style="width:30%"><col style="width:28%"><col style="width:24%"><col style="width:13%"><col style="width:30px"></colgroup>' +
           '<thead><tr><th>기간</th><th>학교명</th><th>전공·학년</th><th>상태</th><th></th></tr></thead><tbody id="eduRows"></tbody></table>' +
         '<button class="addrow" id="addEduBtn" type="button" onclick="Formda.app.addEdu()">+ 학력 추가</button>' +
         '<p class="field-help">상태 칸에는 재학·휴학·졸업 중 하나를 적습니다.</p></div>' +
-      '<div class="form-sec"><h2>아르바이트 경력</h2>' +
-        '<table class="items"><colgroup><col style="width:26%"><col style="width:24%"><col style="width:22%"><col style="width:23%"><col style="width:5%"></colgroup>' +
-          '<thead><tr><th>근무기간</th><th>근무지</th><th>담당업무</th><th>근무형태</th><th></th></tr></thead><tbody id="careerRows"></tbody></table>' +
-        '<button class="addrow" id="addCareerBtn" type="button" onclick="Formda.app.addCareer()">+ 경력 추가</button>' +
-        '<p class="field-help">근무형태에는 "주 3일 · 4시간"처럼 일한 요일·시간을 적습니다. 경력이 없으면 비워 두세요.</p></div>' +
+      (first
+        // 첫 알바(경력 없음, 12/09 사용자 요청): 경력 표 대신 학교·봉사 등 경험 칸(선택), 자기소개는 세 칸으로 크게
+        ? '<div class="form-sec"><h2>경험·활동 (선택)</h2>' +
+            '<table class="items"><colgroup><col style="width:28%"><col style="width:30%"><col style="width:37%"><col style="width:30px"></colgroup>' +
+              '<thead><tr><th>기간</th><th>활동</th><th>맡은 일</th><th></th></tr></thead><tbody id="actRows"></tbody></table>' +
+            '<button class="addrow" id="addActBtn" type="button" onclick="Formda.app.addAct()">+ 활동 추가</button>' +
+            '<p class="field-help">알바 경력이 없으면 문서에는 "첫 아르바이트"로 한 줄만 들어갑니다. 동아리·학급 임원·봉사·가게 일 돕기처럼 <b>사람을 대하거나 정리·계산을 해 본 일</b>을 적으면 좋습니다. 없으면 비워 두세요.</p></div>'
+        : '<div class="form-sec"><h2>아르바이트 경력</h2>' +
+            '<table class="items"><colgroup><col style="width:26%"><col style="width:24%"><col style="width:22%"><col style="width:23%"><col style="width:30px"></colgroup>' +
+              '<thead><tr><th>근무기간</th><th>근무지</th><th>담당업무</th><th>근무형태</th><th></th></tr></thead><tbody id="careerRows"></tbody></table>' +
+            '<button class="addrow" id="addCareerBtn" type="button" onclick="Formda.app.addCareer()">+ 경력 추가</button>' +
+            '<p class="field-help">근무형태에는 "주 3일 · 4시간"처럼 일한 요일·시간을 적습니다. 경력이 없으면 위 <b>첫 알바 (경력 없음)</b>을 고르세요.</p></div>') +
       '<div class="form-sec"><h2>보건증·자격</h2>' +
         '<div class="field"><textarea id="f-etc" rows="2" placeholder="예: 보건증 있음 (2026.10 발급) / 바리스타 2급 (줄을 바꾸면 · 로 이어 한 줄에 표시됩니다)" oninput="Formda.app.onField(\'etc\', this.value)"></textarea></div>' +
+        (first ? '<div class="field"><label>부모님 동의 (18세 미만이면)</label><div class="aw-chips small">' + pick('fiParent', 'on', '부모님 동의서·가족관계증명서 준비됨') + '</div></div>' : '') +
       '</div>' +
-      '<div class="form-sec"><h2>자기소개</h2>' +
-        '<div class="field"><textarea id="f-selfIntro" rows="4" placeholder="3~5줄이면 충분합니다. 성실함을 보여 줄 경험, 출퇴근 거리, 오래 일할 수 있는 이유를 적어 보세요." oninput="Formda.app.onField(\'selfIntro\', this.value)"></textarea></div>' +
-        '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
-      '</div>';
+      (first
+        ? '<div class="form-sec"><h2>자기소개</h2>' +
+            '<p class="field-help" style="margin-top:0">경력이 없으면 이 칸으로 나를 보여 줘야 합니다. 칸마다 한두 줄이면 충분하고, "열심히"보다 거리·기간·출결처럼 확인할 수 있는 사실을 적으세요.</p>' +
+            '<div class="field"><label>지원 동기</label><textarea id="f-fiMotive" rows="3" placeholder="예: 대학 입학 전까지 일할 곳을 찾고 있고, 집에서 걸어서 5분 거리입니다." oninput="Formda.app.onField(\'fiMotive\', this.value)"></textarea></div>' +
+            '<div class="field"><label>나의 장점</label><textarea id="f-fiStrength" rows="3" placeholder="예: 3년 동안 지각·결석이 없습니다. 도서부에서 대출·반납 정리를 맡았습니다." oninput="Formda.app.onField(\'fiStrength\', this.value)"></textarea></div>' +
+            '<div class="field"><label>근무 약속</label><textarea id="f-fiPromise" rows="3" placeholder="예: 처음 하는 일이라 메모하며 배우고, 정한 기간까지 빠지지 않고 일하겠습니다." oninput="Formda.app.onField(\'fiPromise\', this.value)"></textarea></div>' +
+            '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
+          '</div>'
+        : '<div class="form-sec"><h2>자기소개</h2>' +
+            '<div class="field"><textarea id="f-selfIntro" rows="4" placeholder="3~5줄이면 충분합니다. 성실함을 보여 줄 경험, 출퇴근 거리, 오래 일할 수 있는 이유를 적어 보세요." oninput="Formda.app.onField(\'selfIntro\', this.value)"></textarea></div>' +
+            '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
+          '</div>');
   }
 
   function rowsBuilder(list, fields, handler) {
@@ -845,11 +865,12 @@
         return '<td><input value="' + calc.esc(it[f] || '') + '" oninput="Formda.app.' + handler + '(' + i + ', \'' + f + '\', this.value, this)"></td>';
       }).join('');
       return '<tr>' + tds + '<td style="text-align:center"><button class="del" type="button" onclick="Formda.app.' +
-        (handler === 'onEdu' ? 'delEdu' : 'delCareer') + '(' + i + ')">×</button></td></tr>';
+        (handler === 'onEdu' ? 'delEdu' : handler === 'onAct' ? 'delAct' : 'delCareer') + '(' + i + ')">×</button></td></tr>';
     }).join('');
   }
   function eduRows(list) { return rowsBuilder(list, ['period', 'school', 'major', 'status'], 'onEdu'); }
   function careerRows(list) { return rowsBuilder(list, ['period', 'company', 'role', 'task'], 'onCareer'); }
+  function actRows(list) { return rowsBuilder(list, ['period', 'act', 'role'], 'onAct'); }
 
   function sealField(cfg, label) {
     if (!cfg.showSeal) return '';
@@ -1571,7 +1592,7 @@
       '</div>' +
       '<div class="form-sec"><h2>지출 내역</h2>' +
         '<table class="items">' +
-          '<colgroup><col style="width:34%"><col style="width:40%"><col style="width:21%"><col style="width:5%"></colgroup>' +
+          '<colgroup><col style="width:34%"><col style="width:40%"><col style="width:21%"><col style="width:30px"></colgroup>' +
           '<thead><tr><th>계정과목</th><th>적요</th><th>금액</th><th></th></tr></thead>' +
           '<tbody id="rows"></tbody>' +
         '</table>' +
@@ -1608,7 +1629,7 @@
       '</div>' +
       '<div class="form-sec"><h2>품목 내역</h2>' +
         '<table class="items items-biz">' +
-          '<colgroup><col style="width:30%"><col style="width:28%"><col style="width:13%"><col style="width:24%"><col style="width:5%"></colgroup>' +
+          '<colgroup><col style="width:30%"><col style="width:28%"><col style="width:13%"><col style="width:24%"><col style="width:30px"></colgroup>' +
           '<thead><tr><th>내용</th><th>규격</th><th>수량</th><th>예상단가</th><th></th></tr></thead>' +
           '<tbody id="rows"></tbody>' +
         '</table>' +
@@ -1658,7 +1679,7 @@
         '<div class="row2">' + lf('hoToDept', '부서', '경영지원팀') + lf('hoToPos', '직위', '대리') + '</div>' +
       '</div>' +
       '<div class="form-sec"><h2>인수인계 항목</h2>' +
-        '<table class="items"><colgroup><col style="width:36%"><col style="width:59%"><col style="width:5%"></colgroup>' +
+        '<table class="items"><colgroup><col style="width:36%"><col style="width:59%"><col style="width:30px"></colgroup>' +
           '<thead><tr><th>업무 / 구분</th><th>인계 내용 · 진행 현황</th><th></th></tr></thead>' +
           '<tbody id="rows"></tbody></table>' +
         '<button class="addrow" id="addRowBtn" type="button" onclick="Formda.app.addRow()">+ 항목 추가</button>' +
@@ -1712,5 +1733,6 @@
     itemRows: itemRows,
     eduRows: eduRows,
     careerRows: careerRows,
+    actRows: actRows,
   };
 })(typeof window !== 'undefined' ? window : this);
