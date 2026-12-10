@@ -2202,20 +2202,25 @@
     var minRows = opts.single ? 5 : (cfg.maxRows || 8);
     var idLabel = s.empNo ? '사원번호' : '생년월일';
     var idValue = s.empNo || s.empBirth;
-    var info = '<table class="ps-info"><tbody>' +
+    var fl = cfg.psKind === 'freelance';   // 12/10 프리랜서: 용역비 지급명세서(사업소득 원천징수영수증 항목 구성)
+    var info = fl ? '<table class="ps-info"><tbody>' +
+      '<tr><td class="k">지 급 자</td><td class="v">' + vOr(s.company) + '</td><td class="k">성　　명</td><td class="v">' + vOr(s.empName) + '</td></tr>' +
+      '<tr><td class="k">사업자번호</td><td class="v">' + vOr(s.bizNo) + '</td><td class="k">생년월일</td><td class="v">' + vOr(s.empBirth) + '</td></tr>' +
+      '<tr><td class="k">대 표 자</td><td class="v">' + vOr(s.ceo) + '</td><td class="k">용역 내용</td><td class="v">' + vOr(s.psJob) + '</td></tr>' +
+      '</tbody></table>' : '<table class="ps-info"><tbody>' +
       '<tr><td class="k">회 사 명</td><td class="v">' + vOr(s.company) + '</td><td class="k">성　　명</td><td class="v">' + vOr(s.empName) + '</td></tr>' +
       '<tr><td class="k">사업자번호</td><td class="v">' + vOr(s.bizNo) + '</td><td class="k">부　　서</td><td class="v">' + vOr(s.empDept) + '</td></tr>' +
       '<tr><td class="k">대 표 자</td><td class="v">' + vOr(s.ceo) + '</td><td class="k">직　　급</td><td class="v">' + vOr(s.empRank) + '</td></tr>' +
-      '<tr><td class="k">입 사 일</td><td class="v">' + vOr(s.empHireDate) + '</td><td class="k">' + idLabel + '</td><td class="v">' + vOr(idValue) + '</td></tr>' +
+      '<tr><td class="k">' + (cfg.psKind === 'daily' ? '근무시작일' : '입 사 일') + '</td><td class="v">' + vOr(s.empHireDate) + '</td><td class="k">' + idLabel + '</td><td class="v">' + vOr(idValue) + '</td></tr>' +
       '</tbody></table>';
     var earnTable = '<table class="ps-tbl"><colgroup><col><col class="c-amt"></colgroup>' +
-      '<thead><tr><th>지급 항목</th><th>금액 (원)</th></tr></thead>' +
+      '<thead><tr><th>' + (fl ? '지급 내역' : '지급 항목') + '</th><th>금액 (원)</th></tr></thead>' +
       '<tbody>' + psRows(s.earnings, minRows) + '</tbody>' +
-      '<tfoot><tr class="sum"><td>지급 합계</td><td class="r">' + comma(earnSum) + '</td></tr></tfoot></table>';
+      '<tfoot><tr class="sum"><td>' + (fl ? '지급 총액' : '지급 합계') + '</td><td class="r">' + comma(earnSum) + '</td></tr></tfoot></table>';
     var dedTable = '<table class="ps-tbl"><colgroup><col><col class="c-amt"></colgroup>' +
-      '<thead><tr><th>공제 항목</th><th>금액 (원)</th></tr></thead>' +
+      '<thead><tr><th>' + (fl ? '원천징수 세액' : '공제 항목') + '</th><th>금액 (원)</th></tr></thead>' +
       '<tbody>' + psRows(s.deductions, minRows) + '</tbody>' +
-      '<tfoot><tr class="sum"><td>공제 합계</td><td class="r">' + comma(dedSum) + '</td></tr></tfoot></table>';
+      '<tfoot><tr class="sum"><td>' + (fl ? '원천징수 합계' : '공제 합계') + '</td><td class="r">' + comma(dedSum) + '</td></tr></tfoot></table>';
     var inner =
       '<div class="ps-page">' +
         '<div class="ps-title">' + esc(cfg.docTitle || '급 여 명 세 서') + '</div>' +
@@ -2224,11 +2229,15 @@
         info +
         (function () {
           var h = [];
-          if (s.workDaysN) h.push('근로일수 ' + esc(s.workDaysN) + '일');
-          if (s.workHoursTotal) h.push('총 근로시간 ' + esc(s.workHoursTotal) + '시간');
-          if (s.hoursOT) h.push('연장 ' + esc(s.hoursOT) + '시간');
-          if (s.hoursNight) h.push('야간 ' + esc(s.hoursNight) + '시간');
-          if (s.hoursHoliday) h.push('휴일 ' + esc(s.hoursHoliday) + '시간');
+          if (fl) return '';
+          var wt = String(s.psWage || ''), wg = /-/.test(wt) ? 0 : Number(wt.replace(/[^\d.]/g, '')) || 0;   // 계산(psNum)과 같은 해석
+          if (wg && (cfg.psKind === 'alba' || cfg.psKind === 'daily')) h.push((cfg.psKind === 'daily' ? '일급 ' : '시급 ') + wg.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '원');
+          if (s.workDaysN) h.push((cfg.psKind === 'daily' ? '근무일수 ' : '근로일수 ') + esc(String(s.workDaysN).replace(/\s*일$/, '')) + '일');
+          if (s.workHoursTotal && cfg.psKind !== 'daily') h.push((cfg.psKind === 'alba' ? '근로시간 ' : '총 근로시간 ') + esc(String(s.workHoursTotal).replace(/\s*시간$/, '')) + '시간');
+          if (s.psWeekH && cfg.psKind === 'alba') h.push('주휴 ' + esc(String(s.psWeekH).replace(/\s*시간$/, '')) + '시간');
+          if (s.hoursOT) h.push('연장 ' + esc(String(s.hoursOT).replace(/\s*시간$/, '')) + '시간');
+          if (s.hoursNight && cfg.psKind !== 'daily') h.push('야간 ' + esc(String(s.hoursNight).replace(/\s*시간$/, '')) + '시간');
+          if (s.hoursHoliday && cfg.psKind !== 'daily') h.push('휴일 ' + esc(String(s.hoursHoliday).replace(/\s*시간$/, '')) + '시간');
           return h.length ? '<div class="ps-hours">' + h.join('　·　') + '</div>' : '';
         })() +
         '<div class="ps-cols">' + earnTable + dedTable + '</div>' +
@@ -2237,9 +2246,9 @@
           '<span class="ps-net-kr">일금 ' + (net > 0 ? calc.korAmount(net) + '원정' : '') + '</span>' +
           '<span class="ps-net-v">₩ ' + comma(net) + '</span>' +
         '</div>' +
-        (s.note ? '<div class="ps-sec">계산 방법 · 비고</div><div class="ps-note">' + esc(s.note) + '</div>' : '') +
+        (s.note ? '<div class="ps-sec">' + (fl ? '비고' : '계산 방법 · 비고') + '</div><div class="ps-note">' + esc(s.note) + '</div>' : '') +
         '<div class="ps-foot">' +
-          '<div class="ps-decl">위와 같이 급여를 지급합니다.</div>' +
+          '<div class="ps-decl">' + (fl ? '위와 같이 용역비를 지급하고 소득세법·지방세법에 따라 원천징수하였습니다.' : '위와 같이 급여를 지급합니다.') + '</div>' +
           '<div class="ps-date">' + korDate(s.payDate) + '</div>' +
           '<div class="ps-issuer">' + vOr(s.company) + sealHTML(s, cfg) + '</div>' +
         '</div>' +

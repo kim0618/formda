@@ -1534,47 +1534,112 @@
   }
 
   // ===== 급여명세서 (payslip) =====
+  // 12/10 종류: 월급제(기본) / 알바(시급제, psKind 'alba') / 일용직('daily') / 프리랜서('freelance', 용역비 지급명세서).
+  // 원문 ~/notes/formda-payslip/(노동부 임금명세서 설명자료 2021.11 작성례, 소득세법 시행규칙 별지 23호(2)·24호(3)) · 설계안_1210.txt
   function payslipForm(cfg) {
-    return '' +
-      '<div class="form-sec"><h2>회사 정보</h2>' +
-        lf('company', '회사명', '폼다 주식회사') +
-        '<div class="row2">' + lf('bizNo', '사업자등록번호 (선택)', '123-45-67890') + lf('ceo', '대표자 (선택)', '김폼다') + '</div>' +
-      '</div>' +
-      '<div class="form-sec"><h2>근로자 정보</h2>' +
-        '<div class="row2">' + lf('empName', '성명', '홍길동') + lf('empDept', '부서 (선택)', '영업팀') + '</div>' +
-        '<div class="row2">' + lf('empRank', '직급 (선택)', '대리') + lf('empHireDate', '입사일 (선택)', '2022-03-02') + '</div>' +
-        '<div class="row2">' + lf('empNo', '사원번호 (선택)', '2022-017') + lf('empBirth', '생년월일 (선택)', '1993-06-10') + '</div>' +
-        '<p class="field-help">급여명세서에는 성명과 함께 <b>생년월일 또는 사원번호</b> 중 하나로 근로자를 특정해야 합니다(근로기준법 시행령 제27조의2).</p>' +
-      '</div>' +
-      '<div class="form-sec"><h2>귀속·지급</h2>' +
+    var k = cfg.psKind || '', fl = k === 'freelance';
+    var people = fl
+      ? '<div class="form-sec"><h2>지급하는 쪽</h2>' +
+          lf('company', '회사명·상호', '폼다 주식회사') +
+          '<div class="row2">' + lf('bizNo', '사업자등록번호', '123-45-67890') + lf('ceo', '대표자 (선택)', '김폼다') + '</div>' +
+          '<p class="field-help">3.3% 원천징수는 <b>지급하는 쪽이 사업자</b>(법인·개인사업자 등)일 때 합니다. 사업자가 아닌 개인이 주면 원천징수 의무가 없습니다(소득세법 시행령 제184조 제3항, 국세청).</p>' +
+        '</div>' +
+        '<div class="form-sec"><h2>용역비 받는 분</h2>' +
+          '<div class="row2">' + lf('empName', '성명', '최하나') + lf('empBirth', '생년월일 (선택)', '1995-04-12') + '</div>' +
+          lf('psJob', '용역 내용', '홈페이지 디자인') +
+        '</div>'
+      : '<div class="form-sec"><h2>회사 정보</h2>' +
+          lf('company', '회사명', '폼다 주식회사') +
+          '<div class="row2">' + lf('bizNo', '사업자등록번호 (선택)', '123-45-67890') + lf('ceo', '대표자 (선택)', '김폼다') + '</div>' +
+        '</div>' +
+        '<div class="form-sec"><h2>근로자 정보</h2>' +
+          '<div class="row2">' + lf('empName', '성명', '홍길동') + lf('empDept', '부서 (선택)', k ? '홀' : '영업팀') + '</div>' +
+          '<div class="row2">' + lf('empRank', '직급 (선택)', k ? '' : '대리') + lf('empHireDate', k === 'daily' ? '근무 시작일 (선택)' : '입사일 (선택)', '2022-03-02') + '</div>' +
+          '<div class="row2">' + lf('empNo', '사원번호 (선택)', '2022-017') + lf('empBirth', '생년월일 (선택)', '1993-06-10') + '</div>' +
+          '<p class="field-help">급여명세서에는 성명 등 <b>근로자를 특정할 수 있는 정보</b>를 적어야 합니다(근로기준법 시행령 제27조의2). 같은 이름이 있을 수 있으면 생년월일이나 사원번호를 함께 적어 두세요.</p>' +
+        '</div>';
+    var when = '<div class="form-sec"><h2>귀속·지급</h2>' +
         '<div class="row2">' + lf('payMonth', '귀속 연월', '2026년 6월') +
           '<div class="field"><label>지급일</label><input id="f-payDate" type="date" oninput="Formda.app.onField(\'payDate\', this.value)"></div></div>' +
-      '</div>' +
-      '<div class="form-sec"><h2>근로시간</h2>' +
-        '<div class="row2">' + lf('workDaysN', '근로일수 (일)', '22') + lf('workHoursTotal', '총 근로시간 (시간)', '209') + '</div>' +
-        '<div class="row3">' + lf('hoursOT', '연장 (시간)', '0') + lf('hoursNight', '야간 (시간)', '0') + lf('hoursHoliday', '휴일 (시간)', '0') + '</div>' +
-        '<p class="field-help">근로일수·총 근로시간수는 급여명세서 <b>법정 필수 기재사항</b>입니다(근로기준법 시행령 제27조의2). 연장·야간·휴일 근로가 있으면 그 시간수도 적어야 하며, 수당 계산식은 아래 비고(계산 방법)에 남기세요.</p>' +
-      '</div>' +
-      '<div class="form-sec"><h2>지급 항목</h2>' +
+        (k === 'daily' ? '<p class="field-help">일용직은 근로계약에서 정한 임금 지급일(매일·매주 등)마다 급여명세서를 줍니다(고용노동부 임금명세서 설명자료).</p>' : '') +
+      '</div>';
+    var small = insChk('psSmall', '상시 근로자 5명 미만 사업장 (연장·야간·휴일 가산수당 없음)');
+    var hours;
+    if (k === 'alba') {
+      hours = '<div class="form-sec"><h2>시급 · 근로시간</h2>' +
+          '<div class="row2">' + lf('psWage', '시급 (원)', '11,000') + lf('workDaysN', '근로일수 (일, 선택)', '20') + '</div>' +
+          '<div class="row2">' + lf('workHoursTotal', '근로시간 (주휴 제외, 시간)', '80') + lf('psWeekH', '주휴시간 (시간)', '16') + '</div>' +
+          '<div class="row3">' + lf('hoursOT', '연장 (시간)', '0') + lf('hoursNight', '야간 (시간)', '0') + lf('hoursHoliday', '휴일 (시간)', '0') + '</div>' +
+          small +
+          '<p class="field-help" id="psMwHint"></p>' +
+          '<div class="ps-auto-bar"><button type="button" class="mini-btn" onclick="Formda.app.psFillEarn()">시급으로 지급 항목 채우기</button>' +
+            '<span class="ps-auto-help">기본급·주휴수당·가산수당과 계산방법을 채우고, 체크한 4대보험도 다시 계산합니다. 식대 등 다른 항목은 그대로 둡니다.</span></div>' +
+          '<p class="field-help"><b>주휴수당</b>은 1주 소정근로시간이 15시간 이상이고 그 주 소정근로일을 개근하면 받습니다(근로기준법 제55조·제18조 제3항, 시행령 제30조). 주휴시간은 1주 소정근로시간 ÷ 40 × 8(최대 8시간, 예: 주 20시간이면 4시간, 시행령 별표 2)을 그달 주 수만큼 더합니다. 야간(밤 10시~오전 6시) 시간은 근로시간에 이미 들어 있어 가산분 50%만 더합니다. 연장·휴일 시간은 근로시간에 넣지 말고 따로 적으세요(1.5배 전체를 더합니다). 휴일에 하루 8시간을 넘겨 일한 시간은 2배이므로(5명 미만 사업장 제외) 그런 날이 있으면 휴일근로수당을 직접 고쳐 주세요(근로기준법 제56조 제2항).</p>' +
+        '</div>';
+    } else if (k === 'daily') {
+      hours = '<div class="form-sec"><h2>일급 · 근무일수</h2>' +
+          '<div class="row2">' + lf('psWage', '일급 (원)', '150,000') + lf('workDaysN', '근무일수 (일)', '7') + '</div>' +
+          '<div class="row2">' + lf('psDayH', '1일 소정근로시간 (시간)', '8') + lf('hoursOT', '연장 (시간, 기간 합계)', '0') + '</div>' +
+          small +
+          '<p class="field-help" id="psMwHint"></p>' +
+          '<div class="ps-auto-bar"><button type="button" class="mini-btn" onclick="Formda.app.psFillEarn()">일급으로 지급 항목 채우기</button>' +
+            '<span class="ps-auto-help">일급 × 근무일수, 연장수당(일급 ÷ 1일 소정근로시간 × 1.5)과 계산방법을 채우고, 소득세와 체크한 4대보험도 다시 계산합니다.</span></div>' +
+        '</div>';
+    } else if (fl) {
+      hours = '';
+    } else {
+      hours = '<div class="form-sec"><h2>근로시간</h2>' +
+          '<div class="row2">' + lf('workDaysN', '근로일수 (일, 선택)', '22') + lf('workHoursTotal', '총 근로시간 (시간, 선택)', '209') + '</div>' +
+          '<div class="row3">' + lf('hoursOT', '연장 (시간)', '0') + lf('hoursNight', '야간 (시간)', '0') + lf('hoursHoliday', '휴일 (시간)', '0') + '</div>' +
+          '<p class="field-help">연장·야간·휴일 근로를 했으면 그 <b>시간 수</b>와 수당 계산방법을 적어야 합니다(근로기준법 시행령 제27조의2 제5호). 근로일수·총 근로시간은 임금대장 항목이라 명세서에는 선택입니다. 수당 계산식은 아래 비고(계산 방법)에 남기세요.</p>' +
+        '</div>';
+    }
+    var earn = '<div class="form-sec"><h2>' + (fl ? '지급 내역' : '지급 항목') + '</h2>' +
         '<table class="items"><colgroup><col style="width:46%"><col style="width:28%"><col style="width:16%"><col style="width:10%"></colgroup>' +
           '<thead><tr><th>항목</th><th>금액</th><th>비과세</th><th></th></tr></thead><tbody id="earnRows"></tbody></table>' +
-        '<button class="addrow" id="addEarnBtn" type="button" onclick="Formda.app.addEarn()">+ 지급 항목 추가</button>' +
-        '<p class="field-help">식대(월 20만원 한도)·자가운전보조금 등 비과세 항목은 <b>비과세</b>에 체크하세요. 4대보험 자동 계산의 과세 기준에서 제외됩니다.</p>' +
-      '</div>' +
-      '<div class="form-sec"><h2>공제 항목</h2>' +
-        '<div class="ps-auto-bar">' +
-          '<button type="button" class="mini-btn" onclick="Formda.app.autoInsurance()">4대보험 자동 계산</button>' +
-          '<span class="ps-auto-help">과세 지급액 기준 2026년 근로자 요율로 4대보험을 채웁니다. 값은 수정할 수 있어요.</span>' +
-        '</div>' +
-        '<table class="items"><colgroup><col style="width:58%"><col style="width:32%"><col style="width:10%"></colgroup>' +
-          '<thead><tr><th>항목</th><th>금액</th><th></th></tr></thead><tbody id="deductRows"></tbody></table>' +
-        '<button class="addrow" id="addDeductBtn" type="button" onclick="Formda.app.addDeduct()">+ 공제 항목 추가</button>' +
-        '<p class="field-help">소득세는 근로소득 간이세액표(부양가족 수에 따라 다름)를 따르며, 지방소득세는 소득세의 10%입니다. 국민연금은 기준소득월액 상·하한이 적용될 수 있어 자동값과 다를 수 있습니다.</p>' +
-      '</div>' +
+        '<button class="addrow" id="addEarnBtn" type="button" onclick="Formda.app.addEarn()">+ ' + (fl ? '지급 내역' : '지급 항목') + ' 추가</button>' +
+        (fl ? '<p class="field-help">용역비 전체가 원천징수 대상입니다. 실비로 받은 돈을 따로 적으려면 항목을 추가하고 비과세에 체크하세요.</p>'
+            : '<p class="field-help">식대(월 20만원 한도)·자가운전보조금 등 비과세 항목은 <b>비과세</b>에 체크하세요. 4대보험·세금 자동 계산의 기준에서 제외됩니다.</p>') +
+      '</div>';
+    var insRow = '<div class="field"><label>적용하는 4대보험 (체크한 것만 계산)</label><div class="ec-ins-row">' +
+        insChk('psInsNp', '국민연금') + insChk('psInsHi', '건강·장기요양') + insChk('psInsEi', '고용보험') + '</div></div>';
+    var ded;
+    if (fl) {
+      ded = '<div class="form-sec"><h2>원천징수</h2>' +
+          '<div class="ps-auto-bar"><button type="button" class="mini-btn" onclick="Formda.app.autoInsurance()">3.3% 원천징수 계산</button>' +
+            '<span class="ps-auto-help">소득세 3%와 지방소득세(소득세의 10%)를 채웁니다. 4대보험은 없습니다.</span></div>' +
+          '<table class="items"><colgroup><col style="width:58%"><col style="width:32%"><col style="width:10%"></colgroup>' +
+            '<thead><tr><th>항목</th><th>금액</th><th></th></tr></thead><tbody id="deductRows"></tbody></table>' +
+          '<button class="addrow" id="addDeductBtn" type="button" onclick="Formda.app.addDeduct()">+ 공제 항목 추가</button>' +
+          '<p class="field-help">사업소득 원천징수는 지급액의 3%(소득세법 제129조 제1항 제3호)와 그 10%인 지방소득세(지방세법 제103조의13)이고, 계속·반복해서 일을 맡기는 사람에게는 2024년 7월 지급분부터 1천원 미만이어도 뗍니다(소득세법 제86조, 시행령 제149조의3). 한 번만 맡긴 일이라 세액이 1천원 미만이면 직접 0으로 고치세요. 지급한 쪽은 다음 달 말일까지 간이지급명세서를 내야 합니다(제164조의3). 임금명세서는 근로자에게 주는 문서라 프리랜서에게는 이 용역비 지급명세서를 쓰지만, 계약 이름이 프리랜서여도 출퇴근·업무 지시를 받으며 일하면 근로자로 볼 수 있습니다(고용노동부: 근로자 여부는 실질로 판단). 이때는 월급제·알바 급여명세서를 주세요.</p>' +
+        '</div>';
+    } else {
+      var lab = k === 'daily' ? '4대보험·소득세 자동 계산' : '4대보험 자동 계산';
+      var help = k === 'daily'
+        ? '체크한 4대보험과 일용근로소득세를 채웁니다. 값은 수정할 수 있어요.'
+        : '과세 지급액 기준 귀속 연도 근로자 요율로 ' + (k ? '체크한 ' : '') + '4대보험을 채웁니다. 값은 수정할 수 있어요.';
+      var foot = k === 'daily'
+        ? '<b>일용근로소득세</b> = (하루 일급 − 15만원) × 6% × 45%(세액공제 55%)를 근무일수만큼 더하고, 합계가 1천원 미만이면 떼지 않습니다(소득세법 제47조 제2항·제129조 제1항 제4호·제59조 제3항·제86조). 검산: 일급 20만원 7일 = 9,450원, 지방소득세 940원(국세청 서식 작성 예시). 날마다 일급이 다르면 날짜별로 계산해 고치세요. 고용보험은 일용직도 적용되고, 국민연금·건강보험은 1개월 이상 계속해 월 8일 이상 일하는 등의 경우에만 적용됩니다.'
+        : k === 'alba'
+        ? '월 소정근로시간이 60시간(주 15시간) 미만이면 국민연금·건강보험은 보통 빠집니다. 고용보험은 2026년까지는 같은 시간 기준(3개월 이상 계속 근무하면 적용)이고, 2027년부터 월 보수 기준으로 바뀔 예정이라(정부안 월 80만원, 시행령 개정 중) 고지서에 맞춰 체크하세요. 소득세는 근로소득 간이세액표를 따르며 지방소득세는 소득세의 10%입니다.'
+        : '소득세는 근로소득 간이세액표(부양가족 수에 따라 다름)를 따르며, 지방소득세는 소득세의 10%입니다. 국민연금 실제 보험료는 신고한 기준소득월액(상한 659만원·하한 41만원은 자동 반영)으로 정해져 자동값과 다를 수 있습니다.';
+      ded = '<div class="form-sec"><h2>공제 항목</h2>' +
+          (k ? insRow : '') +
+          '<div class="ps-auto-bar">' +
+            '<button type="button" class="mini-btn" onclick="Formda.app.autoInsurance()">' + lab + '</button>' +
+            '<span class="ps-auto-help">' + help + '</span>' +
+          '</div>' +
+          '<table class="items"><colgroup><col style="width:58%"><col style="width:32%"><col style="width:10%"></colgroup>' +
+            '<thead><tr><th>항목</th><th>금액</th><th></th></tr></thead><tbody id="deductRows"></tbody></table>' +
+          '<button class="addrow" id="addDeductBtn" type="button" onclick="Formda.app.addDeduct()">+ 공제 항목 추가</button>' +
+          '<p class="field-help">' + foot + ' 2027년 귀속분은 국민연금 5%(법률 확정)를 적용하고, 장기요양·고용보험은 2027년 요율이 아직 공포 전이라 현행 요율로 계산합니다.</p>' +
+        '</div>';
+    }
+    return people + when + hours + earn + ded +
       '<details class="form-opt"><summary>선택 항목 (직인·비고)</summary>' +
         sealField(cfg, '회사 직인 이미지 (선택)') +
-        '<div class="field"><label>계산 방법·비고</label>' +
-          '<textarea id="f-note" rows="3" placeholder="예: 연장근로수당 = 통상시급 × 1.5 × 연장근로시간. 식대 20만원은 비과세." oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
+        '<div class="field"><label>' + (fl ? '비고' : '계산 방법·비고') + '</label>' +
+          '<textarea id="f-note" rows="3" placeholder="' + (fl ? '예: 2026년 11월 홈페이지 디자인 1차 납품분' : '예: 연장근로수당 = 통상시급 × 1.5 × 연장근로시간. 식대 20만원은 비과세.') + '" oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
       '</details>';
   }
   function payslipEarnRows(list) {

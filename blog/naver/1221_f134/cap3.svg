@@ -4,13 +4,13 @@
 <g font-size="12.5">
 <rect x="30" y="68" width="300" height="300" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
 <circle cx="58" cy="100" r="11" fill="#eef2ff"/><text x="58" y="104" font-size="10.5" font-weight="800" fill="#4338ca" text-anchor="middle">1</text>
-<text x="78" y="99" font-weight="700" fill="#1a1a2e">받는 사람</text><text x="78" y="117" font-size="11" fill="#9ca3af">팀장 · 점장 · 현장 소장처럼 직책</text>
+<text x="78" y="99" font-weight="700" fill="#1a1a2e">제출 대상</text><text x="78" y="117" font-size="11" fill="#9ca3af">팀장 · 점장 · 현장 소장처럼 직책</text>
 <circle cx="58" cy="160" r="11" fill="#eef2ff"/><text x="58" y="164" font-size="10.5" font-weight="800" fill="#4338ca" text-anchor="middle">2</text>
 <text x="78" y="159" font-weight="700" fill="#1a1a2e">발생 일시</text><text x="78" y="177" font-size="11" fill="#9ca3af">날짜와 시각, 모르면 범위로</text>
 <circle cx="58" cy="220" r="11" fill="#eef2ff"/><text x="58" y="224" font-size="10.5" font-weight="800" fill="#4338ca" text-anchor="middle">3</text>
 <text x="78" y="219" font-weight="700" fill="#1a1a2e">발생 장소</text><text x="78" y="237" font-size="11" fill="#9ca3af">층과 구역까지</text>
 <circle cx="58" cy="280" r="11" fill="#4f46e5"/><text x="58" y="284" font-size="10.5" font-weight="800" fill="#ffffff" text-anchor="middle">4</text>
-<text x="78" y="279" font-weight="700" fill="#4338ca">경과</text><text x="78" y="297" font-size="11" fill="#9ca3af">시각을 앞에, 한 줄에 사실 하나</text>
+<text x="78" y="279" font-weight="700" fill="#4338ca">경위</text><text x="78" y="297" font-size="11" fill="#9ca3af">시각을 앞에, 한 줄에 사실 하나</text>
 <text x="78" y="340" font-size="11" fill="#6b7280">알게 된 시각이 다르면 따로 적기</text>
 <rect x="350" y="68" width="300" height="300" rx="12" fill="#ffffff" stroke="#c7cef5" stroke-width="1.5"/>
 <circle cx="378" cy="100" r="11" fill="#eef2ff"/><text x="378" y="104" font-size="10.5" font-weight="800" fill="#4338ca" text-anchor="middle">5</text>
@@ -24,5 +24,5 @@
 <text x="386" y="316" font-size="11" fill="#6b7280">취업규칙에 표창과 제재에 관한 사항</text>
 <text x="386" y="334" font-size="11" fill="#6b7280">(상시 10명 이상 사업장)</text>
 </g>
-<text x="340" y="400" font-size="12.5" fill="#6b7280" text-anchor="middle">낸 경위서는 사본을 한 부 남겨 두세요</text>
+<text x="340" y="400" font-size="12.5" fill="#6b7280" text-anchor="middle">벌어진 시각 · 알게 된 시각 · 보고한 시각을 따로 적으세요</text>
 <text x="660" y="428" font-size="10" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

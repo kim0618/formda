@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="46" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">제출처가 서류를 정합니다</text>
+<text x="340" y="70" font-size="12" font-weight="400" fill="#6b7280" text-anchor="middle">같은 재직 확인이라도 무엇을 보느냐에 따라 받을 서류가 다릅니다</text>
+<rect x="30" y="92" width="620" height="300" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="52" y="118" font-size="11" font-weight="700" fill="#9ca3af" text-anchor="start">제출처</text>
+<text x="200" y="118" font-size="11" font-weight="700" fill="#9ca3af" text-anchor="start">나는</text>
+<text x="320" y="118" font-size="11" font-weight="700" fill="#9ca3af" text-anchor="start">받을 서류</text>
+<line x1="46" y1="132" x2="634" y2="132" stroke="#f1f5f9" stroke-width="1.5"/>
+<text x="52" y="163" font-size="13" font-weight="700" fill="#1a1a2e" text-anchor="start">은행 · 전세대출</text>
+<text x="200" y="163" font-size="12.5" font-weight="400" fill="#4b5563" text-anchor="start">직원</text>
+<text x="324" y="156" font-size="13" font-weight="800" fill="#1a1a2e" text-anchor="start">재직증명서</text>
+<text x="324" y="172" font-size="10.5" font-weight="400" fill="#6b7280" text-anchor="start">용도: 전세자금대출 제출용</text>
+<line x1="46" y1="184" x2="634" y2="184" stroke="#f1f5f9" stroke-width="1.5"/>
+<rect x="312" y="192" width="322" height="38" rx="8" fill="#eef2ff"/>
+<text x="52" y="215" font-size="13" font-weight="700" fill="#1a1a2e" text-anchor="start">은행 · 전세대출</text>
+<text x="200" y="215" font-size="12.5" font-weight="400" fill="#4b5563" text-anchor="start">프리랜서</text>
+<text x="324" y="208" font-size="13" font-weight="800" fill="#4338ca" text-anchor="start">위촉증명서</text>
+<text x="324" y="224" font-size="10.5" font-weight="400" fill="#6b7280" text-anchor="start">위촉 업무 · 계약 형태 · 소득 구분</text>
+<line x1="46" y1="236" x2="634" y2="236" stroke="#f1f5f9" stroke-width="1.5"/>
+<rect x="312" y="244" width="322" height="38" rx="8" fill="#eef2ff"/>
+<text x="52" y="267" font-size="13" font-weight="700" fill="#1a1a2e" text-anchor="start">어린이집</text>
+<text x="200" y="267" font-size="12.5" font-weight="400" fill="#4b5563" text-anchor="start">알바 · 단시간</text>
+<text x="324" y="260" font-size="13" font-weight="800" fill="#4338ca" text-anchor="start">재직증명서 + 근무시간 줄</text>
+<text x="324" y="276" font-size="10.5" font-weight="400" fill="#6b7280" text-anchor="start">주 15시간 또는 월 60시간 이상</text>
+<line x1="46" y1="288" x2="634" y2="288" stroke="#f1f5f9" stroke-width="1.5"/>
+<rect x="312" y="296" width="322" height="38" rx="8" fill="#eef2ff"/>
+<text x="52" y="319" font-size="13" font-weight="700" fill="#1a1a2e" text-anchor="start">주민센터</text>
+<text x="200" y="319" font-size="12.5" font-weight="400" fill="#4b5563" text-anchor="start">급여 신청</text>
+<text x="324" y="312" font-size="13" font-weight="800" fill="#4338ca" text-anchor="start">고용·임금확인서</text>
+<text x="324" y="328" font-size="10.5" font-weight="400" fill="#6b7280" text-anchor="start">최근 3개월 임금</text>
+<line x1="46" y1="340" x2="634" y2="340" stroke="#f1f5f9" stroke-width="1.5"/>
+<text x="52" y="371" font-size="13" font-weight="700" fill="#1a1a2e" text-anchor="start">대사관</text>
+<text x="200" y="371" font-size="12.5" font-weight="400" fill="#4b5563" text-anchor="start">비자 신청</text>
+<text x="324" y="364" font-size="13" font-weight="800" fill="#1a1a2e" text-anchor="start">영문 재직증명서</text>
+<text x="324" y="380" font-size="10.5" font-weight="400" fill="#6b7280" text-anchor="start">대사관이 정한 항목대로</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

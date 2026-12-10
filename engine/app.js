@@ -138,6 +138,8 @@
       (this.cfg.kindKeep || []).forEach(function (k) {
         if (cur[k] !== undefined && JSON.stringify(cur[k]) !== JSON.stringify(oldSample[k])) next[k] = cur[k];
       });
+      // 12/10 급여명세서: 귀속 연월·지급일을 옮겨 왔으면 그 연도 요율로 예시 공제를 다시 계산한다
+      if (this.docType === 'payslip' && (next.payMonth !== this.sampleState.payMonth || next.payDate !== this.sampleState.payDate)) { var pk = this.psCalcDed(next); if (pk.deductions) next.deductions = pk.deductions; }
       next.sealImg = cur.sealImg || null;
       // 12/09 현금보관증(개인 보관인 도장) ↔ 영수증·입금표(회사 도장): 도장을 옮기지 않고, 돌아오면 저장된 회사 정보를 다시 넣는다
       var prevKp = !!((this.kindOf(prevKindId) || {}).doc || {}).kpKind;
@@ -286,7 +288,9 @@
         if (!s.items || !s.items.length) s.items = [{ company: '', period: '', role: '', body: '' }];
       } else if (this.docType === 'payslip') {
         if (!s.earnings || !s.earnings.length) s.earnings = this.psEarnDefault();
-        if (!s.deductions || !s.deductions.length) s.deductions = this.psDeductDefault();
+        if (!s.deductions || (!s.deductions.length && !s.psAuto)) s.deductions = this.psDeductDefault();   // 자동 계산 예시는 빈 공제 그대로(계산한 행만)
+        // 12/10 예시 공제액(4대보험·일용근로소득세·3.3%)은 귀속 연도 요율로 계산해 채운다(해가 바뀌어도 예시가 맞게)
+        if (s.psAuto) { var pr0 = this.psCalcDed(s); if (pr0.deductions) s.deductions = pr0.deductions; delete s.psAuto; }
       } else if (this.docType === 'contract') {
         // 반복 행 없음 - 기본값은 sample / clearAll에서 처리
       } else if (!s.items || !s.items.length) {
@@ -570,6 +574,11 @@
       this.setVal('payMonth', s.payMonth); this.setVal('payDate', s.payDate);
       this.setVal('workDaysN', s.workDaysN); this.setVal('workHoursTotal', s.workHoursTotal);
       this.setVal('hoursOT', s.hoursOT); this.setVal('hoursNight', s.hoursNight); this.setVal('hoursHoliday', s.hoursHoliday);
+      // 12/10 급여명세서 종류(알바·일용직·프리랜서) 칸. 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
+      if (this.docType === 'payslip') {
+        ['psWage', 'psWeekH', 'psDayH', 'psJob'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        ['psSmall', 'psInsNp', 'psInsHi', 'psInsEi'].forEach(function (k) { this.setCheck(k, s[k]); }, this);
+      }
       // 근로계약서 (contract) 가족 필드
       this.setVal('bizName', s.bizName); this.setVal('bizCeo', s.bizCeo); this.setVal('bizAddr', s.bizAddr); this.setVal('bizTel', s.bizTel);
       this.setVal('bizRegNo', s.bizRegNo);
@@ -612,6 +621,7 @@
       this.setVal('hoDate', s.hoDate); this.setVal('hoPeriod', s.hoPeriod); this.setVal('hoConfirm', s.hoConfirm);
       this.drawEarn();
       this.drawDeduct();
+      if (this.docType === 'payslip') this.psHint();
       this.drawQ();
       this.drawExp();
       var pn = document.getElementById('photoName');
@@ -686,6 +696,9 @@
           empHireDate: '', empNo: '', empBirth: '', payMonth: '', payDate: this.today(),
           workDaysN: '', workHoursTotal: '', hoursOT: '', hoursNight: '', hoursHoliday: '',
           earnings: this.psEarnDefault(), deductions: this.psDeductDefault(), note: '', sealImg: null,
+          // 종류 칸: 숫자는 비우고, 체크(5인 미만·적용 보험)는 지금 고른 그대로 둔다(1일 소정근로시간은 8시간 기본)
+          psWage: '', psWeekH: '', psJob: '', psDayH: this.cfg && this.cfg.psKind === 'daily' ? '8' : '',
+          psSmall: this.state.psSmall, psInsNp: this.state.psInsNp, psInsHi: this.state.psInsHi, psInsEi: this.state.psInsEi,
         });
         return;
       }
@@ -1297,6 +1310,7 @@
       if (this._reqWarned) for (var rk in this._reqWarned) { if (rk.split('|').indexOf(id) >= 0) { delete this._reqWarned[rk]; var ne = document.getElementById('f-' + rk.split('|')[0]); if (ne) ne.classList.remove('need'); } }
       var prev = this.state[id], wasOver = this.overflowing(), ov0 = wasOver ? this.overflowPages() : null;
       this.state[id] = v;
+      if (this.docType === 'payslip' && (id === 'psWage' || id === 'payMonth' || id === 'payDate' || id === 'psDayH')) this.psHint();
       if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime' || id === 'ptListN' || /^p(Day|S|E|Bs|Be)\d$/.test(id) || id === 'payType' || id === 'startDate' || id === 'endDate' || id === 'wBirth' || id === 'pHol' || id === 'pmDue' || id === 'kpRetDate' || id === 'birth' || id === 'availTime') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
@@ -1550,10 +1564,14 @@
       this.renderDoc();
     },
     // ----- 급여명세서 지급·공제 항목 -----
-    psEarnDefault: function () { return [{ name: '기본급', amount: 0, taxfree: false }]; },
+    psEarnDefault: function () {
+      var k = (this.cfg && this.cfg.psKind) || '';
+      return [{ name: k === 'freelance' ? '용역비' : k === 'daily' ? '기본급(일급)' : '기본급', amount: 0, taxfree: false }];
+    },
     psDeductDefault: function () {
-      return ['국민연금', '건강보험', '장기요양보험', '고용보험', '소득세', '지방소득세']
-        .map(function (n) { return { name: n, amount: 0 }; });
+      var k = (this.cfg && this.cfg.psKind) || '';
+      var n = k === 'freelance' ? ['소득세(3%)', '지방소득세(0.3%)'] : k === 'daily' ? ['고용보험', '소득세', '지방소득세'] : ['국민연금', '건강보험', '장기요양보험', '고용보험', '소득세', '지방소득세'];
+      return n.map(function (x) { return { name: x, amount: 0 }; });
     },
     drawEarn: function () {
       var h = document.getElementById('earnRows');
@@ -1604,31 +1622,157 @@
       el.value = c.digits ? c.value.toLocaleString('ko-KR') : '';
       this.renderDoc();
     },
-    // 4대보험 자동 계산 - 2026년 근로자 부담 요율(국민연금 4.75% · 건강 3.595% · 장기요양=건강보험료×13.14% · 고용 0.9%)
-    // 과세 지급액(비과세 제외)을 공통 기준으로 한 참고값. 실제와 다를 수 있어 수정 가능하게 채운다.
-    autoInsurance: function () {
-      var base = (this.state.earnings || []).reduce(function (a, it) {
-        return a + (it.taxfree ? 0 : (Number(it.amount) || 0));
-      }, 0);
-      if (base <= 0) { alert('먼저 지급 항목(과세 급여)을 입력한 뒤 눌러 주세요.'); return; }
-      // 원단위 절사(10원 미만 버림). Math.round로 부동소수점 오차 보정(예: 3,180,000×0.009=28619.9999… → 28,620).
-      var f10 = function (x) { return Math.floor(Math.round(x) / 10) * 10; };
-      // 국민연금은 기준소득월액 상·하한 적용(2026.7~2027.6: 상한 659만·하한 41만). 건강·고용은 미적용.
-      var npBase = Math.min(Math.max(base, 410000), 6590000);
-      var hi = f10(base * 0.03595);
-      var ins = [
-        { name: '국민연금', amount: f10(npBase * 0.0475) },
-        { name: '건강보험', amount: hi },
-        { name: '장기요양보험', amount: f10(hi * 0.1314) },
-        { name: '고용보험', amount: f10(base * 0.009) },
-      ];
-      // 기존 4대보험 행은 교체하고, 소득세·지방소득세·기타 공제는 뒤에 보존
-      var others = (this.state.deductions || []).filter(function (it) {
-        var nm = (it.name || '').replace(/\s/g, '');
-        return !/(국민연금|건강보험|장기요양|고용보험)/.test(nm) && (it.name || it.amount);
+    // ----- 12/10 급여명세서 계산(종류 공통) -----
+    // 귀속 연도: 귀속 연월 → 지급일 → 오늘 순으로 4자리 연도를 찾는다
+    psYear: function (s) {
+      var m = String(s.payMonth || '').match(/(20\d\d)/) || String(s.payDate || '').match(/(20\d\d)/);
+      return m ? Number(m[1]) : new Date().getFullYear();
+    },
+    // 근로자 부담 요율. 2027: 국민연금 5%(국민연금법 부칙 법률 제20903호 제4조, 확정), 건강 3.595%(2026.9 건정심 동결, 현행 시행령 그대로).
+    // 장기요양(위원회 13.90% 의결)·고용(1.0% 입법예고)은 12/10 기준 시행령 공포 전이라 현행 요율. 공포되면 여기만 고친다.
+    // 2026년보다 앞선 귀속분도 2026 요율(이전 요율은 넣지 않았다).
+    PS_RATES: { 2026: { np: 0.0475, hi: 0.03595, ltc: 0.1314, ei: 0.009 }, 2027: { np: 0.05, hi: 0.03595, ltc: 0.1314, ei: 0.009 } },
+    psRate: function (y) { return this.PS_RATES[Math.min(Math.max(y, 2026), 2027)]; },
+    // 최저임금(시간급): 2026 10,320원, 2027 10,700원(2026.8.5. 고시)
+    PS_MW: { 2026: 10320, 2027: 10700 },
+    psNum: function (v) { var t = String(v == null ? '' : v); if (/-/.test(t)) return 0; return Number(t.replace(/[^\d.]/g, '')) || 0; },   // 음수는 0
+    psF10: function (x) { return Math.floor(x / 10 + 1e-7) * 10; },   // 10원 미만 버림(부동소수점 오차만 보정, 반올림하지 않음)
+    // 공제 계산: 반환 { deductions, err }. 기존 공제 중 계산 대상이 아닌 행(노조비 등)은 뒤에 보존
+    psCalcDed: function (s, opt) {
+      var kind = (this.cfg && this.cfg.psKind) || '', f10 = this.psF10, self = this;
+      var base = (s.earnings || []).reduce(function (a, it) { return a + (it.taxfree ? 0 : (Number(it.amount) || 0)); }, 0);
+      if (base <= 0) return { err: '먼저 지급 항목(과세 금액)을 입력한 뒤 눌러 주세요.' };
+      var out = [];
+      if (kind === 'freelance') {
+        var it3 = f10(base * 0.03);
+        out = [{ name: '소득세(3%)', amount: it3 }, { name: '지방소득세(0.3%)', amount: f10(it3 * 0.1) }];
+      } else {
+        var r = this.psRate(this.psYear(s)), all = !kind;
+        if (all || s.psInsNp) out.push({ name: '국민연금', amount: f10(Math.min(Math.max(Math.floor(base / 1000) * 1000, 410000), 6590000) * r.np) });   // 기준소득월액은 천원 미만 버림, 상·하한(2026.7~2027.6: 659만·41만)
+        if (all || s.psInsHi) { var hi = f10(base * r.hi); out.push({ name: '건강보험', amount: hi }, { name: '장기요양보험', amount: f10(hi * r.ltc) }); }
+        if (all || s.psInsEi) out.push({ name: '고용보험', amount: f10(base * r.ei) });
+        var nIns = out.length;
+        if (kind === 'alba' && !nIns) return opt && opt.checkedOnly ? { deductions: s.deductions || [], none: true } : { err: '적용할 4대보험을 하나 이상 체크해 주세요.', soft: true };
+        if (kind === 'daily') {
+          var d = this.psNum(s.workDaysN);
+          if (!d) return { err: '근무일수를 먼저 입력해 주세요(일용근로소득세는 하루 단위로 계산합니다).' };
+          // (하루 일급 − 15만원) × 6% × 45%를 근무일수만큼. 일급이 날마다 같다고 보고 과세 지급액 ÷ 근무일수로 하루 금액을 잡는다
+          var t = f10(Math.max(0, base / d - 150000) * 0.027 * d);
+          if (t < 1000) t = 0;   // 소액부징수(소득세법 제86조)
+          out.push({ name: '소득세', amount: t }, { name: '지방소득세', amount: f10(t * 0.1) });
+        }
+      }
+      // 기존 줄을 제자리에서 바꾼다(순서 유지). 이 계산이 맡는 이름(managed)의 줄은 새 값으로 바꾸거나(계산에 없으면) 지우고, 그 밖의 줄(노조비·"건강보험(연말정산분)" 등)은 그대로 둔다
+      var managed = {}, removed = [];
+      (kind === 'freelance' || kind === 'daily' ? ['np', 'hi', 'ltc', 'ei', 'it', 'lit'] : ['np', 'hi', 'ltc', 'ei']).forEach(function (k) { managed[k] = 1; });
+      var comp = {}, placed = {}, res = [];
+      out.forEach(function (it) { comp[self.psKey(it.name)] = it; });
+      (s.deductions || []).forEach(function (it) {
+        var k = self.psKey(it.name);
+        if (k && managed[k]) {
+          if (comp[k] && !placed[k]) { res.push(comp[k]); placed[k] = 1; }
+          else if (Number(it.amount) > 0) removed.push(it.name);   // 체크하지 않은 보험·같은 항목 두 번째 줄: 지우고 알린다
+        }
+        else if (it.name || it.amount) res.push(it);
       });
-      this.state.deductions = ins.concat(others);
+      out.forEach(function (it, i) {   // 기존에 없던 계산 줄은 바로 앞 계산 줄 뒤에(처음이면 첫 계산 줄 앞, 없으면 맨 앞)
+        if (placed[self.psKey(it.name)]) return;
+        var at = 0;
+        if (i > 0) at = res.indexOf(out[i - 1]) + 1;
+        else { for (var j = 0; j < res.length; j++) if (out.indexOf(res[j]) >= 0) { at = j; break; } }
+        res.splice(at, 0, it); placed[self.psKey(it.name)] = 1;
+      });
+      var max = (this.cfg && this.cfg.maxRows) || 8;
+      if (res.length > max) return { err: '공제 항목은 최대 ' + max + '줄이라 계산 결과를 넣을 자리가 없습니다. 쓰지 않는 공제 줄을 지운 뒤 다시 눌러 주세요.' };
+      return { deductions: res, removed: removed };
+    },
+    // 공제 줄 이름 → 계산 항목. "건강보험료"처럼 "료"가 붙어도 같은 보험, 괄호 설명이 붙은 줄(연말정산분 등)은 사용자 줄로 본다
+    psKey: function (name) {
+      var n = String(name || '').replace(/\s/g, '').replace(/\(?\d+(\.\d+)?%\)?$/, '');   // "국민연금(4.75%)"·"소득세 3%"처럼 요율만 붙은 이름은 같은 항목
+      if (/^국민연금(보험)?료?$/.test(n)) return 'np';
+      if (/^건강보험료?$/.test(n)) return 'hi';
+      if (/^(노인)?장기요양(보험)?료?$/.test(n)) return 'ltc';
+      if (/^고용보험료?$/.test(n)) return 'ei';
+      if (/^(사업|근로)?소득세$/.test(n)) return 'it';
+      if (/^지방소득세$/.test(n)) return 'lit';
+      return '';
+    },
+    autoInsurance: function () {
+      var res = this.psCalcDed(this.state);
+      if (res.err) { if (res.soft) this.toast(res.err); else alert(res.err); return; }
+      this.markInput();
+      this.state.deductions = res.deductions;
+      if (res.removed.length) this.toast('계산에 맞춰 지운 줄: ' + res.removed.join(', ') + ' (체크하지 않은 보험이거나 같은 항목이 두 줄)');
       this.drawDeduct(); this.renderDoc();
+    },
+    // 알바·일용직: 시급·일급으로 지급 항목과 계산방법을 채운다(노동부 임금명세서 작성례 형식)
+    psFillEarn: function () {
+      var s = this.state, kind = (this.cfg && this.cfg.psKind) || '', w = this.psNum(s.psWage), small = !!s.psSmall;
+      var won = function (n) { return Math.floor(n).toLocaleString('ko-KR') + '원'; };
+      var wonU = function (n) { return n.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '원'; };   // 시급·일급(소수 입력 그대로)
+      var hstr = function (h) { return String(h).replace(/\.0+$/, ''); };
+      if (!w) { alert(kind === 'daily' ? '일급을 먼저 입력해 주세요.' : '시급을 먼저 입력해 주세요.'); return; }
+      var rows = [], lines = [], add = function (name, amt, line) { amt = Math.floor(amt + 1e-6); if (amt > 0) { rows.push({ name: name, amount: amt, taxfree: false }); lines.push(line + ' = ' + won(amt)); } };
+      var pr = small ? 1 : 1.5, prs = small ? '' : '×1.5';
+      if (kind === 'daily') {
+        var d = this.psNum(s.workDaysN), dh = this.psNum(s.psDayH) || 8, ot = this.psNum(s.hoursOT);
+        if (!d) { alert('근무일수를 먼저 입력해 주세요.'); return; }
+        if (String(s.psDayH == null ? '' : s.psDayH).trim() !== '' && !this.psNum(s.psDayH)) { alert('1일 소정근로시간을 1시간 이상으로 입력해 주세요.'); return; }
+        add('기본급(일급)', w * d, '(일급) ' + wonU(w) + '×' + d + '일');
+        var hw = Math.floor(w / dh);
+        add('연장근로수당', hw * ot * pr, '(연장근로) ' + hstr(ot) + '시간×' + won(hw) + prs);
+      } else {
+        var bh = this.psNum(s.workHoursTotal), wh = this.psNum(s.psWeekH), o = this.psNum(s.hoursOT), n = this.psNum(s.hoursNight), hd = this.psNum(s.hoursHoliday);
+        if (!bh) { alert('근로시간을 먼저 입력해 주세요.'); return; }
+        add('기본급', bh * w, '(기본급) ' + hstr(bh) + '시간×' + wonU(w));
+        add('주휴수당', wh * w, '(주휴수당) ' + hstr(wh) + '시간×' + wonU(w));
+        add('연장근로수당', o * w * pr, '(연장근로) ' + hstr(o) + '시간×' + wonU(w) + prs);
+        if (!small) add('야간근로수당', n * w * 0.5, '(야간근로 가산) ' + hstr(n) + '시간×' + wonU(w) + '×0.5');
+        add('휴일근로수당', hd * w * pr, '(휴일근로) ' + hstr(hd) + '시간×' + wonU(w) + prs);
+      }
+      // 같은 수당 줄(괄호 설명이 붙어도)은 제자리에서 새 값으로 바꾸고, 다른 지급 항목(식대 등)은 그대로 둔다
+      var eMan = kind === 'daily' ? ['기본급', '연장근로수당'] : ['기본급', '주휴수당', '연장근로수당', '휴일근로수당'].concat(small ? [] : ['야간근로수당']);   // 이 종류가 계산하는 수당만 맡는다
+      var ek = function (nm) { var n = String(nm || '').replace(/\s/g, '').replace(/\(.*\)$/, ''); return eMan.indexOf(n) >= 0 ? n : ''; };
+      var byK = {}, usedK = {}, merged = [];
+      rows.forEach(function (it) { byK[ek(it.name)] = it; });
+      (s.earnings || []).forEach(function (it) {
+        var k = ek(it.name);
+        if (k) { if (byK[k] && !usedK[k]) { merged.push(byK[k]); usedK[k] = 1; } }
+        else if (it.name || it.amount) merged.push(it);
+      });
+      rows.forEach(function (it, i) {
+        if (usedK[ek(it.name)]) return;
+        var at = 0;
+        if (i > 0) at = merged.indexOf(rows[i - 1]) + 1;
+        else { for (var j = 0; j < merged.length; j++) if (rows.indexOf(merged[j]) >= 0) { at = j; break; } }
+        merged.splice(at, 0, it); usedK[ek(it.name)] = 1;
+      });
+      var maxE = (this.cfg && this.cfg.maxRows) || 8;
+      if (merged.length > maxE) { alert('지급 항목은 최대 ' + maxE + '줄이라 계산 결과를 넣을 자리가 없습니다. 쓰지 않는 지급 줄을 지운 뒤 다시 눌러 주세요.'); return; }
+      this.markInput();
+      s.earnings = merged;
+      // 계산방법: 비어 있거나 이전에 자동으로 채운 글이면 새로 쓴다. 직접 쓴 글은 지키고 알린다
+      var note = lines.join(' / ') + (small && kind !== 'daily' && (this.psNum(s.hoursOT) || this.psNum(s.hoursHoliday)) ? ' (5인 미만 사업장, 가산 없음)' : small && kind === 'daily' && this.psNum(s.hoursOT) ? ' (5인 미만 사업장, 가산 없음)' : '');
+      var cur = String(s.note || '').trim();
+      if (!cur || cur === this._psAutoNote || cur === String((this.sampleState || {}).note || '').trim()) { s.note = note; this.setVal('note', note); this._psAutoNote = note; }
+      else this.toast('비고에 쓴 글은 그대로 두었어요. 계산방법: ' + note);
+      // 지급액이 바뀌었으니 공제(체크한 4대보험·일용근로소득세)도 같이 다시 계산한다. 계산할 수 없으면(체크 없음·줄 넘침) 공제는 그대로
+      // 공제도 4대보험 자동 계산과 같은 규칙으로 다시 계산한다(지운 줄은 알린다)
+      var dr = this.psCalcDed(s, { checkedOnly: true });
+      if (dr.err) this.toast('지급 항목은 채웠어요. 공제는 다시 계산하지 못했습니다: ' + dr.err);
+      else if (dr.none) this.toast('지급 항목은 채웠어요. 체크한 4대보험이 없어 공제는 그대로 두었습니다.');
+      else { s.deductions = dr.deductions; this.drawDeduct(); if (dr.removed.length) this.toast('계산에 맞춰 지운 공제 줄: ' + dr.removed.join(', ') + ' (체크하지 않은 보험이거나 같은 항목이 두 줄)'); }
+      this.drawEarn(); this.renderDoc(); this.psHint();
+    },
+    // 최저임금 안내(알바 시급, 일용직은 일급 ÷ 1일 소정근로시간)
+    psHint: function () {
+      var el = document.getElementById('psMwHint'); if (!el) return;
+      var s = this.state || {}, kind = (this.cfg && this.cfg.psKind) || '', y0 = this.psYear(s), y = Math.min(Math.max(y0, 2026), 2027), mw = this.PS_MW[y];
+      if (y0 > 2027) { el.textContent = y0 + '년 귀속분은 최저임금·4대보험 요율이 아직 정해지지 않아 2027년 값으로 계산합니다. 확정되면 그 값과 비교해 주세요.'; el.classList.remove('warn'); return; }
+      if (y0 < 2026) { el.textContent = '2026년보다 앞선 귀속분은 그해 최저임금과 비교해 주세요(4대보험 자동 계산도 2026년 요율로 합니다).'; el.classList.remove('warn'); return; }
+      var w = this.psNum(s.psWage), hw = kind === 'daily' ? w / (this.psNum(s.psDayH) || 8) : w;
+      if (w && hw < mw) { el.innerHTML = '<b>' + y + '년 최저임금(시간당 ' + mw.toLocaleString('ko-KR') + '원)보다 낮습니다.</b>' + (kind === 'daily' ? ' 일급 ÷ 1일 소정근로시간 = 시간당 ' + Math.floor(hw).toLocaleString('ko-KR') + '원.' : '') + ' 최저임금법 위반이 될 수 있어요.'; el.classList.add('warn'); }
+      else { el.textContent = y + '년 최저임금은 시간당 ' + mw.toLocaleString('ko-KR') + '원입니다(최저임금위원회 결정, 고용노동부 고시).'; el.classList.remove('warn'); }
     },
 
     // 본문(.cl-flow 블록)을 A4 페이지 높이(1011px)로 패킹해 여러 .doc-page로 분할

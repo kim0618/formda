@@ -6,10 +6,14 @@
   --dry: 마지막 예약 확인 버튼을 누르지 않는다.
 출력: <글 폴더>/publish.js  (aside.exe repl --file - < publish.js 로 실행)
 """
-import base64, json, re, sys, pathlib
+import base64, json, re, subprocess, sys, pathlib
 
 d = pathlib.Path(sys.argv[1])
 dry = '--dry' in sys.argv
+chk = subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name('check_post.py')), str(d)], capture_output=True, text=True)
+print(chk.stdout.strip())
+if chk.returncode:
+    sys.exit('원고 검사 실패: publish.js 만들지 않음')
 meta = json.loads((d / 'meta.json').read_text())
 lines = (d / 'body.txt').read_text().rstrip('\n').split('\n')
 
@@ -25,7 +29,14 @@ def flush():
     while buf and not buf[-1].strip(): buf.pop()
     if buf: steps.append(['txt', '\n'.join(buf)])
     buf.clear()
+inq = False
 for ln in lines:
+    if ln.strip() == '[인용]':
+        flush(); inq = True; continue
+    if ln.strip() == '[/인용]':
+        while buf and not buf[0].strip(): buf.pop(0)
+        while buf and not buf[-1].strip(): buf.pop()
+        steps.append(['quote', '\n'.join(buf)]); buf.clear(); inq = False; continue
     mo = re.match(r'^-{3,}\s*\[캡처\s*(\d+)\s*삽입\]', ln.strip())
     if mo:
         flush()
@@ -35,7 +46,7 @@ for ln in lines:
     else:
         buf.append(ln)
 flush()
-want_lines = [l.strip() for l in lines if l.strip() and not re.match(r'^-{3,}\s*\[캡처', l.strip())]
+want_lines = [l.strip() for l in lines if l.strip() and l.strip() not in ('[인용]', '[/인용]') and not re.match(r'^-{3,}\s*\[캡처', l.strip())]
 
 js = f"""
 const META = {json.dumps(meta, ensure_ascii=False)};
@@ -73,10 +84,16 @@ const upload = async (n) => {{
   throw new Error('이미지 업로드 실패 ' + n);
 }};
 
+// 시스템 클립보드를 쓰지 않는 붙여넣기(창이 뒤에 있어도 되고 사용자 클립보드를 덮어쓰지 않음)
+const synthPaste = (t) => fl.locator('body').evaluate((b, x) => {{
+  let tgt = document.activeElement;
+  if (tgt && tgt.tagName === 'IFRAME') tgt = tgt.contentDocument.activeElement;
+  const dt = new DataTransfer(); dt.setData('text/plain', x);
+  tgt.dispatchEvent(new ClipboardEvent('paste', {{clipboardData: dt, bubbles: true, cancelable: true}}));
+}}, t);
 const lastPara = () => fl.locator('.se-component').last().evaluate(e => {{ const ps = e.querySelectorAll('.se-text-paragraph'); return ps.length ? ps[ps.length - 1].innerText : ''; }});
 const pasteBlock = async (t) => {{
-  await p.evaluate(async (x) => {{ await navigator.clipboard.writeText(x); }}, t);
-  await p.keyboard.press('Control+V');
+  await synthPaste(t);
   const tail = t.trim().split('\\n').pop().trim().slice(-6);
   for (let k = 0; k < 100; k++) {{
     await p.waitForTimeout(100);
@@ -84,8 +101,35 @@ const pasteBlock = async (t) => {{
   }}
   throw new Error('붙여넣기 확인 실패: ' + tail);
 }};
+const quote = async (t) => {{
+  await p.keyboard.press('Enter');
+  const before = await fl.locator('.se-component.se-quotation').count();
+  // 세로선 인용구(인용구2)
+  let ok = await fl.locator('.se-insert-menu-sub-panel-button-quotation-quotation_line').first().evaluate(e => {{ e.click(); return true; }}).catch(() => false);
+  await p.waitForTimeout(800);
+  if (await fl.locator('.se-component.se-quotation').count() === before) {{
+    await fl.locator('button.se-insert-menu-button-quotation').first().click().catch(() => {{}});
+    await p.waitForTimeout(500);
+    await fl.locator('.se-insert-menu-sub-panel-button-quotation-quotation_line').first().click();
+    await p.waitForTimeout(800);
+  }}
+  if (await fl.locator('.se-component.se-quotation').count() === before) throw new Error('인용구 추가 실패');
+  await synthPaste(t);
+  const tail = t.trim().split('\\n').pop().trim().slice(-6);
+  const qLast = fl.locator('.se-component.se-quotation').last();
+  for (let k = 0; k < 100 && !(await qLast.innerText()).includes(tail); k++) await p.waitForTimeout(100);
+  if (!(await qLast.innerText()).includes(tail)) throw new Error('인용구 붙여넣기 실패: ' + tail);
+  // 인용구 밖으로: 아래 문단이 생길 때까지 아래 화살표
+  for (let k = 0; k < 6; k++) {{
+    await p.keyboard.press('ArrowDown');
+    await p.waitForTimeout(150);
+    const last = await fl.locator('.se-component').last().getAttribute('class');
+    if (/se-text/.test(last)) break;
+  }}
+  await p.keyboard.press('End');
+}};
 for (const [kind, v] of STEPS) {{
-  if (kind === 'img') await upload(v); else await pasteBlock(v);
+  if (kind === 'img') await upload(v); else if (kind === 'quote') await quote(v); else await pasteBlock(v);
 }}
 await p.waitForTimeout(1500);
 
@@ -147,6 +191,10 @@ console.log('발행설정', JSON.stringify(st));
 
 const errs = [];
 if (cnt('se-image') !== Object.keys(IMGS).length) errs.push('이미지 수 ' + cnt('se-image'));
+const wantQ = STEPS.filter(s => s[0] === 'quote').length;
+const qCls = await fl.locator('.se-component.se-quotation').evaluateAll(es => es.map(e => e.className));
+if (qCls.length !== wantQ) errs.push('인용구 수 ' + qCls.length + '/' + wantQ);
+if (qCls.some(c => !c.includes('quotation_line'))) errs.push('인용구 모양 ' + JSON.stringify(qCls));
 if (cnt('se-oglink')) errs.push('링크카드 남음 ' + cnt('se-oglink'));
 if (!st.cat.includes(META.category)) errs.push('카테고리 ' + st.cat);
 if (!st.pre) errs.push('예약 미선택');
@@ -156,7 +204,7 @@ for (const t of META.tags) if (!st.tags.join(' ').includes(t)) errs.push('태그
 for (const probe of [META.title, '■ 자주 묻는 것들', '■ 참고한 곳']) if (!bodyText.includes(probe)) errs.push('본문 확인 실패 ' + probe);
 const wantLinks = (WANT_LINES.join('\\n').match(/https?:\\/\\/\\S+/g) || []);
 for (const u of wantLinks) if (!links.includes(u)) errs.push('링크 없음 ' + u.slice(0, 60));
-const gotLines = (await fl.locator('.se-component.se-text .se-text-paragraph').evaluateAll(es => es.map(e => e.innerText.replace(/\\u200b/g, '').trim()))).filter(Boolean);
+const gotLines = (await fl.locator('.se-component.se-text .se-text-paragraph, .se-component.se-quotation .se-quote .se-text-paragraph').evaluateAll(es => es.map(e => e.innerText.replace(/\\u200b/g, '').trim()))).filter(Boolean);
 const norm = x => x.replace(/\\s+/g, ' ').trim();
 let diffAt = -1;
 for (let i = 0; i < Math.max(gotLines.length, WANT_LINES.length); i++) if (norm(gotLines[i] || '') !== norm(WANT_LINES[i] || '')) {{ diffAt = i; break; }}
@@ -177,3 +225,8 @@ if (errs.length || DRY) {{
 """
 (d / 'publish.js').write_text(js)
 print('ok', d / 'publish.js', len(js), 'bytes', 'steps', len(steps), 'imgs', list(imgs))
+syn = subprocess.run(['node', '-e', "new (Object.getPrototypeOf(async function(){}).constructor)(require('fs').readFileSync(process.argv[1],'utf8'))", str(d / 'publish.js')], capture_output=True, text=True)
+if syn.returncode:
+    (d / 'publish.js').unlink()
+    sys.exit('publish.js 문법 오류: ' + syn.stderr.strip().splitlines()[-1])
+print('문법 OK')
