@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="46" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">재단이 1mm 밀릴 때</text>
+<rect x="30" y="72" width="300" height="300" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="180" y="102" font-size="13.5" font-weight="800" fill="#6b7280" text-anchor="middle">90 × 50mm로 보낸 파일</text>
+<rect x="51.0" y="118" width="258.0" height="154.0" fill="#f8fafc" stroke="#e5e7eb"/>
+<rect x="63.0" y="130" width="234.0" height="130.0" fill="#f9a8d4"/>
+<rect x="65.6" y="130" width="234.0" height="130.0" fill="none" stroke="#1a1a2e" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="180" y="294.0" font-size="11" font-weight="400" fill="#6b7280" text-anchor="middle">칼이 오른쪽으로 1mm 밀린 자리</text>
+<rect x="297.0" y="130" width="2.6" height="130.0" fill="#ffffff"/><circle cx="298.0" cy="195.0" r="16" fill="none" stroke="#ef4444" stroke-width="2"/>
+<rect x="52" y="304" width="256" height="48" rx="8" fill="#fef2f2" stroke="#fecaca"/><text x="180" y="325" font-size="12.5" font-weight="800" fill="#b91c1c" text-anchor="middle">가장자리에 하얀 줄</text>
+<text x="180" y="342" font-size="11" font-weight="400" fill="#6b7280" text-anchor="middle">분홍색이 없는 1mm가 잘려 들어옴</text>
+<rect x="350" y="72" width="300" height="300" rx="12" fill="#ffffff" stroke="#c7cef5" stroke-width="1.5"/>
+<text x="500" y="102" font-size="13.5" font-weight="800" fill="#4338ca" text-anchor="middle">92 × 52mm로 보낸 파일</text>
+<rect x="371.0" y="118" width="258.0" height="154.0" fill="#f8fafc" stroke="#e5e7eb"/>
+<rect x="380.4" y="127.4" width="239.20000000000002" height="135.20000000000002" fill="#f9a8d4"/>
+<rect x="385.6" y="130" width="234.0" height="130.0" fill="none" stroke="#1a1a2e" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="500" y="294.0" font-size="11" font-weight="400" fill="#6b7280" text-anchor="middle">칼이 오른쪽으로 1mm 밀린 자리</text>
+<rect x="372" y="304" width="256" height="48" rx="8" fill="#eef2ff"/><text x="500" y="325" font-size="12.5" font-weight="800" fill="#4338ca" text-anchor="middle">끝까지 분홍색</text>
+<text x="500" y="342" font-size="11" font-weight="400" fill="#6b7280" text-anchor="middle">밀려도 바탕색 안에서 잘림</text>
+<text x="340" y="402" font-size="12.5" font-weight="700" fill="#4b5563" text-anchor="middle">바탕이 흰색이면 차이가 거의 드러나지 않습니다</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

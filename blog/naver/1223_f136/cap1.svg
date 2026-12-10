@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="46" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">명함 사이즈의 숫자 두 개</text>
+<text x="340" y="70" font-size="12" font-weight="400" fill="#6b7280" text-anchor="middle">잘려 나온 크기와, 자르기 전 파일 크기</text>
+<rect x="68.4" y="96" width="423.2" height="239.2" fill="#f9a8d4"/>
+<rect x="68.4" y="96" width="423.2" height="239.2" fill="none" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="73.0" y="100.6" width="413.99999999999994" height="229.99999999999997" fill="none" stroke="#1a1a2e" stroke-width="1.8"/>
+<rect x="86.8" y="114.39999999999999" width="386.4" height="202.39999999999998" fill="none" stroke="#be185d" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="114.4" y="183.39999999999998" font-size="22" font-weight="800" fill="#831843" text-anchor="start">문지아</text>
+<text x="114.4" y="220.2" font-size="12" font-weight="400" fill="#9d174d" text-anchor="start">플라워 스튜디오 · 대표</text>
+<text x="114.4" y="284.6" font-size="11" font-weight="700" fill="#9d174d" text-anchor="start">글자·로고는 재단선에서 3mm 이상 안쪽</text>
+<line x1="501.6" y1="100" x2="517.6" y2="100" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="4 3"/><text x="523.6" y="105" font-size="13" font-weight="800" fill="#4338ca" text-anchor="start">작업 사이즈</text>
+<text x="523.6" y="123" font-size="12.5" font-weight="700" fill="#1a1a2e" text-anchor="start">92 × 52mm</text>
+<text x="523.6" y="140" font-size="11" font-weight="400" fill="#6b7280" text-anchor="start">파일을 만드는 크기</text>
+<line x1="501.6" y1="184" x2="517.6" y2="184" stroke="#1a1a2e" stroke-width="2"/><text x="523.6" y="189" font-size="13" font-weight="800" fill="#4338ca" text-anchor="start">재단 사이즈</text>
+<text x="523.6" y="207" font-size="12.5" font-weight="700" fill="#1a1a2e" text-anchor="start">90 × 50mm</text>
+<text x="523.6" y="224" font-size="11" font-weight="400" fill="#6b7280" text-anchor="start">잘려 나오는 크기</text>
+<text x="523.6" y="273" font-size="13" font-weight="800" fill="#4338ca" text-anchor="start">차이</text>
+<text x="523.6" y="291" font-size="12.5" font-weight="700" fill="#1a1a2e" text-anchor="start">사방 1mm</text>
+<text x="523.6" y="308" font-size="11" font-weight="400" fill="#6b7280" text-anchor="start">바탕색은 끝까지 채우기</text>
+<text x="340" y="384" font-size="12.5" font-weight="700" fill="#4b5563" text-anchor="middle">사방 2mm(94 × 54mm)를 받는 인쇄소도 있어 주문 전에 확인합니다</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

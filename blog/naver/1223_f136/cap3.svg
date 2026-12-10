@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="46" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">나라별 명함 크기</text>
+<text x="340" y="70" font-size="12" font-weight="400" fill="#6b7280" text-anchor="middle">같은 비율로 줄여 겹쳐 본 크기</text>
+<rect x="44" y="100" width="360.0" height="200.0" fill="none" stroke="#4f46e5" stroke-width="2.5"/>
+<rect x="44" y="100" width="355.6" height="203.2" fill="none" stroke="#0ea5e9" stroke-width="1.8"/>
+<rect x="44" y="100" width="340.0" height="220.0" fill="none" stroke="#f59e0b" stroke-width="1.8"/>
+<rect x="44" y="100" width="364.0" height="220.0" fill="none" stroke="#ef4444" stroke-width="1.8"/>
+<text x="54" y="122" font-size="11" font-weight="400" fill="#6b7280" text-anchor="start">왼쪽 위를 맞춰 겹침</text>
+<rect x="432" y="111" width="16" height="12" fill="none" stroke="#4f46e5" stroke-width="2.5"/><text x="456" y="122" font-size="13" font-weight="800" fill="#1a1a2e" text-anchor="start">한국</text>
+<text x="456" y="139" font-size="11" font-weight="400" fill="#6b7280" text-anchor="start">90 × 50mm</text>
+<rect x="432" y="155" width="16" height="12" fill="none" stroke="#0ea5e9" stroke-width="2.5"/><text x="456" y="166" font-size="13" font-weight="800" fill="#1a1a2e" text-anchor="start">미국·캐나다</text>
+<text x="456" y="183" font-size="11" font-weight="400" fill="#6b7280" text-anchor="start">3.5 × 2인치 (88.9 × 50.8mm)</text>
+<rect x="432" y="199" width="16" height="12" fill="none" stroke="#f59e0b" stroke-width="2.5"/><text x="456" y="210" font-size="13" font-weight="800" fill="#1a1a2e" text-anchor="start">유럽 여러 나라</text>
+<text x="456" y="227" font-size="11" font-weight="400" fill="#6b7280" text-anchor="start">85 × 55mm</text>
+<rect x="432" y="243" width="16" height="12" fill="none" stroke="#ef4444" stroke-width="2.5"/><text x="456" y="254" font-size="13" font-weight="800" fill="#1a1a2e" text-anchor="start">일본</text>
+<text x="456" y="271" font-size="11" font-weight="400" fill="#6b7280" text-anchor="start">91 × 55mm (4호 명함)</text>
+<text x="340" y="384" font-size="12.5" font-weight="700" fill="#4b5563" text-anchor="middle">미국은 한국과 거의 같고, 유럽·일본은 세로가 5mm 더 깁니다</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

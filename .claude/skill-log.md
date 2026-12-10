@@ -29,3 +29,4 @@
 | 2026-12-09 | 09:31 | formda-guide | DESKTOP-C4EV6UM |
 | 2026-12-09 | 16:32 | formda-tistory-verify | DESKTOP-C4EV6UM |
 | 2026-12-10 | 12:08 | formda-tistory-publish | DESKTOP-C4EV6UM |
+| 2026-12-10 | 13:39 | formda-naver | DESKTOP-C4EV6UM |

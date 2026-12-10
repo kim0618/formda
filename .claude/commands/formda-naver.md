@@ -15,6 +15,7 @@ description: 폼다 네이버 블로그(blog.naver.com/jaybuilds) 1편 작성부
 - `preview_reserved.py <폴더>`: 예약된 글을 꺼내 독자 화면(뷰어 CSS)으로 그려 `<폴더>/preview/pv*.png` 생성
 
 ## 0. 큐에서 다음 글 고르기
+- **맨 먼저** `python3 ~/formda/blog/naver/queue_left.py` 실행. 남은 칸이 **3개 이하**(종료 코드 2)면 원고를 쓰기 전에 멈추고 사용자에게 먼저 알린다: "큐가 N개 남았습니다(날짜·주제 목록). 이번 글을 쓸까요, 새 큐부터 잡을까요?" 사용자 답을 듣고 진행한다(12/10 사용자 지시). 새 큐는 사용자가 정하라고 할 때만 잡는다.
 - 큐: `~/formda/blog/queue.md`(12/2 큐 f127~f144). 이미 예약된 날짜는 Aside 예약 목록에서 확인(아래 6단계 목록 스크립트).
 - 같은 도구로 이전에 쓴 네이버 글 제목을 확인해 축이 겹치지 않게 한다(큐에 적힌 "피할 글" 날짜).
 
@@ -38,14 +39,14 @@ description: 폼다 네이버 블로그(blog.naver.com/jaybuilds) 1편 작성부
 ## 3. 그림
 - cap1~3: SVG 680x440(폼다 색 #4f46e5 계열, 하단 "폼다 · formda.kr"). 그림 글자는 본문에서 나온 것만. **본문 예시를 옮긴 그림은 예시 줄을 빠짐없이** 옮긴다.
 - PNG: `LD_LIBRARY_PATH=$HOME/.local/emulib ~/.cache/ms-playwright/chromium-1223/chrome-linux64/chrome --headless --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=680,440 --screenshot=<폴더>/capN.png file://<폴더>/capN.svg` → 1360x880.
-- cap4: `LD_LIBRARY_PATH=$HOME/.local/emulib node ~/formda/blog/naver/capture_tool.mjs <slug> <폴더>` ("예시로" 클릭 후 입력+미리보기 전체). 입력 칸만 자르지 않는다(예시 내용이 잘림).
+- cap4: `LD_LIBRARY_PATH=$HOME/.local/emulib node ~/formda/blog/naver/capture_tool.mjs <slug> <폴더>` ("예시로" 클릭 후 입력+미리보기 전체). 입력 칸만 자르지 않는다(예시 내용이 잘림). 제휴 카드·광고는 도구가 숨기고, 광고 문구가 남으면 실패한다.
 - 그림은 Read로 직접 열어 본다. 글자 잘림·겹침·본문과 다른 숫자가 없어야 한다.
 
 ## 4. 별도 에이전트 재검증 (작성 맥락 없이)
 Agent(general-purpose)에 원고·meta·SVG 경로만 주고 아래를 **전부** 보게 한다. 결과에서 틀린 것·티 나는 것만 고친다.
 1. 법령: 인용한 조문을 원문으로 다시 열어 문구·적용 범위(시행령 별표 포함) 대조, 과잉 해석 여부.
 2. 칸 이름: registry.js 해당 도구 라벨과 본문·그림이 같은지.
-3. 사이트 가이드 겹침: `~/formda/data/guides.js` 해당 가이드와 예시·FAQ·문장이 겹치는지.
+3. 사이트 겹침: `~/formda/data/guides.js` 해당 가이드, **그리고 도구 페이지(registry.js 해당 도구의 prerender·faq·sample, form-engine.js 입력 칸 도움말)**와 예시 숫자·FAQ·문장이 겹치는지. 예시는 도구 샘플과 다른 숫자로 쓴다(12/10 f135: 알바 예시가 도구 샘플과 같아 교체).
 4. 내부 일관성: 사례의 논리, 예시 시각·날짜 순서, 날짜끼리 충돌, 예시 블록마다 날짜가 다 있는지, 그림과 본문 줄 수·숫자 일치.
 5. 하위 검색어: 1단계에서 고른 검색어가 표현 그대로 들어갔는지.
 6. 문체: 틀 반복 문장, AI 티 나는 대구·나열, 같은 어미 연속, 최근 예약 글(예약 목록 제목)과 구조가 판박이인지.
@@ -61,6 +62,7 @@ cd /mnt/c/Users/jinsung && <aside.exe> repl --agent claude-code --title "<fNNN> 
 - aside.exe: `/mnt/c/Users/jinsung/AppData/Local/Aside/CLI/versions/win-x64/2.26.1208.708/aside.exe`(버전 폴더 바뀌면 `ls`로 찾기). stdin 파이프 금지(1MB에서 vsock 오류).
 - 드라이런 출력에서 `검사 OK`, `줄 수 원고/편집기` 같음, 구성(이미지·인용구 순서), 링크 2개, 발행설정(카테고리·태그 8·날짜·09:00·pre true) 확인.
 - 통과하면 `--dry` 없이 다시 만들어 실행. 스크립트 안 검사가 하나라도 실패하면 예약 버튼을 누르지 않는다.
+- 실행이 `Element is not visible` 같은 일시 오류로 멈추면(12/10 f135 1회) 예약 전 단계라 한 번 더 실행한다. 출력에 `예약 후 URL`이 있어야 예약된 것이고, 다시 돌린 뒤에는 반드시 예약 목록에서 같은 날짜 중복이 없는지 본다.
 - check_post.py가 잡는 것: 그림 속 시각·날짜·숫자가 본문에 없음, 본문 인용구 예시를 옮긴 그림의 빠진 줄, 캡처 번호·파일·크기·SVG가 PNG보다 새것, em dash, 유료 표현, 인용구 짝, 메타 형식, UTM.
 
 ## 6. 예약 목록 확인, 화면 확인 후 보고
