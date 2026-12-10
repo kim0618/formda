@@ -1137,7 +1137,147 @@
       '</div>';
   }
   // 차용증 / 위임장 (legal) - cfg.variant로 분기
+  // 12/09 임대차계약서(전세·월세·무상). 표준계약서 칸 순서대로 입력, 문서 아래쪽(특약·별지)은 뒤 섹션
+  function leaseForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var money = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + (ph || '') + '" oninput="Formda.app.onMoney(\'' + id + '\', this)"></div>'; };
+    var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
+    var free = cfg.lsKind === 'free', wolse = cfg.lsKind === 'wolse';
+    var L = free ? ['대주 (빌려주는 사람, 소유자)', '차주 (빌려 쓰는 사람)'] : ['임대인 (집주인)', '임차인 (세입자)'];
+    var party = function (p, h, eg) {
+      return '<div class="form-sec"><h2>' + h + '</h2>' +
+        '<div class="row2">' + lf(p + 'Name', '성명 (법인은 법인명)', eg[0]) + lf(p + 'Tel', '전화', '010-0000-0000') + '</div>' +
+        lf(p + 'Addr', '주소', eg[1]) +
+        (free ? '' : lf(p + 'Id', '주민등록번호 (선택)', '예: 800101-1******')) +
+      '</div>';
+    };
+    var top = free
+      ? '<div class="form-sec"><h2>무상으로 빌려줄 때 먼저 확인하세요</h2><ul class="np-warn">' +
+          '<li><b>보증금이나 월세를 조금이라도 주고받았다면 이 계약서에 서명하지 마세요.</b> 보증금을 낸 상가 임차인이 은행에 "무상으로 쓴다"는 확인서를 써 주었고 경매로 산 사람이 그 확인서를 믿고 값을 정했다면, 보증금을 돌려받기 전까지 비워 줄 수 없다고 맞서는 것은 신의칙상 허용되지 않는다고 본 판결이 있습니다(대법원 2016. 12. 1. 선고 2016다228215). 그때는 전세·월세 종류로 쓰세요.</li>' +
+          '<li>무상 사용(사용대차)은 주택임대차보호법의 대항력·확정일자 보호를 받지 못합니다.</li>' +
+          '<li>함께 살지 않는 가족에게 시가 약 13억 원이 넘는 집을 무상으로 쓰게 하면 무상 사용 이익에 증여세가 붙을 수 있습니다(상속세 및 증여세법 제37조). 세금 판단은 세무서나 세무사에게 확인하세요.</li>' +
+          '<li>은행 대출에 내는 "무상거주 사실확인서"는 대출기관이 정한 서식이 따로 있어 이 계약서로 대신할 수 없습니다. 사업자등록이나 전입신고에도 법령상 꼭 내야 하는 서류는 아니어서, 내는 곳에서 받는 서류를 먼저 확인하세요.</li>' +
+        '</ul></div>'
+      : '<div class="form-sec"><h2>어떻게 계약하나요</h2>' +
+          '<div class="aw-chips small">' + pick('lsBroker', 'direct', '직거래 (중개사 없음)') + pick('lsBroker', 'broker', '공인중개사 통해') + '</div>' +
+          '<p class="field-help" id="lsBrokerHelp"></p>' +
+        '</div>';
+    var prop = '<div class="form-sec"><h2>' + (free ? '빌려줄 부동산' : '임차주택의 표시') + '</h2>' +
+        lf('lsAddr', '소재지 (도로명주소)', '예: 서울특별시 ○○구 새봄로 45') +
+        (free ? '' : '<div class="row2">' + lf('lsLandType', '토지 지목', '예: 대') + lf('lsLandArea', '토지 면적 (㎡)', '예: 330.5') + '</div>') +
+        '<div class="row2">' + lf('lsBldg', '건물 구조·용도', '예: 철근콘크리트조 / 공동주택(아파트)') + lf('lsBldgArea', '건물 면적 (㎡)', '예: 84.97') + '</div>' +
+        '<div class="row2">' + lf('lsPart', free ? '사용할 부분' : '임차할 부분 (동·층·호)', '예: 101동 1203호 전체') + lf('lsPartArea', '그 부분 면적 (㎡)', '예: 84.97') + '</div>' +
+        '<p class="field-help">' + (free ? '사업장이면 실제로 쓰는 부분과 면적을 적으세요. ' : '') + '등기사항증명서(토지·건물)의 표시란과 같게 적으세요. ' + (free ? '상세주소(동·층·호)가 있으면 정확히 적어야 전입신고·사업자등록 주소가 그 집에 맞게 됩니다.' : '상세주소(동·층·호)가 있으면 정확히 적어야 전입신고·확정일자가 그 집에 맞게 됩니다.') + '</p>' +
+        (free ? '<div class="field"><label>사용 용도</label><div class="aw-chips small">' + pick('lsUse', 'home', '주거') + pick('lsUse', 'biz', '사업장') + '</div></div>' +
+          lf('lsRel', '두 사람의 관계 (선택)', '예: 부모와 자녀') : '') +
+      '</div>';
+    if (free) {
+      return top + party('lsLl', L[0], ['김부모', '서울특별시 ○○구 새봄로 45']) + party('lsTn', L[1], ['김자녀', '서울특별시 ○○구 새봄로 45']) + prop +
+        '<div class="form-sec"><h2>기간·비용</h2>' +
+          '<div class="row2">' + lf('lsMoveIn', '사용 시작일', '', 'date') + lf('lsEnd', '반환일 (선택)', '', 'date') + '</div>' +
+          '<p class="field-help np-warnline" id="lsPeriodWarn" style="display:none"></p>' +
+          '<p class="field-help">반환일을 비우면 "반환 시기는 정하지 않는다"로 들어갑니다. 이때 쓰는 목적이 끝나면 돌려주고, 쓰기에 충분한 기간이 지나면 빌려준 사람이 언제든 해지할 수 있습니다(민법 제613조 제2항).</p>' +
+          '<div class="field"><label>관리비·공과금은 누가 내나요</label><div class="aw-chips small">' + pick('lsCost', 'tn', '빌려 쓰는 사람') + pick('lsCost', 'll', '빌려주는 사람') + '</div></div>' +
+        '</div>' +
+        '<div class="form-sec"><h2>특약·작성일</h2>' +
+          ta('lsSpecial', '특약 (선택)', '한 줄에 하나씩. 예) 반려동물은 기르지 않는다.', 3) +
+          lf('date', '계약일', '', 'date') +
+        '</div>';
+    }
+    return top +
+      party('lsLl', L[0], ['박집주', '서울특별시 ○○구 하늘로 12']) +
+      party('lsTn', L[1], ['이세입', '경기도 ○○시 새봄로 7']) +
+      '<div class="form-sec"><h2>대리인 (선택)</h2>' +
+        '<div class="aw-chips small">' + pick('lsAgSide', 'none', '없음') + pick('lsAgSide', 'll', '임대인 대리') + pick('lsAgSide', 'tn', '임차인 대리') + '</div>' +
+        '<div id="lsAgBox" style="display:none">' +
+          '<div class="row2">' + lf('lsAgName', '대리인 성명', '홍길동') + lf('lsAgId', '대리인 주민등록번호 (선택)', '예: 750101-1******') + '</div>' +
+          lf('lsAgAddr', '대리인 주소', '서울특별시 ...') +
+          '<p class="field-help">대리인과 계약할 때는 본인의 인감증명서가 붙은 위임장과 대리인 신분증을 확인하고, 보증금은 소유자 본인 계좌로 보내는 것이 안전합니다.</p>' +
+        '</div>' +
+      '</div>' +
+      prop +
+      '<div class="form-sec"><h2>계약의 종류</h2>' +
+        '<div class="aw-chips small">' + pick('lsType', 'new', '신규 계약') + pick('lsType', 're', '합의 재계약') + pick('lsType', 'renew', '갱신요구권 행사') + '</div>' +
+        '<p class="field-help" id="lsTypeHelp"></p>' +
+        '<div id="lsPrevBox" style="display:none">' +
+          '<div class="row2">' + lf('lsPrevFrom', '갱신 전 계약 시작일', '', 'date') + lf('lsPrevTo', '갱신 전 계약 종료일', '', 'date') + '</div>' +
+          '<div class="row2">' + money('lsPrevDep', '갱신 전 보증금 (원)', '300,000,000') + money('lsPrevRent', '갱신 전 월 차임 (원)', '0') + '</div>' +
+          '<p class="field-help np-warnline" id="lsRenewWarn" style="display:none"></p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>미납 세금·선순위 확정일자</h2>' +
+        '<div class="field"><label>임대인의 미납 국세·지방세</label><div class="aw-chips small">' + pick('lsTax', 'none', '없음') + pick('lsTax', 'yes', '있음') + '</div></div>' +
+        '<div id="lsTaxNoteBox" style="display:none">' + lf('lsTaxNote', '있음 - 내용', '예: 종합소득세 미납 약 120만원') + '</div>' +
+        '<div class="field"><label>선순위 확정일자 현황 (다가구 등 먼저 들어온 세입자의 보증금)</label><div class="aw-chips small">' + pick('lsSenior', 'none', '해당 없음') + pick('lsSenior', 'yes', '해당 있음') + '</div></div>' +
+        '<div id="lsSeniorNoteBox" style="display:none">' + lf('lsSeniorNote', '해당 있음 - 내용', '예: 선순위 보증금 합계 2억원(3세대)') + '</div>' +
+        '<p class="field-help">임대인은 계약할 때 확정일자 현황과 국세·지방세 납세증명서를 임차인에게 보여 주어야 합니다. 계약 전에 임차인이 직접 열람하도록 동의해 주는 것으로 갈음할 수도 있습니다(주택임대차보호법 제3조의7). "없음"이면 계약서의 그 칸에 임대인이 직접 서명하거나 날인합니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>' + (wolse ? '보증금·월세' : '보증금') + '</h2>' +
+        money('lsDep', '보증금 (원)' + (wolse ? ' (없으면 비움)' : ''), wolse ? '10,000,000' : '300,000,000') +
+        '<div class="row2">' + money('lsDown', '계약금 (원)', '') + money('lsMid', '중도금 (원, 없으면 비움)', '') + '</div>' +
+        '<div class="row2">' + lf('lsMidDate', '중도금 지급일', '', 'date') + lf('lsBalDate', '잔금 지급일', '', 'date') + '</div>' +
+        '<p class="field-help" id="lsBalHelp"></p>' +
+        (wolse ? '<div class="row2">' + money('lsRent', '월 차임 (원)', '500,000') + lf('lsRentDay', '매월 지급일', '예: 25') + '</div>' + lf('lsAcct', '입금계좌', '예: 폼다은행 123-456-789012 (예금주 박집주)') : '') +
+        '<p class="field-help" id="lsReportHelp"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>관리비</h2>' +
+        '<div class="aw-chips small">' + pick('lsMgType', 'fixed', '정액') + pick('lsMgType', 'var', '정액 아님 (사용량 등)') + pick('lsMgType', 'none', '없음') + '</div>' +
+        '<div id="lsMgFixed">' + money('lsMgTotal', '관리비 월 총액 (원)', '150,000') +
+          '<div id="lsMgItems" style="display:none"><p class="field-help">2023년 10월 개정 표준계약서는 정액 관리비가 <b>월 10만원 이상</b>이면 항목별 금액을 적게 합니다.</p>' +
+            '<div class="row2">' + money('lsMg1', '일반관리비') + money('lsMg2', '전기료') + '</div>' +
+            '<div class="row2">' + money('lsMg3', '수도료') + money('lsMg4', '가스사용료') + '</div>' +
+            '<div class="row2">' + money('lsMg5', '난방비') + money('lsMg6', '인터넷사용료') + '</div>' +
+            '<div class="row2">' + money('lsMg7', 'TV사용료') + money('lsMg8', '기타관리비') + '</div>' +
+            '<p class="field-help np-warnline" id="lsMgWarn" style="display:none"></p>' +
+          '</div></div>' +
+        '<div id="lsMgVarBox" style="display:none">' + lf('lsMgVar', '관리비 항목과 산정방식', '예: 세대별 사용량 비례, 세대수 비례') + '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>기간·입주 전 수리</h2>' +
+        '<div class="row2">' + lf('lsMoveIn', '집을 넘겨받는 날 (인도일)', '', 'date') + lf('lsEnd', '임대차 끝나는 날', '', 'date') + '</div>' +
+        '<p class="field-help np-warnline" id="lsPeriodWarn" style="display:none"></p>' +
+        '<div class="field"><label>입주 전에 고칠 곳</label><div class="aw-chips small">' + pick('lsRepair', 'none', '없음') + pick('lsRepair', 'yes', '있음') + '</div></div>' +
+        '<div id="lsRepairBox" style="display:none">' +
+          lf('lsRepairWhat', '수리할 내용', '예: 욕실 수전 교체, 도배') +
+          '<div class="field"><label>수리 완료 시기</label><div class="aw-chips small">' + pick('lsRepairBy', 'bal', '잔금 지급일까지') + pick('lsRepairBy', 'etc', '기타') + '</div></div>' +
+          '<div id="lsRepairByEtcBox" style="display:none">' + lf('lsRepairByEtc', '수리 완료 시기 (기타)', '예: 입주 후 2주 이내') + '</div>' +
+          '<div class="field"><label>그때까지 고치지 않으면</label><div class="aw-chips small">' + pick('lsRepairFail', 'deduct', '수리비를 보증금·차임에서 공제') + pick('lsRepairFail', 'etc', '기타') + '</div></div>' +
+          '<div id="lsRepairFailEtcBox" style="display:none">' + lf('lsRepairFailEtc', '고치지 않을 때 (기타)', '예: 임차인이 수리하고 영수증으로 청구') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>살면서 생기는 수리비 (제4조, 선택)</h2>' +
+        ta('lsLlBurden', '임대인이 부담', '비우면 표준계약서 예시(주요 설비 노후·불량 수선)가 들어갑니다.') +
+        ta('lsTnBurden', '임차인이 부담', '비우면 표준계약서 예시(고의·과실 파손, 전구 등 소모품)가 들어갑니다.') +
+      '</div>' +
+      '<div class="form-sec"><h2>특약사항</h2>' +
+        '<p class="field-help">아래는 표준계약서에 들어 있는 특약입니다. 임차인 보호를 위해 기본으로 넣어 두었습니다.</p>' +
+        '<div class="field"><label>담보권 설정 금지 특약 (전입·확정일자 받기로 한 날의 다음 날까지 근저당 금지)</label><div class="aw-chips small">' + pick('lsSp1', 'on', '넣기') + pick('lsSp1', 'off', '빼기') + '</div></div>' +
+        '<div id="lsSp1Box">' + lf('lsSp1Date', '전입신고·확정일자 받기로 한 날', '', 'date') + '</div>' +
+        '<div class="field"><label>미고지 선순위·체납 세금이 나오면 계약금 돌려받고 해제</label><div class="aw-chips small">' + pick('lsSp3', 'on', '넣기') + pick('lsSp3', 'off', '빼기') + '</div></div>' +
+        '<div id="lsSp3Box">' + money('lsSp3Amt', '이 금액을 넘는 미납·체납 세금이면 해제 (원)', '0') + '<p class="field-help">0이면 미납·체납 세금이 조금이라도 확인될 때 임대차 시작일까지 계약금을 포기하지 않고 해제할 수 있습니다. 비우면 계약서에 빈칸으로 남습니다.</p></div>' +
+        '<p class="field-help np-warnline" id="lsSpWarn" style="display:none"></p>' +
+        '<div class="field"><label>분쟁이 생기면 소송 전에 주택임대차분쟁조정위원회 조정부터</label><div class="aw-chips small">' + pick('lsSp4', 'agree', '동의') + pick('lsSp4', 'disagree', '미동의') + '</div></div>' +
+        '<div class="field"><label>철거·재건축 계획</label><div class="aw-chips small">' + pick('lsSp5', 'none', '없음') + pick('lsSp5', 'yes', '있음') + '</div></div>' +
+        '<div id="lsSp5Box" style="display:none"><div class="row2">' + lf('lsSp5When', '공사 시기', '예: 2028년 상반기') + lf('lsSp5Dur', '소요 기간 (개월)', '예: 24') + '</div>' +
+          '<p class="field-help">계약할 때 공사 시기·기간을 포함한 철거·재건축 계획을 구체적으로 알려 두고 그 계획대로 철거·재건축할 때에는 그 사유로 갱신을 거절할 수 있습니다(주택임대차보호법 제6조의3 제1항 제7호 가목).</p></div>' +
+        '<div class="field"><label>상세주소가 없는 집이면, 임차인의 상세주소 부여 신청에 소유자가</label><div class="aw-chips small">' + pick('lsSp6', 'agree', '동의') + pick('lsSp6', 'disagree', '미동의') + '</div></div>' +
+        ta('lsSpecial', '그 밖의 특약 (선택)', '한 줄에 하나씩. 예) 반려동물(소형견 1마리)을 기르는 것에 동의한다.', 3) +
+      '</div>' +
+      '<div class="form-sec"><h2>별지·작성일</h2>' +
+        '<div class="field"><label>별지1 법의 보호를 받기 위한 중요사항 (넷째 장)</label><div class="aw-chips small">' + pick('lsAnnex1', 'on', '붙이기') + pick('lsAnnex1', 'off', '빼기') + '</div></div>' +
+        '<div class="field"><label>별지2 계약갱신 거절통지서 빈 양식</label><div class="aw-chips small">' + pick('lsAnnex2', 'on', '붙이기') + pick('lsAnnex2', 'off', '빼기') + '</div></div>' +
+        '<p class="field-help">별지는 표준계약서 본문(1쪽 안내·제8조)과 별지1이 가리키는 문서입니다. 빼도 본문의 별지 안내 문구는 원문대로 남으니, 빼고 출력했다면 필요할 때 이 화면에서 별지를 붙여 따로 출력해 두세요.</p>' +
+        lf('date', '계약일', '', 'date') +
+      '</div>' +
+      '<div class="form-sec"><h2>계약 전후에 꼭 하세요</h2><ul class="np-warn">' +
+        '<li><b>계약 전</b>: 등기사항증명서로 소유자·근저당을 확인하고, 계약하는 사람이 소유자 본인인지 신분증으로 확인하세요. 보증금은 소유자 명의 계좌로 보내세요.</li>' +
+        '<li><b>계약 전</b>: 임대인 동의를 받아 미납 국세(가까운 세무서 어디서나)·지방세와 확정일자 현황(주민센터·등기소)을 확인할 수 있습니다. 계약한 뒤에는 보증금이 1천만원을 넘으면 임대차 시작일까지 임대인 동의 없이도 미납 국세를 열람할 수 있습니다(국세징수법 제109조).</li>' +
+        '<li><b>계약일부터 30일 안</b>: 신고 대상 지역에서 보증금 6천만원 또는 월 차임 30만원을 넘으면 주택 임대차 신고를 해야 합니다. 계약서를 내고 신고를 마치면 확정일자가 따로 필요 없습니다. 계약서만 내서 한 사람이 신고하려면 임대인·임차인 주민등록번호와 연락처가 모두 적혀 있어야 합니다(같은 법 시행규칙 제6조의2 제9항).</li>' +
+        '<li><b>잔금·입주일</b>: 이사하는 날 바로 전입신고를 하고 확정일자를 받는 것이 안전합니다(전입신고 법정 기한은 이사 후 14일이지만, 보증금을 지키려면 이사 당일에 하는 것이 좋습니다). 대항력은 집을 넘겨받고 전입신고를 마친 다음 날부터 생깁니다(주택임대차보호법 제3조 제1항).</li>' +
+        '<li>확정일자를 받으려면 계약서가 두 장 이상일 때 <b>장마다 간인</b>을 하고, 글자가 이어져야 할 곳에 빈 공간이 있으면 직선이나 사선을 그어 다른 글자가 없음을 표시하고, 고친 곳에는 여백에 고친 글자 수를 적고 서명이나 날인을 해야 합니다.</li>' +
+      '</ul></div>';
+  }
   function legalForm(cfg) {
+    if (cfg.variant === 'lease') return leaseForm(cfg);
     if (cfg.variant === 'nonpros') return nonprosForm(cfg);
     if (cfg.variant === 'petition') return petitionForm(cfg);
     if (cfg.variant === 'pledge') {

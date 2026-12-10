@@ -27,3 +27,4 @@
 | 2026-12-02 | 10:03 | formda-tistory | DESKTOP-C4EV6UM |
 | 2026-12-03 | 09:37 | formda-guide | DESKTOP-C4EV6UM |
 | 2026-12-09 | 09:31 | formda-guide | DESKTOP-C4EV6UM |
+| 2026-12-09 | 16:32 | formda-tistory-verify | DESKTOP-C4EV6UM |

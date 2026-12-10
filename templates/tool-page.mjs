@@ -37,12 +37,20 @@ const AFF_ICON = {
   briefcase: '<path d="M10 6V5a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v1"/><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 12h18"/>',
   receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/>',
+  award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 13.9 7 22l5-3 5 3-1.5-8.1"/>',
+  house: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  scale: '<path d="M12 3v18M7 21h10"/><path d="M4 7h16"/><path d="m4 7-2.5 6a3 3 0 0 0 5 0z"/><path d="m20 7-2.5 6a3 3 0 0 0 5 0z"/>',
 };
 // 도구 slug → 제휴. 링크는 텐핑에서 페이지별로 발급('소문 URL 추가하기'), 받기 전에는 표시만 확인용.
 const ALBAMON = { icon: 'briefcase', title: '직원 구할 땐 알바몬', desc: '알바몬 기업회원 · 가입 시 쿠폰 증정', disc: '※ 가입 시 폼다가 텐핑을 통해 수수료를 받습니다.' };
 // 링크프라이스 바로빌(전자세금계산서 14%, PC 결제만 인정, 쿠키 20일). 폼다 사이트 A100710911로 12/1 승인. 카드가 PC에서만 보여 조건과 맞음
 const BAROBILL = { icon: 'receipt', title: '세금계산서 발행은 바로빌', desc: '바로빌 · 전자세금계산서 발행 서비스', href: 'https://lase.kr/click.php?m=barobill&a=A100710911&l=0000', disc: '※ 결제 시 폼다가 링크프라이스를 통해 수수료를 받습니다.' };
 const USIMSA = { icon: 'globe', title: '출국 전 데이터는 eSIM으로', desc: '유심사 · 해외여행 데이터 eSIM', disc: '※ 결제 시 폼다가 텐핑을 통해 수수료를 받습니다.' };
+// 애드팟(12/10 홍보 URL 발급, cpa\\adpot_links_formda.md). 모든 캠페인 광고 소재 사전검수(카톡 adpot633) 승인 뒤 배포.
+// 자격증 KnD4(CPJ, 24세 이상, 제목에 광고주 브랜드 금지): 구직·이직 문서. 알바 이력서·글자 수 세기는 24세 조건 때문에 제외
+const CERT = { icon: 'award', desc: '자격증 50여 종 · 24세 이상', disc: '※ 가입 시 폼다가 애드팟을 통해 수수료를 받습니다.' };
+// 모두이사 f7S5(CPA, 가격 명시·경쟁사 비교 금지, 원룸·용달 불가). 제이퍼에서 12/3 검수 통과한 문구 그대로
+const MOVE = { icon: 'house', title: '포장이사 무료 방문견적', desc: '모두이사 · 원룸·용달 제외', disc: '※ 신청 시 폼다가 애드팟을 통해 수수료를 받습니다.' };
 const AFF = {
   // 거래 서류를 만드는 사업자 = 세금계산서도 발행
   'estimate': BAROBILL, 'statement': BAROBILL, 'receipt': BAROBILL, 'invoice': BAROBILL, 'order': BAROBILL,
@@ -55,6 +63,15 @@ const AFF = {
   // 텐핑 유심사 eSIM(최대 13%, 클릭 후 20일, 네이버페이 미적립). 아이를 해외에 보내는 부모·여권 만드는 사람 = 곧 출국. 링크 cpa\\tenping_links4.md(12/2)
   'travel-consent': { ...USIMSA, title: '아이 해외 데이터는 eSIM으로', href: 'https://iryan.kr/t8hg15krm9' },
   'name-roman': { ...USIMSA, href: 'https://iryan.kr/t8hg15krna' },
+  'resume': { ...CERT, title: '이력서에 넣을 자격증, 무료 수강', href: 'https://pednqhhh.adpt.kr' },
+  'cover-letter': { ...CERT, title: '지원 전 자격증, 무료로 준비', href: 'https://vodnqhhs.adpt.kr' },
+  'career': { ...CERT, title: '이직 준비, 자격증 무료 수강', href: 'https://gadnqhhl.adpt.kr' },
+  'resignation': { ...CERT, title: '퇴사 후 준비, 자격증 무료 수강', href: 'https://tadnqhhn.adpt.kr' },
+  'handover': { ...CERT, title: '퇴사 후 준비, 자격증 무료 수강', href: 'https://zednqhsb.adpt.kr' },
+  'lease-contract': { ...MOVE, href: 'https://cidnqhhq.adpt.kr' },
+  // 개인회생파산 제일법무사 wLjf(CPA 40,000원, 35세 이상·채무 2천만 원 이상, 무직자·기초수급자 불가).
+  // 금지어: 무료·국가·지원·정부. 지불각서 = 갚기로 약속하는 채무자가 쓰는 문서(차용증은 가족 간 대여가 많아 제외)
+  'payment-pledge': { icon: 'scale', title: '갚기 어려운 빚, 개인회생 상담', desc: '제일법무사 · 채무 2천만 원 이상', disc: '※ 신청 시 폼다가 애드팟을 통해 수수료를 받습니다.', href: 'https://kednqhsd.adpt.kr' },
 };
 export function affHTML(tool) {
   const a = AFF[tool.slug];
@@ -205,7 +222,7 @@ const SAVE_FAQ = [
 // 민감 문서(법률·노무) 안내: 법률 자문이 아님을 명시해 분쟁 리스크를 차단한다.
 // 법률형(차용증·합의서·내용증명·지불각서·위임장·프리랜서계약서) vs 노무형(근로계약서)로 문구 구분.
 const LEGAL_NOTE_LABOR = new Set(['employment-contract']);
-const LEGAL_NOTE_LEGAL = new Set(['loan', 'agreement', 'content-proof', 'payment-pledge', 'mandate', 'freelance-contract', 'apology-letter', 'incident-report', 'reason-statement', 'written-statement', 'non-punishment', 'petition']);
+const LEGAL_NOTE_LEGAL = new Set(['loan', 'agreement', 'content-proof', 'payment-pledge', 'mandate', 'freelance-contract', 'apology-letter', 'incident-report', 'reason-statement', 'written-statement', 'non-punishment', 'petition', 'lease-contract']);
 function legalNoteHTML(tool) {
   const isLabor = LEGAL_NOTE_LABOR.has(tool.slug);
   const isLegal = LEGAL_NOTE_LEGAL.has(tool.slug);
@@ -271,6 +288,7 @@ const HOWTO_INPUT_SLUG = {
   'written-statement': '진술인 정보와 사건 일시·장소, 직접 본 사실과 확인하지 못한 부분을 나눠 입력합니다.',
   'non-punishment': '내는 곳(경찰서·공소청·법원)과 사건번호·죄명, 피해자와 상대방 정보, 처벌을 원하지 않는 이유를 입력합니다.',
   'petition': '내는 곳(경찰서·공소청·법원)과 사건번호, 피고인과 탄원인 정보를 입력하고 단락마다 질문에 답하듯 탄원 내용을 씁니다.',
+  'lease-contract': '직거래인지, 임대인·임차인과 집 정보, 보증금·월세·관리비, 기간과 특약을 입력합니다.',
 };
 const HOWTO_INPUT_TYPE = {
   'business-invoice': '공급자·공급받는자 정보와 품목·수량·단가를 입력합니다.',

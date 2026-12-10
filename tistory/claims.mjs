@@ -120,7 +120,7 @@ return one===1 && cnt && document.querySelectorAll('#formPanel textarea').length
   { post: 't025', claim: '가족 간 차용증: 3억 연1.3% 일시상환 차액 990만, 60회 나눠 갚기 1.3% 차액 1,025만 7,504원·1.4% 998만 5,004원, 무이자 217,391,304원 기준 미만·305원 이상, 일정표 첫 1년 합으로 계산', slug: 'loan',
     js: `const B=t=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===t); B('가족 간 차용증').click(); await sleep(500);
 const L=()=>document.getElementById('formPanel').innerText;
-set('f-amount','300,000,000'); set('f-loanDate','2027-01-04'); B('한 번에 갚기').click(); await sleep(300); set('f-dueDate','2031-12-31'); set('f-rate','1.3'); await sleep(400); const a=L().includes('차액 990만원');
+set('f-amount','300,000,000'); set('f-loanDate','2027-01-29'); B('한 번에 갚기').click(); await sleep(300); set('f-dueDate','2031-12-31'); set('f-rate','1.3'); await sleep(400); const a=L().includes('차액 990만원');
 B('매달 나눠 갚기').click(); await sleep(300); set('f-firstMonth','2027-02'); set('f-payCount','60'); set('f-rate','1.3'); await sleep(400); const b=L().includes('일정표 첫 1년 합') && L().includes('차액 1,025만 7,504원');
 set('f-rate','1.4'); await sleep(400); const c=L().includes('차액 998만 5,004원') && document.querySelector('#doc').innerText.includes('2032년 1월 31일');
 B('한 번에 갚기').click(); await sleep(300); set('f-rate','0'); set('f-amount','217,391,304'); await sleep(400); const d=L().includes('1,000만원보다 적어'); set('f-amount','217,391,305'); await sleep(400); const e=L().includes('1,000만원 이상이라');
@@ -135,14 +135,20 @@ return a&&b&&c;` },
   { post: 't037', kind: 'img2pdf', claim: '이미지 PDF 변환: 기본값 A4·자동·좁게, 자동은 가로 사진을 A4 가로 쪽에 253.3×190mm, 세로 고정은 190×142.5mm, 3024×4032는 1800×2400으로 축소, 파일명 formda-images.pdf' },
   { post: 't003', claim: '차용증: 이자율 15%를 넣으면 제2조에 "연 15%로 하며, 채무자는 매월 말일에 그달 이자를 채권자에게 지급한다", 특약은 제5조', slug: 'loan',
     js: `set('f-rate','15'); await sleep(300); const t=document.querySelector('#doc').innerText; return t.includes('이자는 연 15%로 하며, 채무자는 매월 말일에 그달 이자를 채권자에게 지급한다') && /제\\d조\\(특약\\)/.test(t);` },
-  { post: 't027', claim: '감사장 여러 명 한 번에: 3줄이면 3장, 번호를 넣으면 모든 장이 같은 번호·비우면 번호 줄 없음, 협력사 문구에 지난 3년 동안, 소속 빠진 줄은 위 소속 칸 값', slug: 'award',
+  { post: 't027', claim: '감사장 여러 명 한 번에: 3줄이면 3장, 번호를 넣으면 모든 장이 같은 번호·비우면 번호 줄 없음, 협력사 문구에 지난 3년 동안, 소속 빠진 줄은 위 소속 칸 값(강수아 장에 새봄포장 대표)', slug: 'award',
     js: `const B=t=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===t); B('감사장').click(); await sleep(400); B('협력사').click(); await sleep(300);
 const chip=document.getElementById('f-body').value.includes('지난 3년 동안');
-set('f-recipientSub','대표'); set('f-batch','오 세 진 / 새봄포장 대표\\n민 하 준 / 별빛물류 대표\\n강 수 아'); set('f-docNo','2026-001'); await sleep(600);
+set('f-recipientSub','새봄포장 대표'); set('f-batch','오 세 진 / 새봄포장 대표\\n민 하 준 / 별빛물류 대표\\n강 수 아'); set('f-docNo','2026-001'); await sleep(600);
 const t=document.querySelector('#doc').innerText; const pages=document.querySelectorAll('#doc .aw-page').length; const same=(t.match(/제 2026-001 호/g)||[]).length===3;
-const L=t.split('\\n'); const inherit=L.some((l,i)=>l.trim()==='대표' && (L[i+1]||'').includes('강 수 아'));
+const L=t.split('\\n'); const inherit=L.some((l,i)=>l.trim()==='새봄포장 대표' && (L[i+1]||'').includes('강 수 아'));
 set('f-docNo',''); await sleep(500); const none=!document.querySelector('#doc').innerText.includes('제 ');
 return chip && pages===3 && same && inherit && none;` },
+  { post: 't027', claim: '감사장 번호 칸은 처음 열 때부터 예시 번호 2026-001이 들어 있음(registry award sample 고정값)', slug: 'award',
+    js: `const B=t=>[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===t); B('감사장').click(); await sleep(400); return document.getElementById('f-docNo').value==='2026-001';` },
+  { post: 't024', claim: '경력기술서 경력 항목의 직위 칸 이름은 직위·담당', slug: 'career',
+    js: `return [...document.querySelectorAll('#formPanel input')].some(e=>(e.placeholder||'').startsWith('직위·담당'));` },
+  { post: 't023', claim: '해촉증명서 지급할 보수 없음 버튼은 처음 열면 켜져 있고 문서에 문장이 들어가 있음', slug: 'termination-certificate',
+    js: `const c=[...document.querySelectorAll('#formPanel button')].find(b=>b.innerText.includes('이후 지급할 보수 없음')); return !!c && c.classList.contains('on') && document.querySelector('#doc').innerText.includes('지급할 보수는 없습니다');` },
   { post: 't003', claim: '차용증: 이자 내는 날을 원금 갚을 때 한꺼번에로 바꾸면 제2조가 원금 갚을 때 지급으로 바뀌고 기한의 이익 상실 조항의 이자 2회 연체 항목이 빠진다(지연손해금 칸과 무관)', slug: 'loan',
     js: `const r={}; for (const d of ['12','']) { set('f-delayRate',d); set('f-rate','15'); const ip=document.getElementById('f-intPay'); ip.value='end'; ip.dispatchEvent(new Event('change',{bubbles:true})); await sleep(300); const t0=document.querySelector('#doc').innerText; ip.value='maturity'; ip.dispatchEvent(new Event('change',{bubbles:true})); await sleep(400); const t=document.querySelector('#doc').innerText; r[d]= t0.includes('이자를 2회 이상 연속하여 지급하지 않은 때') && t.includes('이자는 연 15%로 하며, 원금을 갚을 때 함께 지급한다') && !t.includes('이자를 2회 이상 연속하여 지급하지 않은 때') && t.includes('기한의 이익 상실'); } return r['12'] && r[''];` },
   { post: 't015', kind: 'pdfmerge', claim: '열기 암호 PDF는 빠지고, 인쇄·편집만 막힌 PDF와 같은 파일 두 번은 들어가며, 파일명은 formda-merged.pdf' },

@@ -1881,6 +1881,268 @@
       '<div class="np-recv">' + esc(ptRecv(s)) + '</div>' +
     '</div>';
   }
+  // ===== 12/09 주택임대차계약서(전세·월세) + 무상임대차(사용대차) =====
+  // 전세·월세 = 법무부 주택임대차표준계약서(2023.10.6. 개정, 공공누리 제1유형, 원본 ~/notes/formda-realestate/housing.pdf) 조항·특약·별지 문구 그대로.
+  // 폼다가 바꾼 곳: ① 직거래면 제12조(중개보수)·제13조(확인설명서 교부)·개업공인중개사 칸을 빼고 맺음 문장에서 개업공인중개사를 뺌,
+  // ② 직거래에서 미납 국세·선순위 확정일자 "있음"은 중개대상물 확인설명서 대신 내용을 직접 적음, ③ 쪽 나눔(원본 3쪽 → 3쪽, 별지1·2는 선택),
+  // ④ 입력값에 맞춰 칸을 줄임: 중도금 0이면 중도금 행, 전세면 차임 행을 빼고, 관리비는 고른 방식(정액/비정액/없음)만, 임차할부분 칸의 기재 안내 문구 생략,
+  // ⑤ 3쪽 "※ 기타" 칸 대신 사용자 특약 줄, 특약 1·2(담보권)·3(미고지 선순위·체납)은 사용자가 뺄 수 있음(빼면 입력 화면 경고). 12/9 독립 재검증(법령) 반영.
+  // 무상 = 민법 제609조~제617조(사용대차) 조문으로 폼다가 구성(법정 서식 없음, ~/notes/formda-lease2/SOURCES.txt).
+  var LS_MG = [['lsMg1', '일반관리비'], ['lsMg2', '전기료'], ['lsMg3', '수도료'], ['lsMg4', '가스사용료'], ['lsMg5', '난방비'], ['lsMg6', '인터넷사용료'], ['lsMg7', 'TV사용료'], ['lsMg8', '기타관리비']];
+  function lsN(v) { return Math.max(0, Math.floor(Number(v) || 0)); }
+  function lsWon(n) { n = lsN(n); return n > 0 ? '금 ' + calc.korAmount(n) + '원정(₩' + comma(n) + ')' : '금　　　　　　　　원정(₩　　　　　　　)'; }
+  function lsCk(on) { return on ? '■' : '□'; }
+  function lsDate(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? korDate(v) : (String(v || '').trim() ? esc(v) : blankDate()); }
+  function lsArea(v) { v = String(v || '').trim(); return v ? esc(v.replace(/\s*(㎡|m2|m²|m\^2|제곱미터)$/i, '')) + ' ㎡' : '　　　㎡'; }
+  function lsBal(s) { return Math.max(0, lsN(s.lsDep) - lsN(s.lsDown) - lsN(s.lsMid)); }
+  function lsBroker(s) { return s.lsBroker === 'broker'; }
+  function lsMgSum(s) { return LS_MG.reduce(function (a, m) { return a + lsN(s[m[0]]); }, 0); }
+  // 표준계약서 맨 위 체크: 전세 / 보증금 있는 월세 / 월세(보증금 없는 월세)
+  function lsRentKind(s, cfg) { return cfg.lsKind === 'jeonse' ? 'jeonse' : (lsN(s.lsDep) > 0 ? 'depwolse' : 'wolse'); }
+  function lsSpecialLines(s) { return String(s.lsSpecial || '').split('\n').map(function (l) { return l.replace(/^\s*(?:[-·•ㆍ]+|\d{1,2}[.)])\s*/, '').trim(); }).filter(Boolean); }
+  function lsPage1(s, cfg) {
+    var rk = lsRentKind(s, cfg), bk = lsBroker(s), ty = s.lsType || 'new';
+    var dep = lsN(s.lsDep), down = lsN(s.lsDown), mid = lsN(s.lsMid), bal = lsBal(s), rent = lsN(s.lsRent);
+    var noDep = cfg.lsKind !== 'jeonse' && !dep && rent > 0;
+    var have = function (v, b) { return v === 'yes' ? '■' : '□'; };
+    var taxYes = bk ? '있음(중개대상물 확인‧설명서 제2쪽 Ⅱ. 개업공인중개사 세부 확인사항 ‘⑨ 실제 권리관계 또는 공시되지 않은 물건의 권리사항’에 기재)'
+      : '있음(내용: ' + (String(s.lsTaxNote || '').trim() ? esc(s.lsTaxNote) : '　　　　　　　　') + ')';
+    var snYes = bk ? '해당 있음(중개대상물 확인‧설명서 제2쪽 Ⅱ. 개업공인중개사 세부 확인사항 ‘⑨ 실제 권리관계 또는 공시되지 않은 물건의 권리사항’에 기재)'
+      : '해당 있음(내용: ' + (String(s.lsSeniorNote || '').trim() ? esc(s.lsSeniorNote) : '　　　　　　　　') + ')';
+    var prev = ty === 'renew'
+      ? '<div class="ls-sub">* 갱신 전 임대차계약 기간 및 금액　계약 기간: ' + lsDate(s.lsPrevFrom) + ' ~ ' + lsDate(s.lsPrevTo) +
+        '　보증금: ' + (lsN(s.lsPrevDep) ? comma(lsN(s.lsPrevDep)) : '　　　　') + '원,　차임: 월 ' + (lsN(s.lsPrevRent) ? comma(lsN(s.lsPrevRent)) : '　　　') + '원</div>'
+      : '';
+    var mg = '', mt = s.lsMgType || 'fixed';
+    if (mt === 'none') mg = '없음';
+    else if (mt === 'var') mg = '(정액이 아닌 경우) 관리비의 항목 및 산정방식: ' + (String(s.lsMgVar || '').trim() ? esc(s.lsMgVar) : '　　　　　　　　　　(예: 세대별 사용량 비례, 세대수 비례)');
+    else {
+      var tot = lsN(s.lsMgTotal);
+      mg = '(정액인 경우) 총액 ' + lsWon(tot);
+      if (tot >= 100000) {
+        mg += '<table class="ls-mg"><tbody>' + [0, 2, 4, 6].map(function (i) {
+          return '<tr>' + [LS_MG[i], LS_MG[i + 1]].map(function (m, j) {
+            var n = lsN(s[m[0]]);
+            return '<td>' + (i + j + 1) + '. ' + m[1] + '</td><td class="r">' + (n ? '금 ' + comma(n) + '원정' : '금　　　　원정') + '</td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody></table>';
+      } else mg += '<div class="ls-sub">월 10만원 이상인 경우 세부금액 기재</div>';
+    }
+    var rows = [
+      // 보증금 없는 월세: 보증금·계약금·잔금 줄에 빈칸 양식을 남기지 않는다(나중에 금액을 써넣을 수 있게 되므로, 12/09 배포 전 재검증)
+      ['보 증 금', noDep ? '없음' : lsWon(dep)],
+      ['계 약 금', noDep && !down ? '없음' : lsWon(down) + '은 계약시에 지불하고 영수함. 영수자 (　　　　　　인)'],
+    ];
+    if (mid) rows.push(['중 도 금', lsWon(mid) + '은 ' + lsDate(s.lsMidDate) + '에 지불하며']);
+    // 계약금·중도금으로 보증금을 다 치르면 잔금 줄에 빈칸 양식을 남기지 않는다(나중에 금액을 써넣을 수 있게 되므로, 12/09 재검증)
+    if (noDep) rows.push(['잔　　금', '없음']);
+    else if (dep && down + mid === dep) rows.push(['잔　　금', '없음(보증금 전액을 계약금' + (mid ? '·중도금' : '') + '으로 지불)']);
+    else if (dep && down + mid > dep) rows.push(['잔　　금', '(계약금·중도금 합계가 보증금보다 큽니다. 금액을 확인하세요)']);
+    else rows.push(['잔　　금', lsWon(bal) + '은 ' + lsDate(s.lsBalDate) + '에 지불한다']);
+    if (cfg.lsKind !== 'jeonse') rows.push(['차임(월세)', (rent ? '금 ' + calc.korAmount(rent) + '원정(₩' + comma(rent) + ')' : '금　　　　　　원정') + '은 매월 ' + (String(s.lsRentDay || '').trim() ? esc(String(s.lsRentDay).trim().replace(/^매\s*(월|달)\s*/, '').replace(/\s*일$/, '')) : '　') + '일에 지불한다' +
+      '(입금계좌: ' + (String(s.lsAcct || '').trim() ? esc(s.lsAcct) : '　　　　　　　　　　') + ')']);
+    rows.push(['관 리 비', mg]);
+    return '<div class="lg-page ls-page">' +
+      '<div class="ls-kinds">' + lsCk(rk === 'depwolse') + ' 보증금 있는 월세　' + lsCk(rk === 'jeonse') + ' 전세　' + lsCk(rk === 'wolse') + ' 월세</div>' +
+      '<div class="ls-title">주택임대차표준계약서</div>' +
+      '<div class="ls-notice">이 계약서는 법무부가 국토교통부·서울시 및 관련 전문가들과 함께 민법, 주택임대차보호법, 공인중개사법 등 관계법령에 근거하여 만들었습니다. 법의 보호를 받기 위해 【중요확인사항】(별지1)을 꼭 확인하시기 바랍니다.</div>' +
+      '<div class="ls-lead">임대인(' + (esc(s.lsLlName) || '　　　　') + ')과 임차인(' + (esc(s.lsTnName) || '　　　　') + ')은 아래와 같이 임대차 계약을 체결한다</div>' +
+      '<div class="ls-h">[임차주택의 표시]</div>' +
+      '<table class="ls-tbl"><colgroup><col class="ls-c1"><col><col class="ls-c3"><col class="ls-c4"></colgroup><tbody>' +
+        '<tr><th>소 재 지</th><td colspan="3">(도로명주소) ' + vOr(s.lsAddr) + '</td></tr>' +
+        '<tr><th>토　　지</th><td>지목 ' + vOr(s.lsLandType) + '</td><th>면적</th><td>' + lsArea(s.lsLandArea) + '</td></tr>' +
+        '<tr><th>건　　물</th><td>구조‧용도 ' + vOr(s.lsBldg) + '</td><th>면적</th><td>' + lsArea(s.lsBldgArea) + '</td></tr>' +
+        '<tr><th>임차할부분</th><td>' + vOr(s.lsPart) + '</td><th>면적</th><td>' + lsArea(s.lsPartArea) + '</td></tr>' +
+        '<tr><th>계약의종류</th><td colspan="3">' + lsCk(ty === 'new') + ' 신규 계약　' + lsCk(ty === 're') + ' 합의에 의한 재계약　' + lsCk(ty === 'renew') + ' ｢주택임대차보호법｣ 제6조의3의 계약갱신요구권 행사에 의한 갱신계약' + prev + '</td></tr>' +
+      '</tbody></table>' +
+      '<table class="ls-tbl ls-chk"><colgroup><col><col><col class="ls-c-fix"></colgroup><thead><tr><th>미납 국세･지방세</th><th>선순위 확정일자 현황</th><th>확정일자 부여란</th></tr></thead><tbody><tr>' +
+        '<td>' + lsCk(s.lsTax === 'none') + ' 없음 (임대인 서명 또는 날인　　　　　　)<br>' + lsCk(s.lsTax === 'yes') + ' ' + taxYes + '</td>' +
+        '<td>' + lsCk(s.lsSenior === 'none') + ' 해당 없음 (임대인 서명 또는 날인　　　　　　)<br>' + lsCk(s.lsSenior === 'yes') + ' ' + snYes + '</td>' +
+        '<td class="ls-fix">※ 주택임대차계약서를 제출하고 임대차 신고의 접수를 완료한 경우에는 별도로 확정일자 부여를 신청할 필요가 없습니다.</td>' +
+      '</tr></tbody></table>' +
+      '<div class="ls-h">[계약내용]</div>' +
+      '<p class="ls-cl"><b>제1조(보증금과 차임 및 관리비)</b> 위 부동산의 임대차에 관하여 임대인과 임차인은 합의에 의하여 보증금과 차임 및 관리비를 아래와 같이 지불하기로 한다.</p>' +
+      '<table class="ls-tbl ls-money"><colgroup><col class="ls-c1"><col></colgroup><tbody>' + rows.map(function (r) { return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</tbody></table>' +
+    '</div>';
+  }
+  function lsPage2(s, cfg) {
+    var rp = s.lsRepair === 'yes', by = s.lsRepairBy || 'bal', fl = s.lsRepairFail || 'deduct';
+    var llb = String(s.lsLlBurden || '').trim(), tnb = String(s.lsTnBurden || '').trim();
+    var cl = function (h, t) { return '<p class="ls-cl"><b>' + h + '</b> ' + t + '</p>'; };
+    return '<div class="lg-page ls-page">' +
+      cl('제2조(임대차기간)', '임대인은 임차주택을 임대차 목적대로 사용‧수익할 수 있는 상태로 ' + lsDate(s.lsMoveIn) + '까지 임차인에게 인도하고, 임대차기간은 인도일로부터 ' + lsDate(s.lsEnd) + '까지로 한다.') +
+      cl('제3조(입주 전 수리)', '임대인과 임차인은 임차주택의 수리가 필요한 시설물 및 비용부담에 관하여 다음과 같이 합의한다.') +
+      '<table class="ls-tbl ls-rep"><colgroup><col class="ls-c-rep"><col></colgroup><tbody>' +
+        '<tr><th>수리 필요 시설</th><td>' + lsCk(!rp) + ' 없음　' + lsCk(rp) + ' 있음(수리할 내용: ' + (rp && String(s.lsRepairWhat || '').trim() ? esc(s.lsRepairWhat) : '　　　　　　　　　　') + ')</td></tr>' +
+        '<tr><th>수리 완료 시기</th><td>' + lsCk(rp && by === 'bal') + ' 잔금지급 기일인 ' + (rp && by === 'bal' ? lsDate(s.lsBalDate) : blankDate()) + '까지　' + lsCk(rp && by === 'etc') + ' 기타 (' + (rp && by === 'etc' && String(s.lsRepairByEtc || '').trim() ? esc(s.lsRepairByEtc) : '　　　　　　') + ')</td></tr>' +
+        '<tr><th>약정한 수리 완료 시기까지 미 수리한 경우</th><td>' + lsCk(rp && fl === 'deduct') + ' 수리비를 임차인이 임대인에게 지급하여야 할 보증금 또는 차임에서 공제<br>' + lsCk(rp && fl === 'etc') + ' 기타(' + (rp && fl === 'etc' && String(s.lsRepairFailEtc || '').trim() ? esc(s.lsRepairFailEtc) : '　　　　　　　　　　') + ')</td></tr>' +
+      '</tbody></table>' +
+      cl('제4조(임차주택의 사용·관리·수선)', '① 임차인은 임대인의 동의 없이 임차주택의 구조변경 및 전대나 임차권 양도를 할 수 없으며, 임대차 목적인 주거 이외의 용도로 사용할 수 없다.<br>② 임대인은 계약 존속 중 임차주택을 사용·수익에 필요한 상태로 유지하여야 하고, 임차인은 임대인이 임차주택의 보존에 필요한 행위를 하는 때 이를 거절하지 못한다.<br>③ 임대인과 임차인은 계약 존속 중에 발생하는 임차주택의 수리 및 비용부담에 관하여 다음과 같이 합의한다. 다만, 합의되지 아니한 기타 수선비용에 관한 부담은 민법, 판례 기타 관습에 따른다.') +
+      '<table class="ls-tbl ls-rep"><colgroup><col class="ls-c-rep"><col></colgroup><tbody>' +
+        '<tr><th>임대인부담</th><td>' + (llb ? esc(llb) : '<span class="ls-ex">(예컨대, 난방, 상․하수도, 전기시설 등 임차주택의 주요설비에 대한 노후·불량으로 인한 수선은 민법 제623조, 판례상 임대인이 부담하는 것으로 해석됨)</span>') + '</td></tr>' +
+        '<tr><th>임차인부담</th><td>' + (tnb ? esc(tnb) : '<span class="ls-ex">(예컨대, 임차인의 고의․과실에 기한 파손, 전구 등 통상의 간단한 수선, 소모품 교체 비용은 민법 제623조, 판례상 임차인이 부담하는 것으로 해석됨)</span>') + '</td></tr>' +
+      '</tbody></table>' +
+      '<p class="ls-cl">④ 임차인이 임대인의 부담에 속하는 수선비용을 지출한 때에는 임대인에게 그 상환을 청구할 수 있다.</p>' +
+      cl('제5조(계약의 해제)', '임차인이 임대인에게 중도금(중도금이 없을 때는 잔금)을 지급하기 전까지, 임대인은 계약금의 배액을 상환하고, 임차인은 계약금을 포기하고 이 계약을 해제할 수 있다.') +
+      cl('제6조(채무불이행과 손해배상)', '당사자 일방이 채무를 이행하지 아니하는 때에는 상대방은 상당한 기간을 정하여 그 이행을 최고하고 계약을 해제할 수 있으며, 그로 인한 손해배상을 청구할 수 있다. 다만, 채무자가 미리 이행하지 아니할 의사를 표시한 경우의 계약해제는 최고를 요하지 아니한다.') +
+      cl('제7조(계약의 해지)', '① 임차인은 본인의 과실 없이 임차주택의 일부가 멸실 기타 사유로 인하여 임대차의 목적대로 사용할 수 없는 경우에는 계약을 해지할 수 있다.<br>② 임대인은 임차인이 2기의 차임액에 달하도록 연체하거나, 제4조 제1항을 위반한 경우 계약을 해지할 수 있다.') +
+      cl('제8조(갱신요구와 거절)', '① 임차인은 임대차기간이 끝나기 6개월 전부터 2개월 전까지의 기간에 계약갱신을 요구할 수 있다. 다만, 임대인은 자신 또는 그 직계존속·직계비속의 실거주 등 주택임대차보호법 제6조의3 제1항 각 호의 사유가 있는 경우에 한하여 계약갱신의 요구를 거절할 수 있다. ※ 별지2) 계약갱신거절통지서 양식 사용 가능<br>② 임대인이 주택임대차보호법 제6조의3 제1항 제8호에 따른 실거주를 사유로 갱신을 거절하였음에도 불구하고 갱신요구가 거절되지 아니하였더라면 갱신되었을 기간이 만료되기 전에 정당한 사유 없이 제3자에게 주택을 임대한 경우, 임대인은 갱신거절로 인하여 임차인이 입은 손해를 배상하여야 한다.<br>③ 제2항에 따른 손해배상액은 주택임대차보호법 제6조의3 제6항에 의한다.') +
+      cl('제9조(계약의 종료)', '임대차계약이 종료된 경우에 임차인은 임차주택을 원래의 상태로 복구하여 임대인에게 반환하고, 이와 동시에 임대인은 보증금을 임차인에게 반환하여야 한다. 다만, 시설물의 노후화나 통상 생길 수 있는 파손 등은 임차인의 원상복구의무에 포함되지 아니한다.') +
+      cl('제10조(비용의 정산)', '① 임차인은 계약종료 시 공과금과 관리비를 정산하여야 한다.<br>② 임차인은 이미 납부한 관리비 중 장기수선충당금을 임대인(소유자인 경우)에게 반환 청구할 수 있다. 다만, 관리사무소 등 관리주체가 장기수선충당금을 정산하는 경우에는 그 관리주체에게 청구할 수 있다.') +
+      cl('제11조(분쟁의 해결)', '임대인과 임차인은 본 임대차계약과 관련한 분쟁이 발생하는 경우, 당사자 간의 협의 또는 주택임대차분쟁조정위원회의 조정을 통해 호혜적으로 해결하기 위해 노력한다.') +
+    '</div>';
+  }
+  function lsSignTable(s, bk) {
+    var side = function (who, p) {
+      var ag = s.lsAgSide === p;
+      return '<tr><th rowspan="3" class="ls-who">' + who + '</th><th>주　　소</th><td colspan="5">' + vOr(s[p === 'll' ? 'lsLlAddr' : 'lsTnAddr']) + '</td><td rowspan="2" class="ls-sg">서명 또는<br>날인 ㊞</td></tr>' +
+        '<tr><th>주민등록번호</th><td>' + vOr(s[p === 'll' ? 'lsLlId' : 'lsTnId']) + '</td><th>전　화</th><td>' + vOr(s[p === 'll' ? 'lsLlTel' : 'lsTnTel']) + '</td><th>성　명</th><td>' + vOr(s[p === 'll' ? 'lsLlName' : 'lsTnName']) + '</td></tr>' +
+        '<tr><th>대 리 인</th><td colspan="2">주소 ' + (ag ? vOr(s.lsAgAddr) : '') + '</td><td colspan="2">주민등록번호 ' + (ag ? vOr(s.lsAgId) : '') + '</td><td colspan="2">성명 ' + (ag ? vOr(s.lsAgName) : '') + '</td></tr>';
+    };
+    var h = '<table class="ls-tbl ls-sign"><colgroup><col class="ls-c-who"><col class="ls-c-k"><col><col class="ls-c-k2"><col><col class="ls-c-k2"><col><col class="ls-c-sg"></colgroup><tbody>' + side('임대인', 'll') + side('임차인', 'tn') + '</tbody></table>';
+    if (bk) {
+      var bc = '<td><div class="ls-bk"><span>사무소소재지</span><span>사무소명칭</span><span>대　　표　　　　　　서명 및 날인 ㊞</span><span>등 록 번 호　　　　　전화</span><span>소속공인중개사　　　서명 및 날인 ㊞</span></div></td>';
+      h += '<table class="ls-tbl ls-bkt"><tbody><tr><th class="ls-who">개업<br>공인<br>중개사</th>' + bc + bc + '</tr></tbody></table>';
+    }
+    return h;
+  }
+  function lsPage3(s, cfg) {
+    var bk = lsBroker(s), sp = [], cl = function (h, t) { return '<p class="ls-cl"><b>' + h + '</b> ' + t + '</p>'; };
+    if (s.lsSp1 !== 'off') {
+      sp.push('주택을 인도받은 임차인은 ' + lsDate(s.lsSp1Date) + '까지 주민등록(전입신고)과 주택임대차계약서상 확정일자를 받기로 하고, 임대인은 위 약정일자의 다음날까지 임차주택에 저당권 등 담보권을 설정할 수 없다.');
+      sp.push('임대인이 위 특약에 위반하여 임차주택에 저당권 등 담보권을 설정한 경우에는 임차인은 임대차계약을 해제 또는 해지할 수 있다. 이 경우 임대인은 임차인에게 위 특약 위반으로 인한 손해를 배상하여야 한다.');
+    }
+    if (s.lsSp3 !== 'off') sp.push('임대차계약을 체결한 임차인은 임대차계약 체결 시를 기준으로 임대인이 사전에 고지하지 않은 선순위 임대차 정보(주택임대차보호법 제3조의6 제3항)가 있거나 미납 또는 체납한 국세･지방세가 ' + (String(s.lsSp3Amt == null ? '' : s.lsSp3Amt).trim() !== '' ? comma(lsN(s.lsSp3Amt)) : '＿＿＿＿＿') + '원을 초과하는 것을 확인한 경우 임대차기간이 시작하는 날까지 제5조에도 불구하고 계약금 등의 명목으로 임대인에게 교부한 금전 기타 물건을 포기하지 않고 임대차계약을 해제할 수 있다.');
+    sp.push('주택임대차계약과 관련하여 분쟁이 있는 경우 임대인 또는 임차인은 법원에 소를 제기하기 전에 먼저 주택임대차분쟁조정위원회에 조정을 신청한다. <span class="ls-nw">( ' + lsCk(s.lsSp4 === 'agree') + ' 동의　' + lsCk(s.lsSp4 === 'disagree') + ' 미동의 )</span><div class="ls-sub">※ 주택임대차분쟁조정위원회 조정을 통할 경우 60일(최대 90일) 이내 신속하게 조정 결과를 받아볼 수 있습니다.</div>');
+    var p5 = s.lsSp5 === 'yes';
+    sp.push('주택의 철거 또는 재건축에 관한 구체적 계획 ( ' + lsCk(s.lsSp5 === 'none') + ' 없음　' + lsCk(p5) + ' 있음　※공사시기 : ' + (p5 && String(s.lsSp5When || '').trim() ? esc(s.lsSp5When) : '　　　　') + '　※ 소요기간 : ' + (p5 && String(s.lsSp5Dur || '').trim() ? esc(String(s.lsSp5Dur).replace(/개월$/, '')) : '　') + '개월)');
+    sp.push('상세주소가 없는 경우 임차인의 상세주소부여 신청에 대한 소유자 동의여부 <span class="ls-nw">( ' + lsCk(s.lsSp6 === 'agree') + ' 동의　' + lsCk(s.lsSp6 === 'disagree') + ' 미동의 )</span>');
+    lsSpecialLines(s).forEach(function (l) { sp.push(esc(l)); });
+    return '<div class="lg-page ls-page">' +
+      (bk ? cl('제12조(중개보수 등)', '중개보수는 거래 가액의　　　%인　　　　　　원(□ 부가가치세 포함　□ 불포함)으로 임대인과 임차인이 각각 부담한다. 다만, 개업공인중개사의 고의 또는 과실로 인하여 중개의뢰인간의 거래행위가 무효‧취소 또는 해제된 경우에는 그러하지 아니하다.') +
+        cl('제13조(중개대상물확인․설명서 교부)', '개업공인중개사는 중개대상물 확인․설명서를 작성하고 업무보증관계증서(공제증서등) 사본을 첨부하여　　　　년　　월　　일 임대인과 임차인에게 각각 교부한다.') : '') +
+      '<div class="ls-h">[특약사항]</div>' +
+      '<ul class="ls-sp">' + sp.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
+      '<p class="ls-close">본 계약을 증명하기 위하여 계약 당사자가 이의 없음을 확인하고 각각 서명․날인 후 ' + (bk ? '임대인, 임차인, 개업공인중개사는' : '임대인과 임차인은') + ' 매 장마다 간인하여, 각각 1통씩 보관한다.</p>' +
+      '<div class="ls-date">' + lsDate(s.date) + '</div>' +
+      lsSignTable(s, bk) +
+      '<div class="ls-src">법무부 주택임대차표준계약서(2023. 10. 6. 개정)를 바탕으로 작성' + (bk ? '' : ' · 직거래로 중개 관련 조항(제12조·제13조)과 개업공인중개사 칸 생략') + '</div>' +
+    '</div>';
+  }
+  function lsAnnex1() {
+    var g = function (label, body) { return '<div class="ls-ax-g"><div class="ls-ax-l">' + label + '</div><div class="ls-ax-b">' + body + '</div></div>'; };
+    var h = function (t) { return '<div class="ls-ax-h">【' + t + '】</div>'; };
+    var p = function (t) { return '<p>' + t + '</p>'; };
+    return '<div class="lg-page ls-page ls-annex">' +
+      '<div class="ls-ax-t">별지1)　법의 보호를 받기 위한 중요사항! 반드시 확인하세요</div>' +
+      g('계약 체결 시<br>꼭 확인하세요',
+        h('대항력 및 우선변제권 확보') +
+        p('① 임차인이 주택의 인도와 주민등록을 마친 때에는 그 다음날부터 제3자에게 임차권을 주장할 수 있고, 계약서에 확정일자까지 받으면 후순위권리자나 그 밖의 채권자에 우선하여 변제받을 수 있으며, 주택의 점유와 주민등록은 임대차 기간 중 계속 유지하고 있어야 합니다.') +
+        p('② 등기사항증명서, 미납국세·지방세, 다가구주택 확정일자 현황 등을 반드시 확인하여 선순위 권리자 및 금액을 확인하고 계약 체결여부를 결정하여야 보증금을 지킬 수 있습니다.') +
+        p('※ 임차인은 임대인의 동의를 받아 미납국세·지방세는 관할 세무서에서, 확정일자 현황은 관할 주민센터‧등기소에서 확인할 수 있습니다.') +
+        h('임대차 신고의무 및 확정일자 부여 의제') +
+        p('① 수도권 전역, 광역시, 세종시 및 도(道)의 시(市) 지역에서 보증금 6천만원 또는 월차임 30만원을 초과하여 주택임대차계약을 체결(금액의 변동이 있는 재계약･갱신계약 포함)한 경우, 임대인과 임차인은 계약체결일로부터 30일 이내에 시군구청에 해당 계약을 공동(계약서를 제출하는 경우 단독신고 가능)으로 신고하여야 합니다.') +
+        p('② 주택임대차계약서를 제출하고 임대차 신고의 접수를 완료한 경우, 임대차 신고필증상 접수완료일에 확정일자가 부여된 것으로 간주되므로, 별도로 확정일자 부여를 신청할 필요가 없습니다.')) +
+      g('계약기간 중<br>꼭 확인하세요',
+        h('차임증액청구') +
+        p('계약기간 중이나 임차인의 계약갱신요구권 행사로 인한 갱신 시 차임‧보증금을 증액하는 경우에는 기존 차임·보증금의 5%를 초과하여 증액하지 못하고, 계약체결 또는 약정한 차임 등의 증액이 있은 후 1년 이내에는 하지 못합니다.') +
+        h('묵시적 갱신 등') +
+        p('① 임대인은 임대차기간이 끝나기 6개월부터 2개월* 전까지, 임차인은 2개월 전까지 각 상대방에게 계약을 종료하겠다거나 조건을 변경하여 재계약을 하겠다는 취지의 통지를 하지 않으면 종전 임대차와 동일한 조건으로 자동 갱신됩니다.') +
+        p('* 기존 규정은 1개월이고, ’20. 12. 10. 이후 최초로 체결되거나 갱신된 계약의 경우 2개월이 적용됩니다.') +
+        p('② 제1항에 따라 갱신된 임대차의 존속기간은 2년입니다. 이 경우, 임차인은 언제든지 계약을 해지할 수 있지만 임대인은 계약서 제7조의 사유 또는 임차인과의 합의가 있어야 계약을 해지할 수 있습니다.') +
+        h('계약갱신요구 등') +
+        p('① 임차인이 임대차기간이 만료되기 6개월 전부터 2개월* 전까지 사이에 계약갱신을 요구할 경우 임대인은 정당한 사유 없이 거절하지 못하고, 갱신거절 시 별지 2에 게재된 계약갱신 거절통지서 양식을 활용할 수 있습니다.') +
+        p('* 기존 규정은 1개월이고, ’20. 12. 10. 이후 최초로 체결되거나 갱신된 계약의 경우 2개월이 적용됩니다.') +
+        p('② 임차인은 계약갱신요구권을 1회에 한하여 행사할 수 있고, 이 경우 갱신되는 임대차의 존속기간은 2년, 나머지 조건은 전 임대차와 동일한 조건으로 다시 계약된 것으로 봅니다. 다만, 차임과 보증금의 증액은 청구 당시의 차임 또는 보증금 액수의 100분의 5를 초과하지 아니하는 범위에서만 가능합니다.') +
+        p('③ 묵시적 갱신이나 합의에 의한 재계약의 경우 임차인이 갱신요구권을 사용한 것으로 볼 수 없으므로, 임차인은 주택임대차보호법에 따라 임대기간 중 1회로 한정되어 인정되는 갱신요구권을 차후에 사용할 수 있습니다.')) +
+      g('계약종료 시<br>꼭 확인하세요',
+        h('보증금액 증액시 확정일자 날인') +
+        p('계약기간 중 보증금을 증액하거나, 재계약 또는 계약갱신 과정에서 보증금을 증액한 경우에는 증액된 보증금액에 대한 우선변제권을 확보하기 위하여 반드시 다시 확정일자를 받아야 합니다.')) +
+      '<div class="ls-ax-foot">주택임대차 관련 분쟁은 전문가로 구성된 대한법률구조공단, 한국부동산원, 한국토지주택공사, 지방자치단체에 설치된 주택임대차분쟁조정위원회에서 신속하고 효율적으로 해결할 수 있습니다.</div>' +
+    '</div>';
+  }
+  // 별지2 계약갱신 거절통지서: 원본처럼 빈 양식. 당사자·목적물·기간만 계약서 값으로 채운다(거절 사유·날짜는 쓸 때 직접)
+  function lsAnnex2(s) {
+    var R = [
+      '1. 임차인이 2기의 차임액에 해당하는 금액에 이르도록 차임을 연체한 사실이 있는 경우',
+      '2. 임차인이 거짓이나 그 밖의 부정한 방법으로 임차한 경우',
+      '3. 서로 합의하여 임대인이 임차인에게 상당한 보상을 제공한 경우<br>　(상당한 보상의 내용 :　　　　　　　　　　　　　　　　　　　　　)',
+      '4. 임차인이 임대인의 동의 없이 목적 주택의 전부 또는 일부를 전대(轉貸)한 경우',
+      '5. 임차인이 임차한 주택의 전부 또는 일부를 고의나 중대한 과실로 파손한 경우',
+      '6. 임차한 주택의 전부 또는 일부가 멸실되어 임대차의 목적을 달성하지 못할 경우',
+      '7. 주택의 전부 또는 대부분을 철거･재건축하기 위하여 점유를 회복할 필요가 있는 경우',
+      '　7-1. 임대차계약 체결 당시 공사시기 및 소요기간 등을 포함한 철거 또는 재건축 계획을 임차인에게 구체적으로 고지하고 그 계획에 따르는 경우',
+      '　7-2. 건물이 노후ㆍ훼손 또는 일부 멸실되는 등 안전사고의 우려가 있는 경우',
+      '　7-3. 다른 법령에 따라 철거 또는 재건축이 이루어지는 경우',
+      '8. 임대인 또는 임대인의 직계존비속이 목적 주택에 실제 거주하려는 경우<br>　(실거주자 성명:　　　　　　, 임대인과의 관계 : □ 본인 □ 직계존속 □ 직계비속)',
+      '9. 그 밖에 임차인이 임차인으로서의 의무를 현저히 위반하거나 임대차를 계속하기 어려운 중대한 사유가 있는 경우',
+    ];
+    return '<div class="lg-page ls-page ls-annex">' +
+      '<div class="ls-ax-t2">별지2)</div><div class="ls-title ls-t2">계약갱신 거절통지서</div>' +
+      '<table class="ls-tbl"><colgroup><col class="ls-c-who"><col class="ls-c-k"><col><col class="ls-c-who"><col class="ls-c-k"><col></colgroup><tbody>' +
+        '<tr><th rowspan="3" class="ls-who">임대인</th><th>성　　명</th><td>' + vOr(s.lsLlName) + '</td><th rowspan="3" class="ls-who">임차인</th><th>성　　명</th><td>' + vOr(s.lsTnName) + '</td></tr>' +
+        '<tr><th>주　　소</th><td>' + vOr(s.lsLlAddr) + '</td><th>주　　소</th><td>' + vOr(s.lsTnAddr) + '</td></tr>' +
+        '<tr><th>연 락 처</th><td>' + vOr(s.lsLlTel) + '</td><th>연 락 처</th><td>' + vOr(s.lsTnTel) + '</td></tr>' +
+        '<tr><th colspan="2">임차목적물 주소</th><td colspan="4">' + vOr([s.lsAddr, s.lsPart].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(' ')) + '</td></tr>' +
+        '<tr><th colspan="2">임대차계약 기간</th><td colspan="4">' + lsDate(s.lsMoveIn) + ' ~ ' + lsDate(s.lsEnd) + '</td></tr>' +
+      '</tbody></table>' +
+      '<p class="ls-cl ls-a2lead">임대인(' + (esc(s.lsLlName) || '＿＿＿＿＿') + ')은 임차인(' + (esc(s.lsTnName) || '＿＿＿＿＿') + ')로부터 ＿＿＿＿년 ＿＿월 ＿＿일 주택임대차계약의 갱신을 요구받았으나, 아래와 같은 법률상 사유로 위 임차인에게 갱신요구를 거절한다는 의사를 통지합니다.</p>' +
+      '<table class="ls-tbl ls-a2"><colgroup><col><col class="ls-a2c"></colgroup><thead><tr><th colspan="2">계약갱신거절 사유 (주택임대차보호법 제6조의3 제1항 각 호)</th></tr></thead><tbody>' +
+        R.map(function (t, i) { return '<tr><td>' + t + '</td><td class="ls-a2c">' + (i === 6 ? '' : '□') + '</td></tr>'; }).join('') +
+        '<tr><td colspan="2" class="ls-a2box">* 위 계약갱신거절 사유를 보충설명하기 위한 구체적 사정<div class="ls-a2blank"></div></td></tr>' +
+      '</tbody></table>' +
+      '<p class="ls-sub">※ 선택하신 사유를 소명할 수 있는 문서 등 별도의 자료가 있는 경우, 해당 자료들을 본 통지서에 첨부하여 임차인에게 전달해주시기 바랍니다.</p>' +
+      '<div class="ls-a2sign">작성일자 :　　　　년　　월　　일<br>임대인 :　　　　　　　　(서명 또는 날인)</div>' +
+      '<p class="ls-sub">* 거절통지의 효력은 위 계약갱신 거절통지서를 작성 및 발송한 후, 임차인에게 통지가 도달한 때에 발생합니다.</p>' +
+    '</div>';
+  }
+  // 무상임대차(사용대차) 한 장: 민법 제609조~제617조
+  function lsFree(s, cfg) {
+    var biz = s.lsUse === 'biz', cl = function (n, h, t) { return '<p class="ls-cl"><b>제' + n + '조(' + h + ')</b> ' + t + '</p>'; }, n = 0;
+    var useTxt = biz ? '사업장' : '주거', end = String(s.lsEnd || '').trim();
+    var costWho = s.lsCost === 'll' ? '대주' : '차주';   // 관리비·사용료 부담자(통상의 필요비와 별도)
+    var lines = lsSpecialLines(s), who = function (k) { return esc(s[k]) || '　　　　'; };
+    var rel = String(s.lsRel || '').trim();
+    var body = '' +
+      cl(++n, '목적', '대주(빌려주는 사람)는 위 표시 부동산을 차주(빌려 쓰는 사람)에게 <b>무상으로</b> ' + useTxt + ' 용도로 사용·수익하게 하고, 차주는 보증금이나 차임을 지급하지 않고 이를 사용한 뒤 반환하기로 한다(민법 제609조 사용대차).') +
+      cl(++n, '기간', end ? '사용 기간은 ' + lsDate(s.lsMoveIn) + '부터 ' + lsDate(end) + '까지로 하며, 차주는 그날까지 목적물을 반환한다.'
+        : '사용은 ' + lsDate(s.lsMoveIn) + '부터 시작하며, 반환 시기는 정하지 않는다. 차주는 ' + useTxt + ' 용도의 사용이 끝나면 반환하고, 사용에 충분한 기간이 지나면 대주는 언제든지 계약을 해지할 수 있다(민법 제613조 제2항).') +
+      cl(++n, '비용', '목적물의 통상의 필요비는 차주가 부담한다(민법 제611조 제1항). 이와 별도로 관리비와 수도·전기·가스 등 사용료는 ' + costWho + '가 부담한다.') +
+      cl(++n, '사용 방법', '① 차주는 이 계약과 목적물의 성질에 따라 ' + useTxt + ' 용도로만 사용한다.<br>② 차주는 대주의 승낙 없이 제3자에게 목적물을 사용·수익하게 하지 못한다.<br>③ 차주가 제1항이나 제2항을 위반하면 대주는 계약을 해지할 수 있다(민법 제610조).') +
+      cl(++n, '반환과 원상회복', '차주는 목적물을 반환할 때 원래 상태로 회복하여야 하며, 차주가 붙여 둔 물건은 철거할 수 있다(민법 제615조).') +
+      cl(++n, '계약의 해지', '차주가 사망하거나 파산선고를 받은 때에는 대주는 계약을 해지할 수 있다(민법 제614조).') +
+      cl(++n, '청구 기간', '계약 위반 사용으로 생긴 손해배상 청구와 차주가 쓴 비용의 상환 청구는 대주가 목적물을 반환받은 날부터 6개월 안에 하여야 한다(민법 제617조).') +
+      cl(++n, '확인', '이 계약은 금전 대가가 없는 사용대차이며, 차주는 대주에게 보증금이나 차임을 지급한 사실이 없음을 확인한다.') +
+      (lines.length ? cl(++n, '특약', lines.length === 1 ? esc(lines[0]) : lines.map(function (l, i) { return (i + 1) + '. ' + esc(l); }).join('<br>')) : '');
+    return '<div class="lg-page ls-page ls-free">' +
+      '<div class="ls-title">무상임대차 계약서</div>' +
+      '<div class="ls-sub ls-ctr">(민법상 사용대차)</div>' +
+      '<div class="ls-lead">대주 ' + who('lsLlName') + '(이하 "대주")와 차주 ' + who('lsTnName') + '(이하 "차주")' + (rel ? '(관계: ' + esc(rel) + ')' : '') + '는 아래 부동산에 관하여 다음과 같이 무상임대차(사용대차) 계약을 맺는다.</div>' +
+      '<table class="ls-tbl"><colgroup><col class="ls-c1"><col><col class="ls-c3"><col class="ls-c4"></colgroup><tbody>' +
+        '<tr><th>소 재 지</th><td colspan="3">' + vOr(s.lsAddr) + '</td></tr>' +
+        '<tr><th>건　　물</th><td>구조‧용도 ' + vOr(s.lsBldg) + '</td><th>면적</th><td>' + lsArea(s.lsBldgArea) + '</td></tr>' +
+        '<tr><th>' + (biz ? '사용할 부분' : '사용할부분') + '</th><td>' + vOr(s.lsPart) + '</td><th>면적</th><td>' + lsArea(s.lsPartArea) + '</td></tr>' +
+        '<tr><th>사용 용도</th><td colspan="3">' + lsCk(!biz) + ' 주거　' + lsCk(biz) + ' 사업장</td></tr>' +
+      '</tbody></table>' +
+      body +
+      '<p class="ls-close">이 계약을 증명하기 위하여 계약서 2통을 작성하여 대주와 차주가 서명 또는 날인한 후 각 1통씩 보관한다.</p>' +
+      '<div class="ls-date">' + lsDate(s.date) + '</div>' +
+      '<table class="ls-tbl ls-sign"><colgroup><col class="ls-c-who"><col class="ls-c-k"><col><col class="ls-c-k2"><col><col class="ls-c-sg"></colgroup><tbody>' +
+        [['대　주', 'lsLlName', 'lsLlId', 'lsLlAddr', 'lsLlTel'], ['차　주', 'lsTnName', 'lsTnId', 'lsTnAddr', 'lsTnTel']].map(function (p) {
+          return '<tr><th rowspan="2" class="ls-who">' + p[0] + '</th><th>주　　소</th><td colspan="3">' + vOr(s[p[3]]) + '</td><td rowspan="2" class="ls-sg">서명 또는<br>날인 ㊞</td></tr>' +
+            '<tr><th>성　　명</th><td>' + vOr(s[p[1]]) + '</td><th>전　화</th><td>' + vOr(s[p[4]]) + '</td></tr>';
+        }).join('') +
+      '</tbody></table>' +
+    '</div>';
+  }
+  function renderLease(state, cfg, opts) {
+    if (cfg.lsKind === 'free') return [lsFree(state, cfg)];
+    if (opts && opts.single) return [lsPage1(state, cfg)];
+    var pages = [lsPage1(state, cfg), lsPage2(state, cfg), lsPage3(state, cfg)];
+    if (state.lsAnnex1 !== 'off') pages.push(lsAnnex1());
+    if (state.lsAnnex2 === 'on') pages.push(lsAnnex2(state));
+    return pages;
+  }
   function legal(state, cfg, opts) {
     opts = opts || {};
     var inner;
@@ -1892,6 +2154,12 @@
       if (cfg.agKind === 'criminal' && state.crNonPros === 'on' && !opts.single) {
         return '<div class="doc-pages">' + [inner, renderNonPros(crNonProsState(state, cfg), { npKind: 'waiver' })].map(function (h) { return pageEl(h); }).join('') + '</div>';
       }
+    }
+    else if (cfg.variant === 'lease') {
+      // 12/09 임대차계약서: 본문 3쪽 + 별지(선택). 썸네일·무상은 한 장
+      var lsp = renderLease(state, cfg, opts);
+      if (lsp.length === 1) return wrap(lsp[0], opts);
+      return '<div class="doc-pages">' + lsp.map(function (h) { return pageEl(h); }).join('') + '</div>';
     }
     else if (cfg.variant === 'contentproof') inner = renderContentProof(state, cfg);
     else if (cfg.variant === 'travelconsent') inner = renderTravelConsent(state, cfg);

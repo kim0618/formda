@@ -1083,20 +1083,49 @@
     // 증명사진 규격 맞추기 - 사진을 규격 프레임에 이동·확대해 300DPI로 크롭 저장 (배경제거 없음)
     'idphoto': function (host) {
       var PRESETS = [
-        { id: 'id34', label: '증명사진 3×4', w: 30, h: 40 },
-        { id: 'passport', label: '여권 3.5×4.5', w: 35, h: 45, head: [32, 36] }, // 외교부: 머리 길이(정수리~턱) 3.2~3.6cm (가이드 id-photo-requirements)
+        // 12/10 반명함판 = 가로 3×세로 4cm(공무원 인사기록·통계 및 인사사무 처리 규정 별표 4 등). 학생증은 학교마다 달라 이 규격 안내에 넣는다
+        { id: 'id34', label: '반명함·증명 3×4', w: 30, h: 40 },
+        // 외교부 온라인 여권 신청 파일: JPG 500KB 이하, 413×531 권장(12/10 passport.go.kr 확인)
+        { id: 'passport', label: '여권 3.5×4.5', w: 35, h: 45, maxKB: 500, head: [32, 36] }, // 외교부: 머리 길이(정수리~턱) 3.2~3.6cm (가이드 id-photo-requirements)
+        // 12/10 주민등록증: 주민등록법 시행령 36조③ 3.5×4.5·6개월. 머리 길이 수치 규정 없음 → 안내선은 여권 기준(행안부 "여권 규격이면 둘 다 사용 가능")
+        // 정부24 업로드 픽셀·용량은 공식 출처 없음 → maxKB 안 넣음. ?kind=jumin
+        { id: 'jumin', label: '주민등록증 3.5×4.5', w: 35, h: 45, head: [32, 36], file: '주민등록증사진' }, // 머리 길이 수치 규정은 없어 여권 기준 안내선을 그린다
         // 11/30 운전면허: 도로교통법 시행규칙 57조 3.5×4.5. 경찰청·도로교통공단 "운전면허증·국제운전면허증 사진 규격"(안전운전 통합민원 사진규격 이미지):
         // 머리 길이 정수리~턱 3.2~3.6cm, 온라인 500KB 이하 JPG, 413×531 권장(395~431×507~550만 업로드). ?kind=driver 로 미리 선택.
         { id: 'driver', label: '운전면허 3.5×4.5', w: 35, h: 45, maxKB: 500, head: [32, 36], file: '운전면허사진' },
+        // 12/10 영유아 여권: 외교부 기준은 어른과 같고 36개월 이하 입 벌림 허용·신생아 눕혀 촬영 가능. 온라인 파일 500KB. ?kind=baby
+        { id: 'baby', label: '아기 여권 3.5×4.5', w: 35, h: 45, maxKB: 500, head: [32, 36], file: '아기여권사진' },
+        // 12/10 수능 원서: 평가원 2027학년도 시행 세부계획 공고(2026-91호) 여권용 규격, 파일 500KB·413×531 권장. ?kind=csat
+        { id: 'csat', label: '수능 원서 3.5×4.5', w: 35, h: 45, maxKB: 500, head: [32, 36], file: '수능원서사진' },
         // 미국 국무부(여권·비자 사진 페이지, 사진 구도 템플릿): 머리 1~1 3/8in(25~35mm), 눈 높이는 아래 끝에서 1 1/8~1 3/8in(28~35mm)
         { id: 'visa2', label: '미국비자 2×2in', w: 50.8, h: 50.8, maxKB: 240, head: [25.4, 34.9], top: 5, eyeFromBottom: [28.6, 34.9] }, // 240KB = DS-160 파일 용량 상한
+        // 12/10 일본 비자: 주한일본대사관 "대강 가로3.5cm X 세로4.5cm. 무배경 6개월 이내", 신청서에 붙여 냄. 머리 크기 공관 원문 미확보 → 안내선 없음. ?kind=jp
+        { id: 'jp', label: '일본비자 3.5×4.5', w: 35, h: 45, file: '일본비자사진' },
+        // 12/10 중국 비자 온라인 신청: 주한중국대사관 게시 외교부 규격 354×472~420×560px(3:4), JPEG 40~120KB.
+        // 종이 사진(33×48mm)은 업로드 불통과 때만이고 비율이 달라 인화용 저장은 끈다(noSheet). ?kind=cn
+        { id: 'cn', label: '중국비자 온라인', w: 30, h: 40, outPx: [420, 560], maxKB: 120, minKB: 40, noSheet: true, file: '중국비자사진' },
       ];
       // 화질 0.95 고정 저장 시 preset.maxKB(있다면)를 넘을 수 있어, 넘으면 화질을 단계적으로 낮춰 재인코딩한다.
-      function jpegWithinSize(canvas, maxKB) {
+      function jpegWithinSize(canvas, maxKB, minKB) {
         var q = 0.95, url = canvas.toDataURL('image/jpeg', q);
         function kb(u) { return (u.length - u.indexOf(',') - 1) * 0.75 / 1024; }
-        while (maxKB && kb(url) > maxKB && q > 0.4) { q -= 0.05; url = canvas.toDataURL('image/jpeg', q); }
+        function kbMax(u) { return (u.length - u.indexOf(',') - 1) * 0.75 / 1000; }   // 상한은 1KB=1000바이트로 봐도 넘지 않게
+        while (maxKB && kbMax(url) > maxKB && q > 0.4) { q -= 0.05; url = canvas.toDataURL('image/jpeg', q); }
+        // 중국 비자처럼 최소 용량이 있으면(40KB) 화질을 최고로 올려 본다
+        if (minKB && kb(url) < minKB) { var hi = canvas.toDataURL('image/jpeg', 1); if (kb(hi) > kb(url) && (!maxKB || kbMax(hi) <= maxKB)) url = hi; }
         return url;
+      }
+      // 12/10 중국 비자처럼 최소 용량(40KB)이 있는데 최고 화질로도 모자라면(흰 배경 위주 사진),
+      // 그림에 영향이 없는 JPEG 주석(COM) 구역을 JFIF 머리(APP0) 뒤에 넣어 파일 크기만 하한 위로 맞춘다.
+      function jpegPadTo(dataUrl, minKB) {
+        if (!minKB) return dataUrl;
+        var b64 = dataUrl.slice(dataUrl.indexOf(',') + 1), bin = atob(b64), need = Math.ceil(minKB * 1.05 * 1024) - bin.length;
+        if (need <= 0) return dataUrl;
+        var pad = '';
+        while (need > 0) { var len = Math.min(65533, Math.max(need - 4, 1)); pad += '\xFF\xFE' + String.fromCharCode(((len + 2) >> 8) & 255, (len + 2) & 255) + new Array(len + 1).join(' '); need -= len + 4; }
+        var at = 2;   // APP0(JFIF)는 SOI 바로 뒤에 있어야 하므로 그 뒤에 넣는다
+        if (bin.charCodeAt(2) === 0xFF && bin.charCodeAt(3) === 0xE0) at = 4 + (bin.charCodeAt(4) << 8 | bin.charCodeAt(5));
+        return 'data:image/jpeg;base64,' + btoa(bin.slice(0, at) + pad + bin.slice(at));
       }
       // 11/30: 캔버스 JPEG의 JFIF 머리에는 해상도 단위가 비어 있어 윈도우 등에서 96dpi로 보였다(픽셀은 300dpi 기준).
       // 머리의 단위=dpi, 밀도=300으로 적는다. JFIF 머리가 없으면 SOI 바로 뒤에 넣는다.
@@ -1131,7 +1160,7 @@
               '<canvas id="idpCanvas" width="' + CW + '" height="' + CH + '"></canvas>' +
               '<p class="idp-low" id="idpLow" style="display:none">원본 해상도가 낮아 저장 사진이 흐릴 수 있습니다. 여권·운전면허는 저해상도 사진을 받지 않으니 더 큰 원본을 쓰세요.</p>' +
               '<div class="idp-zoom"><span>축소</span><input type="range" id="idpZoom" min="1" max="3" step="0.01" value="1"><span>확대</span></div>' +
-              '<p class="tt-hint">사진을 드래그해 위치를, 슬라이더로 크기를 맞추세요. 파란 테두리 안이 저장 영역이고, 흰 점선에 얼굴 가운데를 맞추세요. 여권·운전면허·미국비자 규격은 정수리를 초록 선에, 턱을 초록 띠 안에 두세요(여권·운전면허: 머리 길이 3.2~3.6cm 외교부·경찰청 기준, 미국비자: 머리 길이 25~35mm(1~1⅜인치) 국무부 기준이며 눈은 파란 띠 안에). 정수리 선 위치는 규정을 맞추기 쉬운 권장 위치입니다. 안내선은 저장 사진에 들어가지 않습니다.</p>' +
+              '<p class="tt-hint">사진을 드래그해 위치를, 슬라이더로 크기를 맞추세요. 파란 테두리 안이 저장 영역이고, 흰 점선에 얼굴 가운데를 맞추세요. 초록 안내선이 있는 규격은 정수리(미국비자는 머리카락 맨 위)를 초록 선에, 턱을 초록 띠 안에 두세요(여권·운전면허·아기 여권·수능 원서: 머리 길이 3.2~3.6cm 외교부·경찰청·평가원 기준, 주민등록증은 수치 규정이 없어 여권 기준으로 표시, 미국비자: 머리카락 맨 위부터 턱까지 25~35mm(1~1⅜인치) 국무부 기준이며 눈은 파란 띠 안에). 정수리 선 위치는 규정을 맞추기 쉬운 권장 위치입니다. 안내선은 저장 사진에 들어가지 않습니다.</p>' +
             '</div>' +
           '</div>' +
           '<div class="tt-side">' +
@@ -1141,7 +1170,7 @@
             '<div class="idp-note" id="idpNote" style="display:none"></div>' +
             '<button class="mini-btn i2p-make" id="idpSave" disabled>사진 저장 (JPG)</button>' +
             '<button class="mini-btn i2p-make idp-sheet" id="idpSheet" disabled>인화용 저장 (4×6)</button>' +
-            '<p class="tt-hint">사진 저장은 300DPI 규격 크기(예: 3×4cm=354×472px) 한 장, 인화용 저장은 4×6인치(약 10×15cm) 인화지 한 장에 같은 사진을 여러 장 배치한 파일입니다. 사진관·편의점 인화기에서 4×6 크기로 확대나 자르기 없이 뽑은 뒤 회색 선 바로 안쪽을 따라 자르세요(회색 선이 남으면 테두리로 보여 반려될 수 있습니다). 배경은 원본 그대로이며, 사진 처리는 모두 브라우저에서 이루어져 서버로 전송되지 않습니다.</p>' +
+            '<p class="tt-hint">사진 저장은 300DPI 규격 크기(예: 3×4cm=354×472px, 중국비자 온라인은 업로드 규격 420×560px) 한 장입니다.<span id="idpSheetHint"> 인화용 저장은 4×6인치(약 10×15cm) 인화지 한 장에 같은 사진을 여러 장 배치한 파일입니다. 사진관·편의점 인화기에서 4×6 크기로 확대나 자르기 없이 뽑은 뒤 회색 선 바로 안쪽을 따라 자르세요(회색 선이 남으면 테두리로 보여 반려될 수 있습니다).</span> 배경은 원본 그대로이며, 사진 처리는 모두 브라우저에서 이루어져 서버로 전송되지 않습니다.</p>' +
           '</div>' +
         '</div>';
 
@@ -1157,8 +1186,55 @@
       var noteEl = host.querySelector('#idpNote');
       var lowEl = host.querySelector('#idpLow');
       var img = null, preset = PRESETS[0];
-      // 규격별 안내(지금은 운전면허만). 근거: 공단 사진규격(면허민원처), 도로교통법 시행규칙 57·78·81·98조
+      // 규격별 안내. 운전면허 근거: 공단 사진규격(면허민원처), 도로교통법 시행규칙 57·78·81·98조
       var NOTES = {
+        // 12/10 규격별 안내. 근거 원문 ~/notes/formda-idphoto/(SOURCES.txt·SOURCES_id.txt)
+        passport: '<b>여권 사진 기준</b>(외교부 여권안내)<ul>' +
+          '<li>3.5×4.5cm, 6개월 이내 촬영, 모자 없는 컬러 상반신 정면 사진입니다.</li>' +
+          '<li>머리 길이는 정수리(머리카락 제외)부터 턱까지 3.2~3.6cm. 초록 안내선에 맞추세요.</li>' +
+          '<li>배경은 균일한 흰색, 테두리 없이. 편집으로 배경을 지우거나 합성한 사진은 안 됩니다.</li>' +
+          '<li>입을 다문 무표정(치아 노출 불가), 머리카락이 눈썹·얼굴 윤곽을 가리지 않게, 색안경·써클렌즈 불가.</li>' +
+          '<li>AI 등으로 편집·가공·합성한 사진은 안 됩니다. 방문 신청은 인화지에 뽑은 사진만 받으니 인화용 저장을 쓰세요.</li>' +
+          '<li>온라인 재발급 파일: JPG 500KB 이하, 413×531픽셀 권장(가로 395~431, 세로 507~550픽셀만 업로드). 사진 저장을 누르면 413×531로 맞춰집니다.</li></ul>',
+        id34: '<b>반명함판 3×4cm</b><ul>' +
+          '<li>법령에서 반명함판은 가로 3cm × 세로 4cm입니다(공무원 인사기록·통계 및 인사사무 처리 규정 별표 4 등). 이력서·자격증 원서에 "반명함판"이라고 적혀 있으면 이 규격을 고르세요.</li>' +
+          '<li>학생증 사진은 학교마다 다릅니다. 서울대·포스텍은 3×4cm 사진을 받고, 파일 용량은 200KB 이하(연세대)·200KB 미만(포스텍)부터 1MB 이하(서울대)까지 달라 학교 안내를 확인하세요.</li>' +
+          '<li>주민등록증·여권·운전면허·수능 원서는 3.5×4.5cm라 이 규격이 아닙니다.</li></ul>',
+        jumin: '<b>주민등록증 사진 기준</b>(주민등록법 시행령 제36조, 행정안전부)<ul>' +
+          '<li>3.5×4.5cm, 6개월 이내 촬영, 모자 등을 쓰지 않은 상반신 컬러 사진입니다. 2019년 2월부터 3×4cm에서 바뀌었습니다.</li>' +
+          '<li>배경은 흰색을 권장합니다(옅은 단색도 가능). 색안경은 안 되고, 안경은 렌즈에 조명이 반사되지 않아야 합니다.</li>' +
+          '<li>입을 다문 자연스러운 표정으로 눈을 뜨고 정면을 봅니다.</li>' +
+          '<li>인화된 사진이 아닌 이미지·스티커·복사 사진은 보완을 요구받을 수 있고(시행규칙 제9조), AI로 만든 프로필 사진은 쓸 수 없습니다(행정안전부).</li>' +
+          '<li>여권 규격으로 찍으면 주민등록증과 여권에 모두 쓸 수 있습니다(행정안전부). 초록 안내선은 여권 기준(정수리~턱 3.2~3.6cm)이고, 주민등록증에는 머리 길이 수치 규정이 따로 없습니다.</li></ul>',
+        baby: '<b>아기 여권사진 기준</b>(외교부 여권안내)<ul>' +
+          '<li>크기 3.5×4.5cm, 머리 길이(정수리~턱 3.2~3.6cm) 등 기준은 어른과 같습니다.</li>' +
+          '<li>입을 다물기 어려운 36개월 이하는 입을 조금 벌려도 됩니다. 눈은 뜨고 정면을 봐야 합니다.</li>' +
+          '<li>아기 혼자 찍힌 사진이어야 하고, 보호자 손·의자·장난감이 보이면 안 됩니다.</li>' +
+          '<li>신생아는 무늬 없는 흰 이불 위에 눕혀 찍어도 됩니다. 배경에 그림자가 생기지 않게 하세요.</li>' +
+          '<li>생애 첫 여권은 온라인으로 신청할 수 없어 방문해 인화 사진 1장을 냅니다. 인화용 저장을 쓰세요.</li>' +
+          '<li>온라인 재발급은 JPG 500KB 이하, 413×531픽셀 권장입니다. 사진 저장을 누르면 이 크기로 맞춰집니다.</li></ul>',
+        csat: '<b>수능 원서 사진 기준</b>(한국교육과정평가원 2027학년도 시행 세부계획 공고)<ul>' +
+          '<li>여권용 규격(3.5×4.5cm)으로 6개월 이내에 찍은 사진입니다.</li>' +
+          '<li>온라인 사전입력 파일: JPG 500KB 이하, 413×531픽셀 권장(가로 395~431, 세로 507~550픽셀만 업로드), 300dpi 권장. 사진 저장을 누르면 413×531로 맞춰집니다.</li>' +
+          '<li>사전입력을 하지 않으면 인화 사진 2장을 원서에 붙입니다. 인화용 저장을 쓰세요.</li>' +
+          '<li>해마다 공고로 정하므로 접수 전에 그해 공고를 확인하세요.</li></ul>',
+        visa2: '<b>미국 비자 사진 기준</b>(미국 국무부)<ul>' +
+          '<li>2×2인치(51×51mm), 6개월 이내 촬영, 흰색이나 흰색에 가까운 무늬 없는 배경의 컬러 사진입니다.</li>' +
+          '<li>머리 길이는 <b>머리카락 맨 위부터</b> 턱까지 1~1⅜인치(25~35mm)로, 머리카락을 빼고 재는 한국 여권과 다릅니다. 눈 높이는 사진 아래에서 1⅛~1⅜인치(28~35mm)라 파란 띠 안에 둡니다.</li>' +
+          '<li>정면을 보고 무표정, 두 눈을 뜹니다. 안경은 2016년 11월부터 쓸 수 없고(의료 사유 예외), 종교 목적이 아닌 모자도 안 됩니다.</li>' +
+          '<li>비이민 비자(DS-160)는 신청서에 사진 파일을 올립니다. JPEG, 정사각형, 600×600~1200×1200픽셀, 240KB 이하이고 사진 저장을 누르면 600×600으로 맞춰집니다.</li>' +
+          '<li>인터뷰에 인화 사진 1장을 가져오라는 대사관도 있고, 이민 비자(DS-260)는 인화 사진 2장을 냅니다. 이때 인화용 저장을 쓰세요.</li>' +
+          '<li>신분증 사진을 복사·스캔한 것, 모습을 바꾸도록 보정한 사진은 안 됩니다.</li></ul>',
+        jp: '<b>일본 비자 사진</b>(주한일본대사관)<ul>' +
+          '<li>가로 3.5cm × 세로 4.5cm, 신청일 기준 6개월 이내에 찍은 무배경 사진입니다. 스냅사진은 안 됩니다.</li>' +
+          '<li>신청서에 붙여 대리신청기관에 내므로 인화용 저장으로 뽑아 쓰세요.</li>' +
+          '<li>한국 일반여권은 90일 이내 단기체재면 비자가 필요 없습니다. 취업·유학·워킹홀리데이처럼 비자를 받을 때 씁니다.</li>' +
+          '<li>대사관 안내에 머리 크기 수치가 없어 안내선은 그리지 않았습니다. 얼굴이 가운데 오도록 맞추세요.</li></ul>',
+        cn: '<b>중국 비자 온라인 신청 사진</b>(주한중국대사관 게시 중국 외교부 규격)<ul>' +
+          '<li>온라인 신청서에 올리는 파일은 354×472~420×560픽셀, JPEG 40~120KB입니다. 사진 저장을 누르면 420×560픽셀로 맞춰집니다.</li>' +
+          '<li>흰색 또는 흰색에 가까운 배경, 6개월 이내, 입을 다물고 눈을 뜨며 귀가 보이게 찍습니다. 머리카락이 눈썹·눈·귀를 가리면 안 됩니다.</li>' +
+          '<li>올린 사진이 통과되지 않았을 때만 종이 사진(33×48mm) 1장을 냅니다. 비율이 달라 이 규격에는 인화용 저장이 없습니다.</li>' +
+          '<li>한국 일반여권은 관광·비즈니스·친지 방문 등 30일 이내면 2028년 12월 31일까지 비자가 필요 없습니다.</li></ul>',
         driver: '<b>운전면허 사진 기준</b>(경찰청·도로교통공단)<ul>' +
           '<li>온라인 신청: JPG 500KB 이하, 413 × 531픽셀 권장(가로 395~431, 세로 507~550픽셀만 업로드 가능). 사진 저장을 누르면 413×531로 맞춰집니다.</li>' +
           '<li>방문 제출은 인화지에 뽑은 사진만 받습니다. 인화용 저장을 쓰세요.</li>' +
@@ -1180,6 +1256,8 @@
       function syncPreset() {
         var n = NOTES[preset.id];
         noteEl.innerHTML = n || ''; noteEl.style.display = n ? '' : 'none';
+        sheetBtn.style.display = preset.noSheet ? 'none' : '';
+        var sh = host.querySelector('#idpSheetHint'); if (sh) sh.style.display = preset.noSheet ? 'none' : '';
         var sl = '인화용 저장 (4×6, ' + sheetLayout().n + '장)';
         clearTimeout(sheetBtn._doneT); sheetBtn.classList.remove('is-done');   // 저장 직후 규격을 바꿔도 옛 장수로 되돌아가지 않게
         sheetBtn.textContent = sl; sheetBtn.setAttribute('data-label', sl);   // doneBtn이 되돌릴 글자도 규격에 맞춘다
@@ -1221,7 +1299,7 @@
         ctx.strokeRect(crop.x + 1, crop.y + 1, crop.w - 2, crop.h - 2);
         drawGuide();
         // 잘라 낼 원본 영역(px)이 저장 크기보다 작으면 확대 저장이라 흐려진다
-        var needW = Math.round(preset.w / 25.4 * DPI);
+        var needW = preset.outPx ? preset.outPx[0] : Math.round(preset.w / 25.4 * DPI);
         lowEl.style.display = (crop.w / view.scale) < needW * 0.9 ? '' : 'none';
       }
       // 11/30 얼굴 위치 안내선(미리보기에만, 저장 사진에는 없음). 가운데 세로선은 모든 규격,
@@ -1308,7 +1386,7 @@
       })();
 
       function cropCanvas() {
-        var outW = Math.round(preset.w / 25.4 * DPI), outH = Math.round(preset.h / 25.4 * DPI);
+        var outW = preset.outPx ? preset.outPx[0] : Math.round(preset.w / 25.4 * DPI), outH = preset.outPx ? preset.outPx[1] : Math.round(preset.h / 25.4 * DPI);
         // 크롭 창(캔버스 좌표) → 원본 이미지 좌표
         var sx = (crop.x - view.x) / view.scale, sy = (crop.y - view.y) / view.scale;
         var sw = crop.w / view.scale, sh = crop.h / view.scale;
@@ -1326,13 +1404,13 @@
       }
       saveBtn.addEventListener('click', function () {
         if (!img) return;
-        download(jpegSetDpi(jpegWithinSize(cropCanvas(), preset.maxKB), DPI), fileBase() + '.jpg');
+        download(jpegPadTo(jpegSetDpi(jpegWithinSize(cropCanvas(), preset.maxKB, preset.minKB), DPI), preset.minKB), fileBase() + '.jpg');
         trackUtil('download_util', { format: 'jpg', preset: preset.w + 'x' + preset.h, size_id: preset.id });
         doneBtn(saveBtn, saveBtn.textContent, true);
       });
       // 인화용: 4×6인치 300DPI 한 장에 규격 사진을 격자로 배치하고, 자르기 쉽게 회색 테두리 선을 그린다
       sheetBtn.addEventListener('click', function () {
-        if (!img) return;
+        if (!img || preset.noSheet) return;
         var L = sheetLayout(), px = DPI / 25.4, one = cropCanvas();
         var sheet = document.createElement('canvas'); sheet.width = Math.round(L.pw * px); sheet.height = Math.round(L.ph * px);
         var c = sheet.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, sheet.width, sheet.height);

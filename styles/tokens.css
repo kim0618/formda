@@ -762,9 +762,11 @@ table + .lg-sec, .lg-parties + .lg-sec { margin-top: 18px; }   /* 11/27: 표에 
 /* 정렬 옵션 */
 .tt-opts { display: flex; flex-direction: column; gap: 9px; }
 .tt-opt-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.tt-chip { font-size: 12.5px; font-weight: 600; color: var(--gray); background: var(--bg);
+.tt-chip { position: relative; font-size: 12.5px; font-weight: 600; color: var(--gray); background: var(--bg);
   border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
-.tt-chip input { display: none; }
+/* 12/10 키보드로 고를 수 있게 숨기기만 하고 display:none은 쓰지 않는다 */
+.tt-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.tt-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tt-chip:has(input:checked) { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, #fff);
   border-color: color-mix(in srgb, var(--accent) 35%, #fff); }
 .tt-chk { font-size: 13px; color: var(--ink); display: flex; align-items: center; gap: 8px; cursor: pointer; }
@@ -1871,3 +1873,60 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .lg-acc-att { flex: 0 0 auto; margin-top: -7px; }
 .lg-acc-att .lg-acc-txt { height: auto; }
 .ac-pp-h { font-size: 12.5px; font-weight: 700; color: var(--ink); margin: 2px 0 6px; }
+
+/* ===== 12/09 주택임대차계약서(전세·월세)·무상임대차 (legal variant 'lease') =====
+   법무부 표준계약서처럼 촘촘한 조항 문서: 본문 11.5px, 표는 회색 머리칸. 쪽마다 A4(1123px) 안에 들도록 문구 분량에 맞춘 크기 */
+.ls-page { font-size: 12.2px; line-height: 1.66; color: #16181d; word-break: keep-all; }
+.ls-kinds { text-align: right; font-size: 12px; letter-spacing: .5px; margin: -18px 0 4px; }
+.ls-title { text-align: center; font-size: 26px; font-weight: 800; letter-spacing: 6px; margin: 2px 0 8px; }
+.ls-t2 { margin: 0 0 14px; font-size: 24px; letter-spacing: 8px; }
+.ls-notice { font-size: 10.5px; line-height: 1.55; color: #374151; border: 1px solid #d5d8de; background: #f8f9fb; padding: 6px 10px; margin: 0 0 10px; }
+.ls-lead { font-size: 12.5px; margin: 0 0 8px; }
+.ls-h { font-size: 12.5px; font-weight: 700; margin: 10px 0 5px; }
+.ls-cl { margin: 0 0 6px; }
+.ls-cl b { font-weight: 700; }
+.ls-sub { font-size: 10.5px; color: #4b5563; margin-top: 2px; }
+.ls-ctr { text-align: center; margin: -4px 0 12px; }
+.ls-ex { color: #4b5563; }
+.ls-tbl { width: 100%; border-collapse: collapse; margin: 0 0 8px; table-layout: fixed; }
+.ls-tbl th, .ls-tbl td { border: 1px solid #9aa1ad; padding: 4px 7px; vertical-align: middle; word-break: keep-all; overflow-wrap: anywhere; }
+.ls-tbl th { background: #f1f3f6; font-weight: 600; color: #1f2430; text-align: center; }
+.ls-c1 { width: 86px; } .ls-c3 { width: 46px; } .ls-c4 { width: 96px; }
+.ls-c-rep { width: 150px; } .ls-c-fix { width: 31%; }
+.ls-chk td { font-size: 10.8px; line-height: 1.55; vertical-align: top; }
+.ls-chk .ls-fix { height: 92px; color: #4b5563; font-size: 10px; }
+.ls-money td { line-height: 1.6; }
+.ls-mg { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 10.8px; }
+.ls-mg td { border: 1px dotted #b6bcc6; padding: 2px 6px; }
+.ls-mg td.r { text-align: right; }
+.ls-sp { margin: 0 0 8px; padding-left: 16px; }
+.ls-sp li { margin: 0 0 5px; }
+.ls-nw { white-space: nowrap; }
+.ls-close { margin: 10px 0 6px; }
+.ls-date { text-align: center; font-size: 13px; letter-spacing: 2px; margin: 6px 0 10px; }
+.ls-sign th, .ls-sign td { padding: 5px 6px; font-size: 11px; }
+.ls-c-who { width: 52px; } .ls-c-k { width: 82px; } .ls-c-k2 { width: 46px; } .ls-c-sg { width: 70px; }
+.ls-who { letter-spacing: 1px; }
+.ls-sg { text-align: center; color: #6b7280; font-size: 10.5px; }
+.ls-bkt td { vertical-align: top; }
+.ls-bk { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; color: #374151; }
+.ls-src { margin-top: auto; padding-top: 8px; font-size: 9.5px; color: #6b7280; text-align: right; }
+/* 별지 */
+.ls-annex { font-size: 11.6px; }
+.ls-ax-t { font-size: 15px; font-weight: 800; text-align: center; border: 2px solid #1f2430; padding: 7px 8px; margin: 0 0 12px; }
+.ls-ax-g { display: flex; border: 1px solid #9aa1ad; margin: 0 0 -1px; }
+.ls-ax-l { width: 76px; flex: none; background: #f1f3f6; border-right: 1px solid #9aa1ad; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: 11px; padding: 6px; }
+.ls-ax-b { flex: 1; padding: 6px 10px; }
+.ls-ax-b p { margin: 0 0 4px; }
+.ls-ax-h { font-weight: 700; margin: 4px 0 3px; }
+.ls-ax-foot { margin-top: 12px; padding: 7px 10px; border: 1px solid #d5d8de; background: #f8f9fb; font-size: 10.8px; }
+.ls-ax-t2 { font-size: 11px; color: #4b5563; }
+.ls-a2lead { margin: 8px 0; }
+.ls-a2 td { font-size: 11px; }
+.ls-a2 col.ls-a2c { width: 40px; }
+.ls-a2 td.ls-a2c { text-align: center; }
+.ls-a2box { height: 84px; vertical-align: top !important; }
+.ls-a2sign { text-align: right; line-height: 2; margin: 10px 0 6px; font-size: 12px; }
+/* 무상임대차 한 장 */
+.ls-free { font-size: 12.3px; line-height: 1.7; }
+.ls-free .ls-cl { margin-bottom: 7px; }

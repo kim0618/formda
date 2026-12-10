@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="46" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">칸별로 적는 기준</text>
+<g font-size="12.5">
+<rect x="30" y="68" width="300" height="300" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+<circle cx="58" cy="100" r="11" fill="#eef2ff"/><text x="58" y="104" font-size="10.5" font-weight="800" fill="#4338ca" text-anchor="middle">1</text>
+<text x="78" y="99" font-weight="700" fill="#1a1a2e">받는 사람</text><text x="78" y="117" font-size="11" fill="#9ca3af">팀장 · 점장 · 현장 소장처럼 직책</text>
+<circle cx="58" cy="160" r="11" fill="#eef2ff"/><text x="58" y="164" font-size="10.5" font-weight="800" fill="#4338ca" text-anchor="middle">2</text>
+<text x="78" y="159" font-weight="700" fill="#1a1a2e">발생 일시</text><text x="78" y="177" font-size="11" fill="#9ca3af">날짜와 시각, 모르면 범위로</text>
+<circle cx="58" cy="220" r="11" fill="#eef2ff"/><text x="58" y="224" font-size="10.5" font-weight="800" fill="#4338ca" text-anchor="middle">3</text>
+<text x="78" y="219" font-weight="700" fill="#1a1a2e">발생 장소</text><text x="78" y="237" font-size="11" fill="#9ca3af">층과 구역까지</text>
+<circle cx="58" cy="280" r="11" fill="#4f46e5"/><text x="58" y="284" font-size="10.5" font-weight="800" fill="#ffffff" text-anchor="middle">4</text>
+<text x="78" y="279" font-weight="700" fill="#4338ca">경과</text><text x="78" y="297" font-size="11" fill="#9ca3af">시각을 앞에, 한 줄에 사실 하나</text>
+<text x="78" y="340" font-size="11" fill="#6b7280">알게 된 시각이 다르면 따로 적기</text>
+<rect x="350" y="68" width="300" height="300" rx="12" fill="#ffffff" stroke="#c7cef5" stroke-width="1.5"/>
+<circle cx="378" cy="100" r="11" fill="#eef2ff"/><text x="378" y="104" font-size="10.5" font-weight="800" fill="#4338ca" text-anchor="middle">5</text>
+<text x="398" y="99" font-weight="700" fill="#1a1a2e">원인</text><text x="398" y="117" font-size="11" fill="#9ca3af">확인된 것만, 아니면 "확인 중"</text>
+<circle cx="378" cy="160" r="11" fill="#4f46e5"/><text x="378" y="164" font-size="10.5" font-weight="800" fill="#ffffff" text-anchor="middle">6</text>
+<text x="398" y="159" font-weight="700" fill="#4338ca">조치 및 결과</text><text x="398" y="177" font-size="11" fill="#9ca3af">한 일과 지금 상태, 남은 일은 날짜</text>
+<circle cx="378" cy="220" r="11" fill="#eef2ff"/><text x="378" y="224" font-size="10.5" font-weight="800" fill="#4338ca" text-anchor="middle">7</text>
+<text x="398" y="219" font-weight="700" fill="#1a1a2e">첨부</text><text x="398" y="237" font-size="11" fill="#9ca3af">사진 · 메신저 기록 · 영수증</text>
+<rect x="372" y="270" width="256" height="78" rx="10" fill="#eef2ff"/>
+<text x="386" y="296" font-size="11.5" font-weight="700" fill="#4338ca">근로기준법 제93조 12호</text>
+<text x="386" y="316" font-size="11" fill="#6b7280">취업규칙에 표창과 제재에 관한 사항</text>
+<text x="386" y="334" font-size="11" fill="#6b7280">(상시 10명 이상 사업장)</text>
+</g>
+<text x="340" y="400" font-size="12.5" fill="#6b7280" text-anchor="middle">낸 경위서는 사본을 한 부 남겨 두세요</text>
+<text x="660" y="428" font-size="10" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>
