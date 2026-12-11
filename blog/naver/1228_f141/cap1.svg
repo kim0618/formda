@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">시말서 양식의 칸</text>
+<text x="340" y="68" font-size="12" fill="#6b7280" text-anchor="middle">발생 일시부터 원인까지는 사실, 재발 방지 다짐만 앞으로의 약속</text>
+<rect x="150" y="84" width="380" height="306" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="340" y="114" font-size="17" font-weight="800" fill="#1a1a2e" text-anchor="middle" letter-spacing="8">시말서</text>
+<g font-size="12" fill="#374151">
+<rect x="176" y="128" width="328" height="56" fill="#f8fafc" stroke="#e5e7eb"/>
+<line x1="176" y1="156" x2="504" y2="156" stroke="#e5e7eb"/><line x1="340" y1="128" x2="340" y2="184" stroke="#e5e7eb"/>
+<text x="190" y="147" font-weight="700">소속</text><text x="354" y="147" font-weight="700">직위</text>
+<text x="190" y="175" font-weight="700">성명</text><text x="354" y="175" font-weight="700">제출 대상</text>
+<rect x="176" y="196" width="328" height="112" rx="4" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+<text x="190" y="219" font-weight="700">발생 일시</text><text x="354" y="219" font-weight="700">발생 장소</text>
+<line x1="186" y1="229" x2="494" y2="229" stroke="#c7d2fe"/>
+<text x="190" y="252" font-weight="700">경위</text>
+<line x1="186" y1="266" x2="494" y2="266" stroke="#c7d2fe"/>
+<text x="190" y="290" font-weight="700">원인</text>
+<rect x="176" y="320" width="328" height="36" rx="4" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="190" y="343" font-weight="700">재발 방지 다짐</text>
+<text x="190" y="378" font-weight="700">작성일자</text>
+</g>
+<rect x="520" y="238" width="60" height="24" rx="12" fill="#4f46e5"/><text x="550" y="254" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle">사실</text>
+<rect x="520" y="326" width="60" height="24" rx="12" fill="#f59e0b"/><text x="550" y="342" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle">약속</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

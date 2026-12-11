@@ -9,7 +9,7 @@
  ],
  "category/life.html": [
   "2026-12-11",
-  "9e944757eb2f"
+  "a672b8d7baa4"
  ],
  "category/text.html": [
   "2026-12-10",
@@ -17,7 +17,7 @@
  ],
  "index.html": [
   "2026-12-11",
-  "29e0e9662721"
+  "a2e2ecceed5b"
  ],
  "pages/about.html": [
   "2026-12-01",
@@ -44,8 +44,8 @@
   "587534687265"
  ],
  "tools/alba-resume.html": [
-  "2026-12-09",
-  "55ba1e35631c"
+  "2026-12-11",
+  "be156762e65b"
  ],
  "tools/apology-letter.html": [
   "2026-12-01",
@@ -151,6 +151,10 @@
   "2026-12-01",
   "6f0c75150a74"
  ],
+ "tools/parent-consent.html": [
+  "2026-12-11",
+  "34db6eb009ce"
+ ],
  "tools/payment-pledge.html": [
   "2026-12-10",
   "a784998cdd12"
@@ -216,8 +220,8 @@
   "9f3ef595c0a3"
  ],
  "tools/travel-consent.html": [
-  "2026-12-02",
-  "58e58ecf93e2"
+  "2026-12-11",
+  "3b7fdcfcac43"
  ],
  "tools/written-statement.html": [
   "2026-12-03",

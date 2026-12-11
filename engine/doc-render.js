@@ -1589,6 +1589,97 @@
       '<div class="lg-signline">친권자　<span class="lg-sign">' + vOr(s.parentName) + sealHTML(s, cfg) + '</span></div>' +
     '</div>';
   }
+  // 12/11 부모 동의서(parent-consent). 근거 ~/notes/formda-parentconsent/설계안_1211.txt
+  // alba = 고용노동부 「개정 표준근로계약서(2025)」 안 「친권자(후견인) 동의서」 칸·문구 그대로(근로기준법 제66조)
+  // sauna = 공중위생관리법 시행규칙 별표4 2.라.(11) 출입동의서 기재사항 (가)~(라) 그대로
+  // stay·etc = 법정 서식 없음(청소년 보호법·민법 제5조). 칸은 숙소·주최 측이 확인하는 것
+  // 만 나이: 작성일 기준(작성일이 없으면 오늘)
+  function pcAge(birth, at) {
+    var b = String(birth || '').split('-'), d = String(at || '').split('-');
+    if (b.length !== 3 || !+b[0]) return null;
+    if (d.length !== 3 || !+d[0]) { var t = new Date(); d = [t.getFullYear(), t.getMonth() + 1, t.getDate()]; }
+    var a = +d[0] - +b[0];
+    if (+d[1] < +b[1] || (+d[1] === +b[1] && +d[2] < +b[2])) a--;
+    return a >= 0 ? a : null;
+  }
+  function pcSpan(f, t) {
+    if (!f && !t) return '&nbsp;';
+    var out = (f ? korDate(f) : '') + (t ? ' ~ ' + korDate(t) : '');
+    var a = /^\d{4}-\d{2}-\d{2}$/.test(f) && /^\d{4}-\d{2}-\d{2}$/.test(t) ? Math.round((Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8)) - Date.UTC(+f.slice(0, 4), +f.slice(5, 7) - 1, +f.slice(8))) / 864e5) : null;
+    return out + (a != null && a >= 0 ? (a === 0 ? ' (당일)' : ' (' + a + '박 ' + (a + 1) + '일)') : '');
+  }
+  function renderParentConsent(s, cfg) {
+    var k = cfg.pcKind || 'alba', age = pcAge(s.pcCBirth, k === 'sauna' && s.pcDay ? s.pcDay : s.date);   // 찜질방은 출입일 기준
+    var sec = function (t, rows) { return '<div class="lg-sec">' + t + '</div><table class="lg-terms"><tbody>' + lgRows(rows) + '</tbody></table>'; };
+    var nm = String(s.pcCName || '').trim();
+    var sign = function (label, name, mark) { return '<div class="lg-signline">' + label + '　<span class="lg-sign">' + vOr(name) + '</span>　' + mark + '</div>'; };
+    // 찜질방은 별표4 (11)(다)가 친권자 "서명"을 기재사항으로 정해, 도장 이미지를 넣어도 (서명) 표시를 남긴다
+    var mark1 = cfg.showSeal && s.sealImg ? sealHTML(s, cfg) + (k === 'sauna' ? ' <span class="pc-mk">(서명)</span>' : '') : '<span class="pc-mk">' + (k === 'sauna' ? '(서명)' : k === 'alba' ? '(인)' : '(서명 또는 인)') + '</span>';
+    var html = '';
+    if (k === 'alba') {
+      html = '<div class="lg-title">친권자(후견인) 동의서</div>' +
+        sec('친권자(후견인) 인적사항', [['성　　명', vOr(s.pcPName)], ['생년월일', lgDate(s.pcPBirth)], ['주　　소', vOr(s.pcPAddr)], ['연 락 처', vOr(s.pcPTel)], ['연소근로자와의 관계', vOr(s.pcPRel)]]) +
+        sec('연소근로자 인적사항', [['성　　명', vOr(s.pcCName) + (age != null ? '　(만 ' + age + '세)' : '　(만　　세)')], ['생년월일', lgDate(s.pcCBirth)], ['주　　소', vOr(s.pcCAddr)], ['연 락 처', vOr(s.pcCTel)]]) +
+        sec('사업장 개요', [['회 사 명', vOr(s.pcBizName)], ['회사주소', vOr(s.pcBizAddr)], ['대 표 자', vOr(s.pcBizCeo)], ['회사전화', vOr(s.pcBizTel)]]) +
+        '<div class="lg-decl">본인은 위 연소근로자 ' + (nm ? esc(nm) + npJosa(nm, '이', '가') : '　　　가') + ' 위 사업장에서 근로를 하는 것에 대하여 동의합니다.</div>' +
+        '<div class="lg-date">' + (korDate(s.date) || '　　년　　월　　일') + '</div>' +
+        sign('친권자(후견인)', s.pcPName, mark1) +
+        '<div class="pc-att">첨　부 : 가족관계증명서 1부</div>';
+    } else {
+      var who = [['성　　명', vOr(s.pcCName) + (age != null ? '　(만 ' + age + '세)' : '')], ['생년월일', lgDate(s.pcCBirth)]];
+      if (k === 'sauna') who.push(['주　　소', vOr(s.pcCAddr)]);
+      else { who.push(['연 락 처', vOr(s.pcCTel)]); if (String(s.pcCSchool || '').trim()) who.push(['학교·학년', esc(s.pcCSchool)]); }
+      var mid, title, decl;
+      if (k === 'stay') {
+        title = '미성년자 숙박 동의서';
+        var st = [['숙　　소', vOr(s.pcPlace)]];
+        if (String(s.pcPlaceAddr || '').trim()) st.push(['숙소 주소', esc(s.pcPlaceAddr)]);
+        st.push(['숙박 기간', pcSpan(s.pcFrom, s.pcTo)]);
+        var wl = String(s.pcWith || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+        if (wl.length) st.push(['함께 묵는 사람', wl.map(esc).join('<br>')]);
+        mid = sec('숙박 정보', st);
+        decl = '본인은 위 청소년의 보호자로서, 위 청소년이 위 기간 동안 위 숙소에 숙박하는 것에 동의합니다. 숙박 중 연락이 필요하면 위 보호자 연락처로 바로 연락받겠습니다.';
+      } else if (k === 'sauna') {
+        title = '청소년 출입동의서';
+        var tm = function (v) { return /^\d{2}:\d{2}/.test(v) ? v.slice(0, 5) : ''; }, tf = tm(s.pcTFrom), tt = tm(s.pcTTo);
+        var when = s.pcDay ? korDate(s.pcDay) : '';
+        if (tf || tt) when += ' ' + (tf || '　') + ' ~ ' + (tt && tf && tt <= tf ? '다음 날 ' : '') + (tt || '　');
+        var sr = [];
+        if (String(s.pcPlace || '').trim()) sr.push(['업　　소', esc(s.pcPlace)]);
+        sr.push(['출입 사유', vOr(s.pcReason)], ['출입 허용 일시', when || '&nbsp;']);
+        mid = sec('출입 사유 및 출입 허용 일시', sr);
+        decl = '본인은 위 청소년의 친권자(후견인)로서, 위 청소년이 위 일시에 출입하는 것에 동의합니다.';
+      } else {
+        title = '보호자 동의서';
+        var U = { trip: '국내 여행', camp: '수련회·캠프', event: '행사·대회 참가', other: '그 밖의 활동' };
+        var ar = [];
+        if (U[s.pcUse]) ar.push(['활동 구분', U[s.pcUse]]);
+        ar.push(['활동 내용', vOr(s.pcAct)], ['장　　소', vOr(s.pcPlace)]);
+        if (String(s.pcPlaceAddr || '').trim()) ar.push(['주최·숙소', esc(s.pcPlaceAddr)]);
+        ar.push(['기　　간', pcSpan(s.pcFrom, s.pcTo)]);
+        if (String(s.pcLead || '').trim() || String(s.pcLeadTel || '').trim()) ar.push(['인솔자·동행인', vOr(s.pcLead) + (String(s.pcLeadTel || '').trim() ? '　' + esc(s.pcLeadTel) : '')]);
+        mid = sec('활동 정보', ar);
+        decl = '본인은 위 청소년의 보호자로서, 위 청소년이 위 기간 동안 위 활동에 참가하는 것에 동의합니다.';
+      }
+      var pr = k === 'sauna'
+        ? [['성　　명', vOr(s.pcPName)], ['생년월일', lgDate(s.pcPBirth)], ['주　　소', vOr(s.pcPAddr)], ['연락전화', vOr(s.pcPTel)], ['청소년과의 관계', vOr(s.pcPRel)]]
+        : [['성　　명', vOr(s.pcPName)], ['관　　계', vOr(s.pcPRel)], ['연 락 처', vOr(s.pcPTel)]];
+      var two = k !== 'sauna' && s.pcTwo === 'on';
+      // 두 번째 보호자는 한 줄에(한 장 안에 들어가게): 이름 (관계)　연락처
+      if (two) pr.push(['보호자 2', vOr(s.pcQName) + (String(s.pcQRel || '').trim() ? ' (' + esc(s.pcQRel) + ')' : '') + (String(s.pcQTel || '').trim() ? '　' + esc(s.pcQTel) : '')]);
+      html = '<div class="lg-title">' + title + '</div>' +
+        sec(k === 'sauna' ? '청소년 인적사항' : '청소년', who) + mid +
+        sec(k === 'sauna' ? '친권자(후견인) 인적사항' : '보호자', pr) +
+        (String(s.pcSpecial || '').trim() ? '<div class="lg-sec">특이사항</div><div class="lg-special pc-sp">' + esc(s.pcSpecial) + '</div>' : '') +
+        '<div class="lg-decl">' + decl + '</div>' +
+        '<div class="lg-date">' + (korDate(s.date) || '　　년　　월　　일') + '</div>' +
+        sign(k === 'sauna' ? '친권자(후견인)' : '보호자', s.pcPName, mark1) +
+        (two ? sign('보호자', s.pcQName, '<span class="pc-mk">(서명 또는 인)</span>') : '') +
+        (s.pcAtt === 'on' ? '<div class="pc-att">첨　부 : 가족관계증명서 1부</div>' : '') +
+        (k === 'sauna' ? '<div class="lg-sec pc-biz">영업자 확인</div><table class="lg-terms"><tbody>' + lgRows([['확인 여부', '□ 확인함　□ 확인하지 않음'], ['확 인 자', '&nbsp;'], ['확인 일시', '&nbsp;']]) + '</tbody></table>' : '');
+    }
+    return '<div class="lg-page lg-compact lg-pc lg-pc-' + k + '">' + html + '</div>';
+  }
   // 경위 문서 (시말서·경위서·사유서·진술서·반성문) - cfg 플래그로 칸을 켜고 끈다
   // cfg: showCause(원인) · showAction(조치·영향) · showPledge(재발 방지 다짐) · labels(칸 제목) · decl(맺음 문구)
   // 12/03 진술서 도구 "사실확인서" 종류. 범용 공식 서식이 없어(법원·법률구조공단·경찰, 12/3 조사) 칸 근거는
@@ -2396,6 +2487,7 @@
     }
     else if (cfg.variant === 'contentproof') inner = renderContentProof(state, cfg);
     else if (cfg.variant === 'travelconsent') inner = renderTravelConsent(state, cfg);
+    else if (cfg.variant === 'parentconsent') inner = renderParentConsent(state, cfg);
     else if (cfg.variant === 'incident') inner = renderIncident(state, cfg);
     else if (cfg.variant === 'nonpros') inner = renderNonPros(state, cfg);
     else if (cfg.variant === 'petition') {
@@ -2885,6 +2977,7 @@
     loanScheduleOf: loanSchedule,
     ecPartInfo: ecPartInfo, hmText: hmText, ecMinor: ecMinor, ecAge: ecAge, albaNight: albaNight,   // 근로계약서 알바: 요일별 근로시간·주 합계   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
     npGuide: npGuide, npTitle: npTitle,
+    pcAge: pcAge,   // 부모 동의서: 만 나이(입력칸 안내와 같은 값)
     lsFmTerm: lsFmTerm,   // 농지 임대차: 기간 "( )년" 계산(입력칸 안내와 같은 값)
     ptRecv: ptRecv,   // 탄원서: 받는 곳(시험용)   // 처벌불원서: 죄명 안내·파일 이름
     'business-invoice': businessInvoice,

@@ -222,13 +222,15 @@ const SAVE_FAQ = [
 // 민감 문서(법률·노무) 안내: 법률 자문이 아님을 명시해 분쟁 리스크를 차단한다.
 // 법률형(차용증·합의서·내용증명·지불각서·위임장·프리랜서계약서) vs 노무형(근로계약서)로 문구 구분.
 const LEGAL_NOTE_LABOR = new Set(['employment-contract']);
-const LEGAL_NOTE_LEGAL = new Set(['loan', 'agreement', 'content-proof', 'payment-pledge', 'mandate', 'freelance-contract', 'apology-letter', 'incident-report', 'reason-statement', 'written-statement', 'non-punishment', 'petition', 'lease-contract', 'criminal-complaint']);
+const LEGAL_NOTE_LEGAL = new Set(['loan', 'agreement', 'content-proof', 'payment-pledge', 'mandate', 'freelance-contract', 'apology-letter', 'incident-report', 'reason-statement', 'written-statement', 'non-punishment', 'petition', 'lease-contract', 'criminal-complaint', 'parent-consent']);
 function legalNoteHTML(tool) {
   const isLabor = LEGAL_NOTE_LABOR.has(tool.slug);
   const isLegal = LEGAL_NOTE_LEGAL.has(tool.slug);
   if (!isLabor && !isLegal) return '';
   const body = tool.slug === 'criminal-complaint'
     ? '이 도구는 경찰 고소장 표준서식 양식을 제공할 뿐, 법률 자문이 아닙니다. 고소가 받아들여질지와 수사 결과는 사건 내용과 증거에 따라 달라지니, 중요한 사안은 변호사 등 전문가의 검토를 받으시길 권합니다.'
+    : tool.slug === 'parent-consent'
+    ? '이 도구는 부모(친권자) 동의서 양식을 제공할 뿐, 법률 자문이 아닙니다. 회사·숙소·업소마다 요구하는 서식과 함께 낼 서류가 다를 수 있으니, 내기 전에 받는 곳에 확인하세요.'
     : isLabor
     ? '이 도구는 표준 근로계약서 양식을 제공할 뿐, 노무 자문이 아닙니다. 근로조건·수당·계약 형태는 근로기준법과 개별 사정에 따라 달라질 수 있으니, 중요한 계약은 공인노무사나 고용노동부 상담을 함께 확인하시기 바랍니다.'
     : `이 도구는 일반적인 ${tool.navTitle} 양식을 제공할 뿐, 법률 자문이 아닙니다. 문서의 법적 효력과 분쟁 결과는 금액·조건·개별 상황에 따라 달라질 수 있으니, 중요한 사안은 변호사 등 전문가의 검토를 받으시길 권합니다.`;
@@ -291,6 +293,7 @@ const HOWTO_INPUT_SLUG = {
   'non-punishment': '내는 곳(경찰서·공소청·법원)과 사건번호·죄명, 피해자와 상대방 정보, 처벌을 원하지 않는 이유를 입력합니다.',
   'petition': '내는 곳(경찰서·공소청·법원)과 사건번호, 피고인과 탄원인 정보를 입력하고 단락마다 질문에 답하듯 탄원 내용을 씁니다.',
   'lease-contract': '직거래인지, 당사자와 빌려줄 집·농지 정보, 보증금·월세·임차료, 기간과 특약을 입력합니다.',
+  'parent-consent': '어디에 낼 동의서인지 고르고, 자녀와 보호자(친권자) 정보, 사업장·숙소·활동 정보를 입력합니다.',
   'criminal-complaint': '내는 경찰서, 고소인과 피고소인(아는 것만), 죄명과 범죄사실, 증거와 관련 사건 여부를 입력합니다.',
 };
 const HOWTO_INPUT_TYPE = {

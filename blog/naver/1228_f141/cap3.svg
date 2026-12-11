@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="42" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">시말서 3번이면 해고? 확인하는 순서</text>
+<text x="340" y="66" font-size="12" fill="#6b7280" text-anchor="middle">시말서 몇 장이면 해고라는 기준은 법에 없습니다</text>
+<g font-size="13" fill="#374151">
+<rect x="60" y="82" width="560" height="58" rx="8" fill="#ffffff" stroke="#d1d5db"/>
+<circle cx="88" cy="111" r="13" fill="#4f46e5"/><text x="88" y="116" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">1</text>
+<text x="112" y="106" font-weight="800" fill="#1a1a2e">상시 5명 이상 사업장인가</text>
+<text x="112" y="127" font-size="11.5" fill="#6b7280">4명 이하는 제23조 제1항, 제27조, 제28조가 적용되지 않음</text>
+<rect x="60" y="150" width="560" height="58" rx="8" fill="#ffffff" stroke="#d1d5db"/>
+<circle cx="88" cy="179" r="13" fill="#4f46e5"/><text x="88" y="184" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">2</text>
+<text x="112" y="174" font-weight="800" fill="#1a1a2e">이번 제출이 징계 처분인지, 경위를 받는 건지</text>
+<text x="112" y="195" font-size="11.5" fill="#6b7280">칸을 채우기 전에 먼저 인사팀에 물어보기</text>
+<rect x="60" y="218" width="560" height="58" rx="8" fill="#ffffff" stroke="#d1d5db"/>
+<circle cx="88" cy="247" r="13" fill="#4f46e5"/><text x="88" y="252" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">3</text>
+<text x="112" y="242" font-weight="800" fill="#1a1a2e">취업규칙에 시말서 횟수로 정한 징계 기준이 있는지</text>
+<text x="112" y="263" font-size="11.5" fill="#6b7280">따지는 건 매번 그 해고에 정당한 이유가 있느냐(제23조 제1항)</text>
+<rect x="60" y="286" width="560" height="58" rx="8" fill="#ffffff" stroke="#d1d5db"/>
+<circle cx="88" cy="315" r="13" fill="#4f46e5"/><text x="88" y="320" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">4</text>
+<text x="112" y="310" font-weight="800" fill="#1a1a2e">해고라면 해고사유와 해고시기를 서면으로</text>
+<text x="112" y="331" font-size="11.5" fill="#6b7280">서면으로 알리지 않은 해고는 효력이 없음(제27조)</text>
+<rect x="60" y="354" width="560" height="50" rx="8" fill="#eef2ff" stroke="#4f46e5"/>
+<circle cx="88" cy="379" r="13" fill="#4f46e5"/><text x="88" y="384" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">5</text>
+<text x="112" y="384" font-weight="800" fill="#1a1a2e">해고가 있었던 날부터 3개월 안에 노동위원회 구제 신청(제28조)</text>
+</g>
+<text x="650" y="428" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

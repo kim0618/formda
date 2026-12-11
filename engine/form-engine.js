@@ -1488,7 +1488,73 @@
         '<li>고소한 뒤 경찰은 수리한 날부터 3개월 안에 수사를 마치고 송치 여부를 정해야 하며, 송치하지 않으면 그 이유를 서면으로 알려 줍니다. 결정에 이의가 있으면 통지를 받은 날부터 3개월 안에 이의신청을 할 수 있습니다(형사소송법 제238조·제245조의6·제245조의7).</li>' +
       '</ul></div>';
   }
+  // 12/11 부모 동의서(parent-consent): 종류 alba(노동부 2025 표준근로계약서 안 「친권자(후견인) 동의서」 원문) / stay(숙박, 법정 서식 없음)
+  // / sauna(공중위생관리법 시행규칙 별표4 2.라.(11) 출입동의서 기재사항) / etc(국내 여행·캠프·행사). 근거 ~/notes/formda-parentconsent/설계안_1211.txt
+  function pcForm(cfg) {
+    var k = cfg.pcKind || 'alba';
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
+    var warn = function (id) { return '<p class="field-help np-warnline" id="' + id + '" style="display:none"></p>'; };
+    var who = k === 'alba' ? '연소근로자' : '청소년';
+    var child = '<div class="form-sec"><h2>' + (k === 'alba' ? '일하는 자녀 (연소근로자)' : '자녀 (청소년)') + '</h2>' +
+      '<div class="row2">' + lf('pcCName', '성명', '김하늘') + lf('pcCBirth', '생년월일', '', 'date') + '</div>' +
+      (k === 'alba' || k === 'sauna' ? lf('pcCAddr', '주소', '서울특별시 ...') : '') +
+      (k === 'sauna' ? '' : '<div class="row2">' + lf('pcCTel', '연락처', '010-0000-0000') + (k === 'alba' ? '' : lf('pcCSchool', '학교·학년 (선택)', '○○고등학교 2학년')) + '</div>') +
+      warn('pcAgeWarn') +
+    '</div>';
+    var parent = '<div class="form-sec"><h2>' + (k === 'alba' || k === 'sauna' ? '친권자 (후견인)' : '보호자 (부모)') + '</h2>' +
+      '<div class="row2">' + lf('pcPName', '성명', '김부모') + lf('pcPRel', who + (k === 'alba' ? '와의 관계' : '과의 관계'), '부 / 모 / 후견인') + '</div>' +
+      (k === 'alba' || k === 'sauna' ? '<div class="row2">' + lf('pcPBirth', '생년월일', '', 'date') + lf('pcPTel', k === 'sauna' ? '연락전화' : '연락처', '010-0000-0000') + '</div>' + lf('pcPAddr', '주소', '서울특별시 ...')
+        : lf('pcPTel', '연락처 (숙박·활동 중 연락받을 번호)', '010-0000-0000')) +
+      sealField(cfg, '도장·서명 이미지 (선택)') +
+      (k === 'stay' || k === 'etc'
+        ? '<div class="field"><label>부모 두 분 모두 서명</label><div class="aw-chips small">' + pick('pcTwo', 'on', '두 번째 보호자 넣기') + '</div>' +
+          '<div id="pcTwoBox" style="display:none;margin-top:8px"><div class="row2">' + lf('pcQName', '두 번째 보호자 성명', '이부모') + lf('pcQRel', '관계', '모') + '</div>' + lf('pcQTel', '연락처 (선택)', '010-0000-0000') + '</div>' +
+          '<p class="field-help">부모가 혼인 중이면 친권을 함께 행사하는 것이 원칙입니다(민법 제909조 제2항). 받는 곳이 두 분 서명을 요구하면 켜세요.</p></div>'
+        : '') +
+    '</div>';
+    var body = '';
+    if (k === 'alba') {
+      body = '<div class="form-sec"><h2>사업장 개요</h2>' +
+        '<div class="row2">' + lf('pcBizName', '회사명 (가게 이름)', '폼다 카페 강남점') + lf('pcBizCeo', '대표자', '박사장') + '</div>' +
+        lf('pcBizAddr', '회사주소', '서울특별시 ...') +
+        lf('pcBizTel', '회사전화', '02-000-0000') +
+        '<p class="field-help">고용노동부 표준근로계약서에 함께 실린 <b>친권자(후견인) 동의서</b> 양식 그대로입니다. 18세 미만을 고용한 사업장은 이 동의서와 가족관계증명서를 갖춰 두어야 합니다(근로기준법 제66조, 위반 시 500만원 이하 과태료).</p>' +
+      '</div>';
+    } else if (k === 'stay') {
+      body = '<div class="form-sec"><h2>숙박 정보</h2>' +
+        '<div class="row2">' + lf('pcPlace', '숙소 이름', '○○펜션') + lf('pcPlaceAddr', '숙소 주소 (선택)', '강원특별자치도 ...') + '</div>' +
+        '<div class="row2">' + lf('pcFrom', '입실일', '', 'date') + lf('pcTo', '퇴실일', '', 'date') + '</div>' + warn('pcDateWarn') +
+        ta('pcWith', '함께 묵는 사람 (한 줄에 한 명)', '예) 이바다 (친구, 010-0000-0000)', 3) +
+        '<p class="field-help">숙박 동의서는 법으로 정한 서식이 없어 숙소마다 요구하는 서식과 서류가 다릅니다. 예약할 때 이 동의서로 되는지, 가족관계증명서나 부모 통화 확인이 필요한지 먼저 물어보세요. 청소년끼리 <b>남녀가 함께 묵는 것은 동의서가 있어도 안 됩니다</b>(청소년 보호법 제30조 제8호).</p>' +
+      '</div>';
+    } else if (k === 'sauna') {
+      body = '<div class="form-sec"><h2>출입 사유 및 출입 허용 일시</h2>' +
+        lf('pcPlace', '업소 이름 (선택)', '○○찜질방') +
+        lf('pcReason', '출입 사유', '가족 여행 중 숙박 / 친구와 이용') +
+        lf('pcDay', '출입 날짜', '', 'date') + '<div class="row2">' + lf('pcTFrom', '허용 시작 시각', '', 'time') + lf('pcTTo', '허용 끝 시각', '', 'time') + '</div>' + warn('pcDateWarn') +
+        '<p class="field-help">24시간 찜질방은 오후 10시부터 오전 5시 사이에서 시·도가 정한 시간에 청소년 출입을 제한합니다. 친권자·후견인이 함께 가거나 <b>이 출입동의서</b>를 받으면 예외입니다(공중위생관리법 시행규칙 별표 4). 문서의 항목은 같은 별표가 정한 기재사항 그대로이고, 맨 아래 영업자 확인란은 업소가 적습니다.</p>' +
+      '</div>';
+    } else {
+      body = '<div class="form-sec"><h2>활동 정보</h2>' +
+        '<div class="field"><label>어떤 활동인가요?</label><div class="aw-chips small">' + pick('pcUse', 'trip', '국내 여행') + pick('pcUse', 'camp', '수련회·캠프') + pick('pcUse', 'event', '행사·대회 참가') + pick('pcUse', 'other', '그 밖의 활동') + '</div></div>' +
+        lf('pcAct', '활동 내용', '친구 3명과 부산 여행') +
+        '<div class="row2">' + lf('pcPlace', '장소', '부산광역시 해운대구') + lf('pcPlaceAddr', '주최·숙소 (선택)', '○○호텔 / ○○청소년수련원') + '</div>' +
+        '<div class="row2">' + lf('pcFrom', '시작일', '', 'date') + lf('pcTo', '끝나는 날', '', 'date') + '</div>' + warn('pcDateWarn') +
+        '<div class="row2">' + lf('pcLead', '인솔자·동행인 (선택)', '이선생 (담임교사)') + lf('pcLeadTel', '인솔자 연락처 (선택)', '010-0000-0000') + '</div>' +
+        '<p class="field-help" id="pcCampHelp" style="display:none">신고된 청소년수련활동(숙박형 등)은 참가 전에 건강진단서나 <b>건강상태 확인서</b>(청소년활동 진흥법 시행규칙 별지 제6호서식 등) 중 하나를 냅니다(같은 법 제9조의3). 주최 측 안내를 확인하세요.</p>' +
+      '</div>';
+    }
+    var end = '<div class="form-sec"><h2>' + (k === 'alba' ? '작성' : '특이사항·작성') + '</h2>' +
+      (k === 'alba' ? '' : ta('pcSpecial', '특이사항 (선택)', k === 'sauna' ? '예) 오전 6시에 보호자가 데리러 갑니다.' : '예) 알레르기·복용 약, 귀가 시각, 비상시 연락 순서')) +
+      lf('date', '작성일', '', 'date') +
+      (k === 'alba' ? '' : '<div class="field"><label>첨부 서류</label><div class="aw-chips small">' + pick('pcAtt', 'on', '가족관계증명서 1부') + '</div><p class="field-help">받는 곳이 부모 관계 확인 서류를 요구하면 가족관계증명서를 붙이고 켜 두세요.</p></div>') +
+    '</div>';
+    var link = '<p class="field-help">해외여행이면 <a href="/tools/travel-consent.html">미성년자 해외여행동의서</a>를 쓰세요. 여권 발급 동의서는 정부 서식(여권법 시행규칙 별지 제1호의3)이라 여권 민원실에서 받습니다.</p>';
+    return child + parent + body + end + '<div class="form-sec">' + link + '</div>';
+  }
   function legalForm(cfg) {
+    if (cfg.variant === 'parentconsent') return pcForm(cfg);
     if (cfg.variant === 'lease') return leaseForm(cfg);
     if (cfg.variant === 'complaint') return complaintForm(cfg);
     if (cfg.variant === 'nonpros') return nonprosForm(cfg);

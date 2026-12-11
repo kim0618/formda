@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">상장 한 장에 들어가는 칸</text>
+<text x="340" y="68" font-size="12" fill="#6b7280" text-anchor="middle">사람마다 달라지는 건 대개 성명과 소속, 등급 세 칸뿐</text>
+<rect x="24" y="84" width="300" height="300" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+<rect x="36" y="96" width="276" height="276" rx="6" fill="none" stroke="#c7d2fe" stroke-width="2"/>
+<text x="174" y="130" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">상 장</text>
+<rect x="52" y="148" width="244" height="30" rx="6" fill="#eef2ff"/>
+<text x="62" y="168" font-size="12.5" font-weight="800" fill="#4338ca">등급·상 이름</text><text x="286" y="168" font-size="12.5" font-weight="800" fill="#4338ca" text-anchor="end">소속 · 성명</text>
+<rect x="52" y="188" width="244" height="80" rx="6" fill="#f8fafc" stroke="#e5e7eb"/>
+<text x="174" y="232" font-size="12.5" fill="#374151" text-anchor="middle">본문 문구</text>
+<text x="174" y="296" font-size="12.5" fill="#374151" text-anchor="middle">날짜</text>
+<text x="174" y="330" font-size="12.5" fill="#374151" text-anchor="middle">기관·단체명</text>
+<text x="174" y="352" font-size="12.5" fill="#374151" text-anchor="middle">직위 · 성명</text>
+<rect x="340" y="84" width="316" height="300" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="360" y="114" font-size="13" font-weight="800" fill="#1a1a2e">여러 명 한 번에</text>
+<text x="360" y="136" font-size="12" fill="#6b7280">한 줄에 한 명씩, 이름 / 소속 / 등급</text>
+<rect x="360" y="152" width="276" height="34" rx="6" fill="#eef2ff"/>
+<text x="374" y="174" font-size="12.5" font-weight="800" fill="#4338ca">1</text><text x="396" y="174" font-size="12.5" fill="#1a1a2e">박지훈 / 영업2팀 대리 / 우수상</text>
+<rect x="360" y="194" width="276" height="34" rx="6" fill="#eef2ff"/>
+<text x="374" y="216" font-size="12.5" font-weight="800" fill="#4338ca">2</text><text x="396" y="216" font-size="12.5" fill="#1a1a2e">이수민 / 생산관리팀 주임 / 우수상</text>
+<line x1="360" y1="250" x2="636" y2="250" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="360" y="278" font-size="12.5" font-weight="800" fill="#1a1a2e">줄 순서 = 호명 순서</text>
+<text x="360" y="302" font-size="12.5" fill="#374151">뽑아 나온 순서 그대로 쌓기만 하면 되고,</text>
+<text x="360" y="322" font-size="12.5" fill="#374151">사회자 대본도 같은 순서로 씁니다.</text>
+<text x="360" y="356" font-size="12" fill="#6b7280">앞 사람 소속이 다음 장에 남는 일도 막습니다.</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

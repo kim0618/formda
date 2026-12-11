@@ -15,6 +15,6 @@
 <text x="188" y="272" font-size="12" fill="#374151">상기 본인은 <tspan fill="#4338ca" font-weight="800">일신상의 사유로 인하여</tspan> 부득이</text>
 <text x="188" y="294" font-size="12" fill="#374151">사직하고자 본 사직서를 제출합니다.</text>
 <rect x="400" y="236" width="118" height="22" rx="11" fill="#4f46e5"/><text x="459" y="251" font-size="11" font-weight="800" fill="#ffffff" text-anchor="middle">사직 사유·문구</text>
-<text x="340" y="348" font-size="12" fill="#6b7280" text-anchor="middle">이 부분만 바꾸면 내 상황에 맞는 문장</text>
+<text x="340" y="348" font-size="12" fill="#6b7280" text-anchor="middle">이 자리에 내 사유를 넣으면 내 상황에 맞는 문장</text>
 <text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
 </svg>

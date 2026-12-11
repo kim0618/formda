@@ -279,6 +279,19 @@
         if (this.cfg.enKind && rsChg(['name', 'tel', 'email', 'addr'], this.baseSample || {})) rsDrop(['enName', 'enTel', 'enLink', 'enLoc']);   // 이메일은 두 종류가 함께 쓰는 칸이라 여기서 비우면 국문으로 돌아갈 때 이메일만 빈다(12/11 크롬 확인)
         if (!this.cfg.enKind && rsChg(['enName', 'enTel', 'email', 'enLink', 'enLoc'], oldSample)) rsDrop(['name', 'birth', 'tel', 'addr', 'email']);
       }
+      // 부모 동의서(12/11): 자녀·보호자 이름을 바꿔 왔으면 새 종류에만 있는 칸(주소·생년월일 등)에 예시 값을 붙이지 않는다
+      if (this.cfg.variant === 'parentconsent') {
+        var pcs = this.sampleState;
+        if (this._pcCleared) Object.keys(pcs).forEach(function (k) { if (/^pc/.test(k) && (this.cfg.kindKeep || []).indexOf(k) < 0) next[k] = ''; }, this);
+        // 종류마다 따로 쓰는 칸(사업장·숙소·활동·특이사항 등)은 떠날 때 보관했다가 돌아오면 되살린다(12/11 재검증: 회사명이 예시로 돌아가던 문제)
+        var pcKK = this.cfg.kindKeep || [], pcOwn = Object.keys(oldSample).filter(function (k) { return /^pc/.test(k) && pcKK.indexOf(k) < 0; });
+        this._pcKeep = this._pcKeep || {};
+        var pcSv = {}; pcOwn.forEach(function (k) { pcSv[k] = cur[k]; }); this._pcKeep[prevKindId] = pcSv;
+        var pcBack = this._pcKeep[kind.id];
+        if (pcBack) Object.keys(pcBack).forEach(function (k) { if (pcBack[k] !== undefined) next[k] = pcBack[k]; });
+        if (next.pcCName !== pcs.pcCName) ['pcCBirth', 'pcCAddr', 'pcCTel', 'pcCSchool'].forEach(function (k) { if (next[k] === pcs[k]) next[k] = ''; });
+        if (next.pcPName !== pcs.pcPName) ['pcPRel', 'pcPBirth', 'pcPAddr', 'pcPTel'].forEach(function (k) { if (next[k] === pcs[k]) next[k] = ''; });
+      }
       this.applyState(next);
       if (this._lsMgBack) { var mgb = this._lsMgBack; this._lsMgBack = null; if (this.overflowing()) { Object.keys(mgb).forEach(function (k) { if (mgb[k] !== undefined) next[k] = mgb[k]; }); this.applyState(next); } }
       // 현금보관증으로 처음 연 뒤 영수증·입금표로 오면 저장된 회사 정보·도장과 다음 문서번호를 넣는다
@@ -592,6 +605,12 @@
       this.setVal('childName', s.childName); this.setVal('childBirth', s.childBirth); this.setVal('childPassport', s.childPassport);
       this.setVal('compName', s.compName); this.setVal('compRelation', s.compRelation); this.setVal('compTel', s.compTel); this.setVal('compPassport', s.compPassport);
       this.setVal('destination', s.destination); this.setVal('lodging', s.lodging);
+      // 12/11 부모 동의서 칸. 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
+      if (this.cfg && this.cfg.variant === 'parentconsent') {
+        ['pcCName', 'pcCBirth', 'pcCAddr', 'pcCTel', 'pcCSchool', 'pcPName', 'pcPRel', 'pcPBirth', 'pcPAddr', 'pcPTel', 'pcQName', 'pcQRel', 'pcQTel',
+          'pcBizName', 'pcBizCeo', 'pcBizAddr', 'pcBizTel', 'pcPlace', 'pcPlaceAddr', 'pcFrom', 'pcTo', 'pcWith', 'pcReason', 'pcDay', 'pcTFrom', 'pcTTo', 'pcAct', 'pcLead', 'pcLeadTel', 'pcSpecial'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);   // 고르는 칸(pcTwo·pcAtt·pcUse)은 syncPick이 맞춘다
+        this.syncPick();
+      }
       // 프리랜서 용역계약서 (contract variant 'service') 필드
       this.setVal('coName', s.coName); this.setVal('coRegNo', s.coRegNo); this.setVal('coCeo', s.coCeo); this.setVal('coAddr', s.coAddr); this.setVal('coTel', s.coTel);
       this.setVal('frName', s.frName); this.setVal('frRegNo', s.frRegNo); this.setVal('frAddr', s.frAddr); this.setVal('frTel', s.frTel);
@@ -676,6 +695,7 @@
       var next = JSON.parse(JSON.stringify(this.sampleState));
       if (this.cfg && this.cfg.variant === 'petition') { this._ptToPicked = false; this._ptKeep = {}; }
       this._lsKeep = null; this._lsCleared = false;   // 임대차계약서 묶음별 보관·비움 표시도 버린다
+      this._pcCleared = false; this._pcKeep = {};   // 부모 동의서: 예시를 다시 부르면 종류를 바꿀 때 예시를 채운다
       this._acKeep = null;   // 사고경위서에 적어 둔 칸도 버린다(예시를 다시 불렀는데 다른 종류에서 옛 값이 되살아나지 않게)
       // 상장 계열: 지금 고른 종류의 예시로 채우되, 사용자가 고른 모양(테두리·서체·방향)은 유지
       if (this.cfg && this.cfg.variant === 'award' && this.state) {
@@ -873,6 +893,11 @@
             acType: '', acCar1: '', acCar2: '', acIns: '', acR1: '', acN1: '', acC1: '', acH1: '', acR2: '', acN2: '', acC2: '', acH2: '',
             acR3: '', acN3: '', acC3: '', acH3: '', acDmg: '', acPrev: '', acChk: '', acChkName: '',
           });
+        } else if (this.cfg.variant === 'parentconsent') {
+          var pcE = { pcTwo: '', pcAtt: '', pcUse: '', date: this.today(), sealImg: null };
+          Object.keys(this.baseSample || {}).forEach(function (k) { if (/^pc/.test(k) && !(k in pcE)) pcE[k] = ''; });
+          this.applyState(pcE);
+          this._pcCleared = true; this._pcKeep = {};   // 비운 뒤 종류를 바꿔도 새 종류 예시(사업장·숙소 등)를 채우지 않는다
         } else if (this.cfg.variant === 'travelconsent') {
           this.applyState({
             parentName: '', relation: '', parentAddr: '', parentTel: '', parentPassport: '',
@@ -982,7 +1007,7 @@
     pickVal: function (id, v) {
       this.markInput();
       if (this._reqWarned) for (var rq in this._reqWarned) { if (rq.split('|').indexOf(id) >= 0) { delete this._reqWarned[rq]; var rqe = document.getElementById('f-' + rq.split('|')[0]); if (rqe) rqe.classList.remove('need'); } }   // 칩으로 필수 칸(고소장 죄명 등)을 채우면 빨간 표시를 지운다
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || /^cp[DO][1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || /^cp[DO][1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowPages();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -1082,6 +1107,31 @@
       if (a.length <= 1 && (b || []).length <= 1) return (a[0] == null ? 0 : a[0]) > ((b || [])[0] == null ? 0 : b[0]);
       for (var i = 0; i < a.length; i++) { var p0 = b && b[i] != null ? b[i] : -Infinity; if (a[i] > 2 && a[i] > p0) return true; }
       return false;
+    },
+    // 12/11 부모 동의서: 두 번째 보호자·캠프 안내 보이기, 만 나이 안내(알바는 근로기준법 제64조·제66조·제69조·제70조), 날짜 순서
+    syncParentConsent: function (st) {
+      var $ = function (id) { return document.getElementById(id); }, show = function (id, on) { var e = $(id); if (e) e.style.display = on ? '' : 'none'; };
+      var k = (this.cfg && this.cfg.pcKind) || 'alba';
+      show('pcTwoBox', st.pcTwo === 'on');
+      show('pcCampHelp', st.pcUse === 'camp');
+      var at = k === 'sauna' && /^\d{4}-/.test(String(st.pcDay || '')) ? st.pcDay : st.date;   // 찜질방은 출입일 기준(12/11 재검증)
+      var age = F.docRender.pcAge(st.pcCBirth, at), msg = '', bad = false;
+      var by = /^\d{4}-/.test(String(st.pcCBirth || '')) ? +String(st.pcCBirth).slice(0, 4) : 0, dy = /^\d{4}-/.test(String(at || '')) ? +String(at).slice(0, 4) : new Date().getFullYear();
+      if (by && age == null) { msg = '생년월일이 ' + (k === 'sauna' ? '출입일' : '작성일') + '보다 뒤입니다. 생년월일을 확인하세요.'; bad = true; }
+      if (age != null) {
+        if (age >= 19) { msg = '만 19세 이상은 성년이라 부모 동의서가 필요 없습니다(민법 제4조). 생년월일을 확인하세요.'; bad = true; }
+        else if (k === 'alba') {
+          if (age < 13) { msg = '만 13세 미만은 예술공연 참가 말고는 일할 수 없습니다(근로기준법 시행령 제35조 제1항). 이 동의서로는 고용할 수 없습니다.'; bad = true; }
+          else if (age < 15) { msg = '만 15세 미만은 이 동의서가 아니라 고용노동부의 취직인허증이 있어야 일할 수 있습니다(근로기준법 제64조). 친권자(학교에 다니면 학교장도) 서명을 받아 사업주와 함께 관할 지방고용노동관서에 신청하며, 취직인허증을 갖추면 이 동의서와 가족관계증명서를 갖춘 것으로 봅니다(시행령 제36조 제2항).'; bad = true; }
+          else if (age < 18) msg = '중학교에 다니면 만 15세 이상이어도 취직인허증이 필요합니다(근로기준법 제64조). 18세 미만은 하루 7시간·주 35시간까지(합의하면 하루 1시간·주 5시간 연장), 오후 10시부터 오전 6시까지와 휴일 근무는 본인 동의와 고용노동부장관 인가가 있어야 합니다(제69조·제70조).';
+          else msg = '만 18세 이상은 근로기준법상 이 동의서를 갖출 의무가 없습니다(제66조는 18세 미만). 다만 만 19세 미만은 미성년자라 근로계약에 부모 동의가 필요해(민법 제5조) 회사가 요구할 수 있습니다.';
+        } else if (k === 'sauna' && by && dy - by >= 19) { msg = '올해 19세가 되는 해라 청소년 보호법의 청소년이 아닙니다(제2조 제1호). 찜질방 심야 출입 제한 대상이 아니라 이 동의서가 필요 없을 수 있습니다.'; bad = true; }
+      }
+      var aw = $('pcAgeWarn');
+      if (aw) { aw.textContent = msg; aw.style.display = msg ? '' : 'none'; aw.classList.toggle('np-warnline', bad); }
+      var dw = $('pcDateWarn'), dm = '', iso = /^\d{4}-\d{2}-\d{2}$/;
+      if ((k === 'stay' || k === 'etc') && iso.test(st.pcFrom || '') && iso.test(st.pcTo || '') && st.pcTo < st.pcFrom) dm = (k === 'stay' ? '퇴실일이 입실일보다 앞입니다.' : '끝나는 날이 시작일보다 앞입니다.') + ' 날짜를 확인하세요.';
+      if (dw) { dw.textContent = dm; dw.style.display = dm ? '' : 'none'; }
     },
     // 12/11 고소장: 대리인·증거 칸 보이기, 죄명별 안내(경찰 간이고소장 확인 질문 + 친고죄·반의사불벌죄), 중복 고소 경고
     syncComplaint: function (st) {
@@ -1356,6 +1406,7 @@
       }
       if (this.cfg && this.cfg.variant === 'lease') this.syncLease(st);
       if (this.cfg && this.cfg.variant === 'complaint') this.syncComplaint(st);
+      if (this.cfg && this.cfg.variant === 'parentconsent') this.syncParentConsent(st);
       var bs = document.querySelectorAll('[data-pick]');
       for (var i = 0; i < bs.length; i++) { var pk = bs[i].getAttribute('data-pick'), pv = st[pk]; if (pk === 'cpCrime') pv = String(pv || '').trim().replace(/죄$/, '');   // 고소장: "사기죄"로 직접 적어도 사기 칩에 불
         bs[i].classList.toggle('on', pv === bs[i].getAttribute('data-v')); }
@@ -1432,7 +1483,7 @@
         this.renderDoc();
         this.toast(this.cfg && this.cfg.flow ? '한 번에 넣기엔 너무 긴 글이에요. 나눠서 넣거나 줄여 주세요.' : '문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.');
       }
-      if (this.cfg && (this.cfg.variant === 'lease' || (this.cfg.variant === 'complaint' && id === 'cpCrime'))) this.syncPick();   // 기간·특약 날짜 경고, 고소장 죄명 안내
+      if (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'parentconsent' || (this.cfg.variant === 'complaint' && id === 'cpCrime'))) this.syncPick();   // 기간·특약 날짜 경고, 고소장 죄명 안내
     },
     // 캡 걸린 자유 텍스트 영역이 max-height를 넘쳤는지
     overflowing: function () {
@@ -1449,7 +1500,7 @@
       }
       // 경위 문서(시말서 등)는 칸이 3~4개라 칸별 캡 안에서도 합계가 A4를 넘어 날짜·서명이 잘린다 → 페이지 전체도 검사
       var pg = document.querySelector('#doc .doc-page');
-      if (pg && (pg.querySelector('.lg-incident') || pg.querySelector('.rs-page') || pg.querySelector('.kp-page') || pg.querySelector('.ls-farm')) && pg.scrollHeight > pg.clientHeight + 2) return true;   // 농지임대차(12/11): 아래 여백까지 밀리면 서명표 끝이 종이 끝에 닿아 잘린다
+      if (pg && (pg.querySelector('.lg-incident') || pg.querySelector('.rs-page') || pg.querySelector('.kp-page') || pg.querySelector('.ls-farm') || pg.querySelector('.lg-pc')) && pg.scrollHeight > pg.clientHeight + 2) return true;   // 농지임대차(12/11): 아래 여백까지 밀리면 서명표 끝이 종이 끝에 닿아 잘린다
       // 모든 문서: 칸별 캡 안이어도 합계가 A4 아래 끝을 넘으면 맨 아래 줄(날짜·서명·안내)이 PDF에서 잘린다(11/27 점검:
       // 청구서·발주서 비고, 합의서). scrollHeight에는 아래 여백(padding-bottom)이 포함되므로 빼고 실제 잘림만 본다.
       var pages = document.querySelectorAll('#doc .doc-page');
@@ -2231,7 +2282,7 @@
     },
     // 임대차계약서: 종류를 바꿔 한 장을 넘긴 채로 저장하면 아래가 잘린 계약서가 나온다 → 줄일 때까지 저장을 막는다(12/09)
     lsOverBlock: function () {
-      if (!(this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint')) || !this.overflowing()) return false;
+      if (!(this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'parentconsent')) || !this.overflowing()) return false;
       this.toast(this.cfg.variant === 'lease' ? '문서가 A4 한 장을 넘어 아래가 잘립니다. 특약이나 내용 칸을 줄인 뒤 저장해 주세요.' : '문서가 A4 한 장을 넘어 아래가 잘립니다. 긴 칸을 줄인 뒤 저장해 주세요.');
       return true;
     },

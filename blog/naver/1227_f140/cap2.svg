@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">소리 내어 읽기 좋은 상장 문구 예시</text>
+<text x="340" y="68" font-size="12" fill="#6b7280" text-anchor="middle">한 문장 안에 공적은 하나만</text>
+<rect x="24" y="84" width="632" height="300" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="44" y="122" font-size="13" font-weight="800" fill="#4338ca">회사</text>
+<text x="110" y="122" font-size="12.5" fill="#374151">위 사람은 2026년 한 해 동안 고객 문의 4,200건을 맡아 처리하며</text>
+<text x="110" y="142" font-size="12.5" fill="#374151">동료들의 본보기가 되었으므로 이 상장을 수여합니다.</text>
+<line x1="44" y1="166" x2="636" y2="166" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="44" y="198" font-size="13" font-weight="800" fill="#4338ca">모임</text>
+<text x="110" y="198" font-size="12.5" fill="#374151">위 회원은 올해 정기 산행 24회에 한 번도 빠지지 않고 참석하여</text>
+<text x="110" y="218" font-size="12.5" fill="#374151">회원들에게 힘이 되었으므로 이 상장을 수여합니다.</text>
+<line x1="44" y1="242" x2="636" y2="242" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="44" y="274" font-size="13" font-weight="800" fill="#4338ca">공로</text>
+<text x="110" y="274" font-size="12.5" fill="#374151">위 사람은 사내 봉사 모임을 5년 동안 이끌며</text>
+<text x="110" y="294" font-size="12.5" fill="#374151">이웃 돕기에 앞장섰으므로 이 상장을 수여합니다.</text>
+<rect x="44" y="322" width="592" height="40" rx="8" fill="#eef2ff"/>
+<text x="340" y="347" font-size="12.5" font-weight="800" fill="#4338ca" text-anchor="middle">"위 사람은(회원은)" + 공적 한 가지 + "수여합니다"</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>
