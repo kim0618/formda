@@ -1423,16 +1423,51 @@ export const tools = [
     accent: '#0ea5e9',
     seoTitle: '이력서 양식 무료 - 입력하면 바로 완성되는 이력서 PDF | 폼다',
     seoDescription:
-      '가입 없이 인적사항·학력·경력만 입력하면 이력서가 바로 완성됩니다. 증명사진 첨부, 표준 양식, PDF·PNG 다운로드까지 무료. 폼다 이력서 만들기.',
-    keywords: ['이력서 양식', '이력서 무료', '이력서 만들기', '이력서 작성', '이력서 PDF', '이력서 샘플', '표준 이력서'],
+      '가입 없이 인적사항·학력·경력만 입력하면 이력서가 바로 완성됩니다. 증명사진 첨부 표준 양식과 영문 이력서(Resume) 양식, PDF·PNG 다운로드까지 무료. 폼다 이력서 만들기.',
+    keywords: ['이력서 양식', '이력서 무료', '이력서 만들기', '이력서 작성', '이력서 PDF', '이력서 샘플', '표준 이력서', '영문 이력서', '영문 이력서 양식'],
     summary: '인적사항과 학력·경력을 입력하면 표준 이력서를 PDF로 바로 내려받을 수 있습니다.',
     use: '취업·아르바이트 지원에 낼 이력서를 양식 고민 없이 작성할 때 사용합니다.',
     example: '신입·경력 지원, 아르바이트 지원',
-    features: ['표준 인적사항·학력·경력 양식', '증명사진 첨부', '한 장에 깔끔하게 정리', 'PDF·PNG 저장'],
-    audience: '취준생 · 이직 준비 · 아르바이트 지원자',
+    features: ['표준 인적사항·학력·경력 양식', '증명사진 첨부', '한 장에 깔끔하게 정리', 'PDF·PNG 저장', '영문 이력서(Resume) 종류: 사진·생년월일 없는 영어권 형식, 날짜 자동 영문 표기'],
+    audience: '취준생 · 이직 준비 · 아르바이트 지원자 · 해외 취업·외국계 지원자',
 
     docType: 'resume',
-    doc: { docTitle: '이 력 서', dateLabel: '작성일자', fileName: '이력서', maxEdu: 5, maxCareer: 6 },
+    doc: { docTitle: '이 력 서', dateLabel: '작성일자', fileName: '이력서', maxEdu: 5, maxCareer: 6,
+      // 국문·영문은 칸이 따로라 서로 덮지 않는다. 사용자가 바꿔 쓴 칸은 종류를 오가도 그대로 둔다
+      kindKeep: ['date', 'name', 'birth', 'tel', 'email', 'addr', 'photo', 'edu', 'career', 'etc',
+        'enName', 'enLoc', 'enTel', 'enLink', 'enSummary', 'enExp', 'enEdu', 'enLang', 'enCert', 'enComp', 'enEduFirst', 'enRef'] },
+    // 12/10 영문 이력서 종류. 근거: ~/notes/formda-enresume/SOURCES.txt(월드잡플러스·Harvard·MIT·EEOC·영국 NCS·호주 Workforce 등 31건)
+    // 사진·생년월일 칸 없음(EEOC·NCS·ASIC), 날짜는 "Mar 2022 – Present", 1~2쪽 자동 나누기
+    kindsLabel: '어떤 이력서인가요?',
+    kinds: [
+      { id: 'ko', label: '국문 이력서' },
+      {
+        id: 'en', label: '영문 이력서 (Resume)',
+        doc: { enKind: true, flow: true, docTitle: 'Resume', fileName: 'Resume' },
+        sample: {
+          enName: 'Gildong Hong',
+          enLoc: 'Seoul, South Korea',
+          enTel: '+82 10-1234-5678',
+          email: 'hong@example.com',
+          enLink: 'linkedin.com/in/gildonghong',
+          enSummary: 'Performance marketer with 8 years of experience in paid search, social ads and GA4 analytics, currently managing a KRW 150 million monthly ad budget across Google, Meta and Naver.',
+          enExp: [
+            { company: 'Formda Company', loc: 'Seoul, South Korea', title: 'Growth Marketing Manager', start: '2022-01', end: '', cur: true,
+              bullets: 'Manage a monthly ad budget of KRW 150 million across Google, Meta and Naver\nRun A/B tests on 40+ landing pages, cutting cost per acquisition by 32% over 12 months\nBuild GA4 and Looker Studio dashboards used weekly by 3 teams\nCoach 2 junior marketers on campaign setup and reporting' },
+            { company: 'Formda Tech Co., Ltd.', loc: 'Seoul, South Korea', title: 'Marketing Associate', start: '2018-03', end: '2021-12', cur: false,
+              bullets: 'Planned and ran brand campaigns for 5 product launches\nGrew Instagram followers from 8,000 to 52,000 in 2 years\nWrote weekly performance reports for the leadership team' },
+          ],
+          enEdu: [
+            { school: 'Formda University', loc: 'Seoul, South Korea', degree: 'Bachelor of Business Administration', end: '2018-02', note: 'GPA 3.8/4.5' },
+          ],
+          enLang: 'Korean (Native), English (Fluent)',
+          enCert: 'TOEIC 900 (2025), Google Analytics Certification (2023)',
+          enComp: 'GA4, Looker Studio, Google Ads, Meta Ads Manager, Excel (advanced)',
+          enEduFirst: false,
+          enRef: false,
+        },
+      },
+    ],
 
     sample: {
       date: 'today',
@@ -1459,13 +1494,13 @@ export const tools = [
 
     prerender: {
       intro:
-        '이력서는 지원자의 인적사항과 학력, 경력을 한눈에 보여 주는 가장 기본적인 취업 서류입니다. 정해진 법정 양식은 없지만 채용 담당자가 짧은 시간에 훑어보기 때문에, 빠진 항목 없이 깔끔하게 정리하는 것이 중요합니다. 폼다 이력서 만들기는 인적사항과 학력·경력만 입력하면 표준 양식의 이력서를 한 장으로 완성해 주고, 가입 없이 바로 PDF나 PNG로 내려받을 수 있습니다. 입력 내용은 서버에 저장되지 않고 브라우저에서만 처리됩니다.',
+        '이력서는 지원자의 인적사항과 학력, 경력을 한눈에 보여 주는 가장 기본적인 취업 서류입니다. 정해진 법정 양식은 없지만 채용 담당자가 짧은 시간에 훑어보기 때문에, 빠진 항목 없이 깔끔하게 정리하는 것이 중요합니다. 폼다 이력서 만들기는 인적사항과 학력·경력만 입력하면 표준 양식의 이력서를 완성해 주고(국문은 한 장, 영문 이력서는 1~2장), 가입 없이 바로 PDF나 PNG로 내려받을 수 있습니다. 입력 내용은 서버에 저장되지 않고 브라우저에서만 처리됩니다.',
       sections: [
         {
-          h: '이력서 필수 기재 항목',
+          h: '국문 이력서 필수 기재 항목',
           icon: 'checklist',
           html:
-            '<p>회사마다 요구가 조금씩 다르지만, 표준 이력서에는 아래 항목이 들어갑니다.</p>' +
+            '<p>회사마다 요구가 조금씩 다르지만, 국내에 내는 표준 이력서에는 아래 항목이 들어갑니다.</p>' +
             '<div class="tbl-scroll"><table class="g-table"><thead><tr><th>구분</th><th>들어갈 내용</th></tr></thead><tbody>' +
             '<tr><td>인적사항</td><td>성명, 생년월일, 연락처, 이메일, 주소, 증명사진</td></tr>' +
             '<tr><td>학력사항</td><td>재학기간, 학교명, 전공·학위, 졸업구분 (최신순)</td></tr>' +
@@ -1475,7 +1510,7 @@ export const tools = [
             '<p>학력과 경력은 모두 <b>최근 것을 위에</b> 적는 역순 정렬이 기본입니다. 신입이라면 경력 대신 인턴·대외활동을 적어도 됩니다.</p>',
         },
         {
-          h: '이력서 작성 순서',
+          h: '국문 이력서 작성 순서',
           icon: 'checklist',
           html:
             '<ul>' +
@@ -1503,10 +1538,10 @@ export const tools = [
           icon: 'checklist',
           html:
             '<ul>' +
-            '<li><b>오타와 연락처 오기</b> - 이메일·전화번호가 틀리면 연락이 안 옵니다. 제출 전 꼭 확인합니다.</li>' +
-            '<li><b>경력을 시간 순서대로</b> - 옛날 것부터 적으면 최근 경력이 묻힙니다. 최신순으로 적습니다.</li>' +
-            '<li><b>담당업무를 나열만</b> - "○○ 담당"보다 "○○로 매출 20% 개선"처럼 성과를 함께 적습니다.</li>' +
-            '<li><b>사진 생략·옛날 사진</b> - 사진을 요구하는 곳이 많고, 오래된 사진은 인상을 흐립니다.</li>' +
+            '<li><b>오타와 연락처 오기</b>: 이메일·전화번호가 틀리면 연락이 안 옵니다. 제출 전 꼭 확인합니다.</li>' +
+            '<li><b>경력을 시간 순서대로</b>: 옛날 것부터 적으면 최근 경력이 묻힙니다. 최신순으로 적습니다.</li>' +
+            '<li><b>담당업무를 나열만</b>: "○○ 담당"보다 "○○로 매출 20% 개선"처럼 성과를 함께 적습니다.</li>' +
+            '<li><b>사진 생략·옛날 사진</b>: 국문 이력서는 사진을 요구하는 곳이 많고, 오래된 사진은 인상을 흐립니다. 영문 이력서는 반대로 넣지 않는 것이 보통입니다(아래 영문 이력서 절).</li>' +
             '</ul>',
         },
         {
@@ -1516,17 +1551,82 @@ export const tools = [
             '<ul>' +
             '<li>가능하면 한 장으로 정리합니다. 경력이 많으면 핵심만 추려 분량을 조절합니다.</li>' +
             '<li>제출은 PDF가 안전합니다. 한글·워드 파일은 상대 환경에 따라 줄이 깨질 수 있습니다.</li>' +
-            '<li>파일명은 "이력서_홍길동"처럼 이름을 넣으면 담당자가 찾기 쉽습니다.</li>' +
+            '<li>파일명은 "이력서_홍길동"(영문은 "Gildong_Hong_Resume")처럼 이름을 넣으면 담당자가 찾기 쉽습니다. 폼다에서 받은 파일은 이름을 바꿔 내면 됩니다.</li>' +
             '<li>폼다는 입력 정보를 서버에 저장하지 않으므로 개인정보를 안심하고 작성할 수 있습니다.</li>' +
             '</ul>',
         },
+        {
+          h: '영문 이력서(Resume)는 국문 이력서와 무엇이 다른가',
+          icon: 'tip',
+          html:
+            '<p>해외 회사나 외국계 회사에 내는 영문 이력서는 국문 이력서를 그대로 옮기면 안 되는 부분이 있습니다. 도구 위쪽 "어떤 이력서인가요?"에서 <a href="/tools/resume.html?kind=en" onclick="if (window.Formda && Formda.app && Formda.app.setKind) { Formda.app.setKind(\'en\'); window.scrollTo({ top: 0, behavior: \'smooth\' }); return false; }">영문 이력서 (Resume)</a>를 고르면 아래 표의 오른쪽 열처럼 만들어집니다.</p>' +
+            '<div class="tbl-scroll"><table class="g-table"><thead><tr><th>구분</th><th>국문 이력서</th><th>영문 이력서</th></tr></thead><tbody>' +
+            '<tr><td>맨 위</td><td>"이 력 서" 제목</td><td>이름을 크고 굵게, 그 아래 한 줄에 도시·나라, 전화, 이메일</td></tr>' +
+            '<tr><td>사진·생년월일</td><td>붙이는 곳이 많음</td><td>미국·영국은 넣지 않는 것이 보통, 회사가 요구하면 따름</td></tr>' +
+            '<tr><td>경력 쓰는 법</td><td>회사·직위·담당업무를 표 한 줄에</td><td>회사마다 동사로 시작하는 줄을 여러 개, 성과는 숫자로</td></tr>' +
+            '<tr><td>날짜</td><td>2022.03 ~ 재직중</td><td>Mar 2022 – Present</td></tr>' +
+            '<tr><td>분량</td><td>한 장이 보통</td><td>1~2장(나라와 경력에 따라 다름)</td></tr>' +
+            '</tbody></table></div>' +
+            '<p>전화번호는 해외에서 걸 수 있게 <b>+82 10-1234-5678</b>처럼 국가번호를 붙이고 맨 앞 0을 뺍니다. 주소는 전체를 적기보다 <b>Seoul, South Korea</b>처럼 도시와 나라만 적어도 됩니다. 전체 주소가 필요하면 <a href="/tools/address-roman.html">주소 영문 변환</a>으로 바꿔 적습니다.</p>',
+        },
+        {
+          h: '영문 이력서에 넣지 않는 것',
+          icon: 'checklist',
+          html:
+            '<ul>' +
+            '<li><b>사진</b>: 미국 고용평등위원회(EEOC)는 채용 전에 지원자 사진을 요구하지 말라고 안내하고, MIT 커리어센터도 미국 이력서에는 사진을 보통 선호하지 않는다고 적고 있습니다. 영국 켄트대 커리어센터도 영국 CV에는 사진을 잘 넣지 않는다고 설명합니다. 다만 같은 안내는 사진·생년월일을 요구하는 나라도 있다고 적고 있어, 지원하는 곳의 안내가 먼저입니다.</li>' +
+            '<li><b>나이·생년월일·결혼 여부</b>: 영국 정부 National Careers Service는 나이, 생년월일, 결혼 여부, 국적을 넣지 말라고 하고, 호주 증권투자위원회(ASIC) 채용 안내도 생년월일·성별·결혼 여부·가족·종교·질병을 적지 말라고 합니다.</li>' +
+            '<li><b>I, my 같은 1인칭</b>: 문장 대신 동사로 시작하는 짧은 줄로 씁니다(Harvard·MIT 커리어센터).</li>' +
+            '</ul>' +
+            '<p>국내는 다릅니다. 채용절차법 제4조의3은 상시 30명 이상 사업장이 직무 수행에 필요하지 않은 정보, 곧 본인의 신체 조건, 본인의 출신지역·혼인 여부·재산, 직계 존비속(부모·자녀 등)과 형제자매의 학력·직업·재산을 요구하지 못하게 하지만, 정부 정책 해설은 본인 확인을 위한 증명사진은 붙일 수 있다고 설명합니다. 그래서 폼다 국문 이력서에는 사진 칸이 있고, 영문 이력서에는 사진과 생년월일 칸을 두지 않았습니다. 지원하는 회사가 따로 요구하면 그 안내를 따릅니다.</p>',
+        },
+        {
+          h: 'Resume와 CV는 어떻게 다른가',
+          icon: 'tip',
+          html:
+            '<p>월드잡플러스(한국산업인력공단) 영문 이력서 작성법은 Resume를 지원 직무와 관련된 경험을 1~2페이지로 보여 주는 문서로, CV를 길이 제한 없이 경험 전체를 담는 학업용 문서로 나눕니다. 다만 영국에서는 회사에 내는 보통 이력서도 CV라고 부릅니다(영국 정부 안내 제목도 "How to write a CV").</p>' +
+            '<ul>' +
+            '<li><b>미국·호주 회사 지원</b>: Resume. 폼다 영문 이력서가 이 형식입니다.</li>' +
+            '<li><b>영국 회사 지원</b>: 이름은 CV지만 내용은 Resume와 같은 1~2장 문서입니다.</li>' +
+            '<li><b>대학원·연구직 지원</b>: 학술용 CV. 논문·연구·강의 경력이 들어가고, MIT 안내 기준으로 젊은 연구자도 2~4장입니다.</li>' +
+            '</ul>',
+        },
+        {
+          h: '경력 줄 쓰는 법',
+          icon: 'checklist',
+          html:
+            '<ul>' +
+            '<li><b>동사로 시작</b>: Managed, Built, Wrote처럼 무엇을 했는지 동사로 시작합니다(MIT).</li>' +
+            '<li><b>시제</b>: 지난 직무는 과거형(Managed), 지금 다니는 직무는 현재형(Manage)으로 씁니다(MIT 이력서 점검표).</li>' +
+            '<li><b>숫자로 성과</b>: "온라인 마케팅 업무를 수행했음"보다 "페이지 방문자 수를 5% 증가시켰음"처럼 숫자로 적은 경험이 채용 담당자 눈에 띌 확률이 높다고 KOTRA 런던무역관은 전합니다.</li>' +
+            '<li><b>도시와 나라</b>: 회사 이름 옆에 일한 도시와 나라를 적습니다(Seoul, South Korea).</li>' +
+            '<li><b>한 줄에 하나</b>: 폼다 입력칸에는 한 줄에 한 가지씩 적으면 문서에서 점(•) 줄로 바뀝니다.</li>' +
+            '</ul>',
+        },
+        {
+          h: '미국·영국·호주 영문 이력서 차이',
+          icon: 'tip',
+          html:
+            '<div class="tbl-scroll"><table class="g-table"><thead><tr><th>구분</th><th>미국</th><th>영국</th><th>호주</th></tr></thead><tbody>' +
+            '<tr><td>부르는 이름</td><td>Resume</td><td>CV</td><td>Resume</td></tr>' +
+            '<tr><td>분량</td><td>1장, 경력 10년 이상이나 석사 이상이면 2장(MIT)</td><td>2장 이내(영국 정부 Job Help·nidirect)</td><td>약 2장(Workforce Australia)</td></tr>' +
+            '<tr><td>추천인(References)</td><td>요청이 없으면 적지 않음, "available upon request"도 쓸 필요 없음(MIT)</td><td>추천인은 요청하면 알려 준다는 한 줄(National Careers Service·nidirect)</td><td>추천인 연락처를 적되 미리 허락받기(Workforce Australia)</td></tr>' +
+            '<tr><td>더 적을 것</td><td>외국인으로 볼 수 있으면 시민권·영주권을 적기(MIT 점검표)</td><td>현지 주소·전화와 취업비자 종류(KOTRA 런던무역관)</td><td>유학생은 비자 종류·만료일·근무 제한(있으면)을 적기(호주 정부 유학생 안내)</td></tr>' +
+            '</tbody></table></div>' +
+            '<p>폼다 영문 이력서의 "References available upon request 넣기"는 이 영국식 한 줄을 넣는 선택입니다. 폼다 영문 이력서에는 추천인 연락처 칸이 없으니, 호주처럼 추천인을 적어야 하면 따로 정리한 목록을 함께 냅니다. 분량은 입력칸 아래에 지금 몇 장인지 바로 표시됩니다.</p>',
+        },
       ],
       faq: [
-        { q: '이력서에 증명사진이 꼭 필요한가요?', a: '회사에 따라 다릅니다. 사진을 요구하지 않는 블라인드 채용도 늘고 있지만, 여전히 사진을 받는 곳이 많습니다. 사진을 넣는다면 최근 6개월 이내에 찍은 단정한 정장 차림이 좋습니다. 폼다에서는 증명사진을 올리면 인적사항 옆에 바로 배치되고, 넣지 않으면 사진 칸이 빈 자리로 표시됩니다.' },
+        { q: '이력서에 증명사진이 꼭 필요한가요?', a: '국문 이력서는 회사에 따라 다릅니다. 사진을 요구하지 않는 블라인드 채용도 늘고 있지만, 여전히 사진을 받는 곳이 많습니다. 사진을 넣는다면 최근 6개월 이내에 찍은 단정한 정장 차림이 좋습니다. 폼다에서는 증명사진을 올리면 인적사항 옆에 바로 배치되고, 넣지 않으면 사진 칸이 빈 자리로 표시됩니다. 영문 이력서 종류에는 사진 칸이 없습니다.' },
         { q: '경력이 없는 신입은 경력란을 어떻게 채우나요?', a: '정규 경력이 없다면 인턴, 아르바이트, 대외활동, 프로젝트 경험을 경력란에 적으면 됩니다. 기간과 역할, 담당업무를 간결하게 쓰고, 그 경험에서 무엇을 했는지 성과 중심으로 표현하세요. 학력과 자격·어학 항목을 충실히 채우는 것도 신입 이력서에서는 중요합니다.' },
         { q: '이력서와 경력기술서는 어떻게 다른가요?', a: '이력서는 인적사항과 학력·경력을 표 형태로 요약한 사실 정보 문서입니다. 경력기술서는 경력직 지원에서 수행한 업무와 성과를 프로젝트 단위로 상세히 풀어 쓰는 문서입니다. 신입은 보통 이력서와 자기소개서를 내고, 경력직은 여기에 경력기술서를 더해 제출하는 경우가 많습니다.' },
-        { q: '이력서는 몇 장이 적당한가요?', a: '신입은 한 장, 경력이 많아도 두 장을 넘기지 않는 것이 일반적입니다. 채용 담당자가 짧은 시간에 보기 때문에 핵심만 간결하게 담는 것이 좋습니다. 폼다 이력서는 한 장 기준으로 깔끔하게 정리되도록 만들어, 학력과 경력을 핵심 위주로 추리는 데 도움이 됩니다.' },
+        { q: '이력서는 몇 장이 적당한가요?', a: '신입은 한 장, 경력이 많아도 두 장을 넘기지 않는 것이 일반적입니다. 채용 담당자가 짧은 시간에 보기 때문에 핵심만 간결하게 담는 것이 좋습니다. 폼다 국문 이력서는 한 장 기준으로 깔끔하게 정리되도록 만들어, 학력과 경력을 핵심 위주로 추리는 데 도움이 됩니다. 영문 이력서는 내용이 길면 다음 장으로 자동으로 나눕니다.' },
         { q: '작성한 이력서는 어디에 저장되나요?', a: '폼다는 입력 내용을 서버로 전송하거나 저장하지 않습니다. 모든 처리는 사용자 브라우저 안에서만 이루어지며, PDF·PNG로 내려받은 파일만 기기에 남습니다. 이름·연락처 같은 개인정보가 외부로 나가지 않으므로 안심하고 작성할 수 있습니다.' },
+        { q: '영문 이력서에 사진을 넣어야 하나요?', a: '미국·영국에 내는 영문 이력서는 사진을 넣지 않는 것이 보통입니다. 미국 고용평등위원회(EEOC)는 채용 전에 사진을 요구하지 말라고 안내하고, MIT 커리어센터도 미국 이력서에 사진을 보통 선호하지 않는다고 적고 있고, 영국 켄트대 커리어센터도 영국 CV에는 사진을 잘 넣지 않는다고 설명합니다. 나라나 회사가 사진을 요구하면 그 안내를 따르면 됩니다.' },
+        { q: '영문 이력서에 생년월일이나 나이를 적나요?', a: '회사가 따로 요구하지 않으면 적지 않습니다. 영국 National Careers Service는 나이·생년월일·결혼 여부·국적을, 호주 ASIC 채용 안내는 생년월일·성별·결혼 여부 등을 넣지 말라고 합니다. 폼다 영문 이력서에는 생년월일 칸이 없습니다. 지원하는 회사나 나라가 요구하면 그 안내를 따릅니다.' },
+        { q: '영문 이력서가 1장을 넘어도 되나요?', a: '미국은 1장이 기본이고, MIT 안내 기준으로 경력이 10년 이상이거나 석사 이상이면 2장까지 씁니다. 영국은 2장 이내, 호주는 약 2장이 기준입니다. 폼다는 내용이 길면 자동으로 다음 장으로 나누고, 입력칸 아래에 지금 몇 장인지 알려 줍니다.' },
+        { q: '영문 이름은 여권과 같게 써야 하나요?', a: '같게 쓰는 것이 안전합니다. 여권법 시행령 제3조의2는 해외 취업·유학 등으로 여권과 다른 로마자 이름을 이미 써서 해외 생활에 상당한 불편이 생길 우려가 있거나 오래 써 온 경우를 여권 로마자 이름 변경 사유로 따로 두고 있습니다. 그만큼 두 이름이 다르면 번거로워집니다. 여권이 없다면 <a href="/tools/name-roman.html">영문이름 변환</a>으로 표기를 확인할 수 있습니다.' },
+        { q: '영문 이력서 날짜는 어떻게 쓰나요?', a: '월은 숫자 대신 영어 단어(Mar, March)로 쓰고, 지금 다니는 곳은 Present로 적습니다. 03/04처럼 숫자만 쓰면 어느 숫자가 월이고 어느 숫자가 연도인지 헷갈릴 수 있습니다. 한 문서 안에서는 같은 형식으로 맞춥니다. 폼다는 연·월만 고르면 Mar 2022 – Present 형식으로 맞춰 줍니다.' },
       ],
     },
   },

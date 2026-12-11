@@ -51,6 +51,8 @@ for i, u in enumerate(r['img']):
     (pv / f'img{i}.png').write_bytes(data)
     html = html.replace(u.replace('&', '&amp;'), f'img{i}.png').replace(u, f'img{i}.png')
 html = re.sub(r'(<img[^>]*?)\sdata-lazy-src="[^"]*"', r'\1', html)
+# 편집기는 글자 크기를 se-fs15, 발행 뷰어 CSS는 se-fs-fs15로 쓴다(12/10 발견: 그전 미리보기는 본문이 11px로 그려졌음)
+html = re.sub(r'\bse-fs(\d+)\b', r'se-fs-fs\1', html)
 # 독자 화면과 같게: 최근 발행 글(PostView)의 뷰어 CSS로 그린다
 rss = urllib.request.urlopen('https://rss.blog.naver.com/jaybuilds.xml', timeout=30).read().decode()
 log_no = re.search(r'jaybuilds/(\d{9,})', rss).group(1)

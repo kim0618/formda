@@ -970,6 +970,7 @@
   function renderResume(state, cfg, opts) {
     opts = opts || {};
     if (cfg.variant === 'alba') return renderAlbaResume(state, cfg, opts);
+    if (cfg.enKind) return renderEnResume(state, cfg, opts);
     var s = state;
     var photo = s.photo ? '<img src="' + s.photo + '" alt="사진">' : '<span>사진<br>3 × 4</span>';
     var info = '<table class="rs-info"><tbody>' +
@@ -994,6 +995,53 @@
         '<span>작성자 : ' + (esc(s.name) || '&nbsp;') + ' (인)</span></div>' +
       '</div>';
     return wrap(inner, opts);
+  }
+
+  // ===== 12/10 영문 이력서 (resume 종류 en) - 여러 장 flow =====
+  // 이름 → 연락처 한 줄 → Summary → Experience/Education(순서 선택) → Skills → (References 줄).
+  // 섹션 제목은 첫 항목과 한 덩어리(cl-exp)로 묶어 페이지 끝에 제목만 남지 않게 한다(app.paginateFlow는 cl-exp·cl-q에서 나눈다)
+  var EN_MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function enMonth(v) {
+    var t = String(v || '').trim(), m = /^(\d{4})\s*[-.\/년\s]\s*(\d{1,2})(?!\d)/.exec(t) || /^(\d{4})(\d{2})$/.exec(t), y, mo;
+    if (m) { y = m[1]; mo = +m[2]; }
+    else if ((m = /^(\d{1,2})\s*[-.\/]\s*(\d{4})$/.exec(t))) { y = m[2]; mo = +m[1]; }   // 미국식 03/2022
+    if (y && mo >= 1 && mo <= 12) return EN_MON3[mo - 1] + ' ' + y;
+    return esc(t);
+  }
+  function enRange(it) {
+    var a = enMonth(it.start), b = it.cur ? 'Present' : enMonth(it.end);
+    return a && b ? a + ' – ' + b : (a || b);
+  }
+  function enLines(t) { return String(t || '').split('\n').map(function (l) { return l.replace(/^\s*(?:[•·*▪●]\s*|[-–]\s+)/, '').trim(); }).filter(Boolean); }
+  function renderEnResume(state, cfg, opts) {
+    var s = state;
+    var has = function (x) { return String(x || '').trim() !== ''; };
+    var contact = [s.enLoc, s.enTel, s.email, s.enLink].filter(has).map(esc).join('<span class="en-dot">|</span>');
+    var blocks = '<div class="en-head"><div class="en-name">' + (has(s.enName) ? esc(s.enName) : 'YOUR NAME') + '</div>' +
+      (contact ? '<div class="en-contact">' + contact + '</div>' : '') + '</div>';
+    var sec = function (t) { return '<div class="en-sec">' + t + '</div>'; };
+    if (has(s.enSummary)) blocks += '<div class="cl-exp en-blk">' + sec('Summary') + '<p class="en-sum">' + esc(String(s.enSummary).trim()).replace(/\n+/g, ' ') + '</p></div>';
+    var exp = (s.enExp || []).filter(function (it) { return has(it.company) || has(it.title) || has(it.bullets) || has(it.start); });
+    var edu = (s.enEdu || []).filter(function (it) { return has(it.school) || has(it.degree) || has(it.end); });
+    var expHtml = exp.map(function (it, i) {
+      var bl = enLines(it.bullets);
+      // 업무 줄은 한 줄씩 따로 둔다: 경력 한 건이 한 장보다 길어도 줄 단위로 다음 장에 넘어가게(12/10 재검증, app._paginate)
+      return '<div class="cl-exp en-blk' + (bl.length ? ' en-hd' : '') + '">' + (i === 0 ? sec('Experience') : '') +
+        '<div class="en-row"><b>' + esc(it.company) + '</b><span>' + esc(it.loc) + '</span></div>' +
+        '<div class="en-row en-sub"><i>' + esc(it.title) + '</i><span>' + enRange(it) + '</span></div></div>' +
+        bl.map(function (l, k) { return '<ul class="en-ul en-one' + (k === bl.length - 1 ? ' en-last' : '') + '"><li>' + esc(l) + '</li></ul>'; }).join('');
+    }).join('');
+    var eduHtml = edu.map(function (it, i) {
+      return '<div class="cl-exp en-blk">' + (i === 0 ? sec('Education') : '') +
+        '<div class="en-row"><b>' + esc(it.school) + '</b><span>' + esc(it.loc) + '</span></div>' +
+        '<div class="en-row en-sub"><i>' + esc(it.degree) + '</i><span>' + enMonth(it.end) + '</span></div>' +
+        (has(it.note) ? '<ul class="en-ul"><li>' + esc(it.note) + '</li></ul>' : '') + '</div>';
+    }).join('');
+    blocks += s.enEduFirst ? eduHtml + expHtml : expHtml + eduHtml;
+    var sk = [['Languages', s.enLang], ['Certifications', s.enCert], ['Computer Skills', s.enComp]].filter(function (p) { return has(p[1]); });
+    if (sk.length) blocks += '<div class="cl-exp en-blk">' + sec('Skills') + sk.map(function (p) { return '<div class="en-skill"><b>' + p[0] + ':</b> ' + esc(String(p[1]).trim()) + '</div>'; }).join('') + '</div>';
+    if (s.enRef) blocks += '<div class="cl-exp en-blk en-ref">References available upon request</div>';
+    return wrap('<div class="cl-flow">' + blocks + '</div>', opts);
   }
 
   // ===== 차용증·위임장 (legal) =====

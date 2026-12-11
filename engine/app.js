@@ -258,13 +258,20 @@
         drop('name', ['nameEn']); drop('dept', ['deptEn']); drop('position', ['posEn']);
         drop('orgName', ['orgNameEn', 'orgEmail', 'orgAddrEn', 'signName']); drop('orgCeo', ['signName']); drop('orgAddr', ['orgAddrEn']); drop('orgTel', ['orgEmail']);
       }
+      // 12/10 이력서 국문↔영문: 한쪽에서 바꾼 이름·연락처가 있으면 다른 쪽의 예시 사람 정보(홍길동·Gildong Hong)는 비운다(남의 이름 옆에 내 이메일이 붙지 않게)
+      if (this.docType === 'resume' && this.kinds && this.kinds.some(function (k) { return k.doc && k.doc.enKind; })) {
+        var rsEx = this.sampleState, rsChg = function (keys, ref) { return keys.some(function (k) { return next[k] != null && next[k] !== '' && next[k] !== ref[k]; }); };
+        var rsDrop = function (keys) { keys.forEach(function (k) { if (next[k] && next[k] === rsEx[k]) { next[k] = ''; emptied = true; } }); };
+        if (this.cfg.enKind && rsChg(['name', 'tel', 'email', 'addr'], this.baseSample || {})) rsDrop(['enName', 'enTel', 'enLink', 'enLoc']);   // 이메일은 두 종류가 함께 쓰는 칸이라 여기서 비우면 국문으로 돌아갈 때 이메일만 빈다(12/11 크롬 확인)
+        if (!this.cfg.enKind && rsChg(['enName', 'enTel', 'email', 'enLink', 'enLoc'], oldSample)) rsDrop(['name', 'birth', 'tel', 'addr', 'email']);
+      }
       this.applyState(next);
       if (this._lsMgBack) { var mgb = this._lsMgBack; this._lsMgBack = null; if (this.overflowing()) { Object.keys(mgb).forEach(function (k) { if (mgb[k] !== undefined) next[k] = mgb[k]; }); this.applyState(next); } }
       // 현금보관증으로 처음 연 뒤 영수증·입금표로 오면 저장된 회사 정보·도장과 다음 문서번호를 넣는다
       if (kpSwitch && !this.cfg.kpKind && !bizBack) { var kpPr = this.loadProfileRaw(); if (kpPr) this.applyProfile(kpPr); this.applyNextDocNo(); }
       this.updateProfileBar();   // 입력칸을 새로 그려 내 정보 불러오기·지우기 버튼이 숨김 기본값으로 돌아가므로 다시 맞춘다(12/09)
       this.syncKindExtras();
-      if (emptied) this.toast('적어 둔 정보와 맞지 않는 영문 예시는 비웠어요. 영문 칸을 채워 주세요.');
+      if (emptied) this.toast(this.docType === 'resume' ? (this.cfg.enKind ? '적어 둔 정보와 맞지 않는 영문 예시 이름·연락처는 비웠어요. 영문으로 채워 주세요.' : '적어 둔 정보와 맞지 않는 예시 이름·연락처는 비웠어요. 채워 주세요.') : '적어 둔 정보와 맞지 않는 영문 예시는 비웠어요. 영문 칸을 채워 주세요.');
       if (albaWrote) this.toast('쓴 자기소개는 종류마다 따로 보관돼요. 다시 돌아오면 그대로 있어요.');
       var nm = document.getElementById('sealName');
       if (nm && next.sealImg) nm.textContent = '도장 적용됨';
@@ -299,6 +306,10 @@
       if (this.docType === 'resume') {
         if (!s.edu || !s.edu.length) s.edu = [{ period: '', school: '', major: '', status: '' }];
         if (!s.career || !s.career.length) s.career = [{ period: '', company: '', role: '', task: '' }];
+        if (this.cfg && this.cfg.enKind) {
+          if (!s.enExp || !s.enExp.length) s.enExp = [this.enBlank('enExp')];
+          if (!s.enEdu || !s.enEdu.length) s.enEdu = [this.enBlank('enEdu')];
+        }
       }
       s.sealImg = null;
       return s;
@@ -451,6 +462,11 @@
       this.setVal('availStart', s.availStart); this.setVal('availPeriod', s.availPeriod); this.setVal('selfIntro', s.selfIntro);
       // 12/09 첫 알바 종류: 자기소개 세 칸(종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다)
       if (this.docType === 'resume' && this.cfg && this.cfg.firstKind) ['fiMotive', 'fiStrength', 'fiPromise'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+      // 12/10 영문 이력서 종류 칸(종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다)
+      if (this.docType === 'resume' && this.cfg && this.cfg.enKind) {
+        ['enName', 'enLoc', 'enTel', 'enLink', 'enSummary', 'enLang', 'enCert', 'enComp'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        this.setCheck('enEduFirst', s.enEduFirst); this.setCheck('enRef', s.enRef);
+      }
       // 증명·증서 가족 필드 (해당 입력칸 없으면 setVal 자동 무시)
       this.setVal('dept', s.dept);
       this.setVal('position', s.position);
@@ -630,6 +646,7 @@
       this.drawEdu();
       this.drawCareer();
       this.drawAct();
+      this.drawEnRows();
       if (this.cfg && this.cfg.variant === 'award') this.syncAwChips();
       this.renderDoc();
     },
@@ -748,6 +765,8 @@
           etc: '', date: this.today(),
           applyPart: '', availDays: '', availTime: '', availStart: '', availPeriod: '', selfIntro: '',
           acts: [{ period: '', act: '', role: '' }], fiMotive: '', fiStrength: '', fiPromise: '', fiParent: '',
+          enName: '', enLoc: '', enTel: '', enLink: '', enSummary: '', enLang: '', enCert: '', enComp: '',
+          enExp: [this.enBlank('enExp')], enEdu: [this.enBlank('enEdu')], enEduFirst: this.state.enEduFirst, enRef: this.state.enRef,
         });
         return;
       }
@@ -1321,7 +1340,7 @@
         this.state[id] = prev;
         this.setVal(id, prev == null ? '' : prev);
         this.renderDoc();
-        this.toast('문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.');
+        this.toast(this.cfg && this.cfg.flow ? '한 번에 넣기엔 너무 긴 글이에요. 나눠서 넣거나 줄여 주세요.' : '문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.');
       }
       if (this.cfg && this.cfg.variant === 'lease') this.syncPick();   // 기간·특약 날짜 경고
     },
@@ -1426,6 +1445,51 @@
       h.innerHTML = F.formEngine.careerRows(this.state.career || []);
       var b = document.getElementById('addCareerBtn');
       if (b) b.disabled = (this.state.career || []).length >= (this.cfg.maxCareer || 5);
+    },
+    // ----- 12/10 영문 이력서 경력·학력 덩어리 -----
+    EN_MAX: { enExp: 8, enEdu: 4 },
+    enBlank: function (key) { return key === 'enExp' ? { company: '', loc: '', title: '', start: '', end: '', cur: false, bullets: '' } : { school: '', loc: '', degree: '', end: '', note: '' }; },
+    drawEnRows: function () {
+      if (!(this.cfg && this.cfg.enKind)) return;
+      ['enExp', 'enEdu'].forEach(function (key) {
+        var h = document.getElementById(key + 'Rows'); if (!h) return;
+        if (!this.state[key] || !this.state[key].length) this.state[key] = [this.enBlank(key)];
+        h.innerHTML = F.formEngine[key + 'Rows'](this.state[key]);
+        var b = document.getElementById(key === 'enExp' ? 'addEnExpBtn' : 'addEnEduBtn');
+        if (b) b.disabled = this.state[key].length >= this.EN_MAX[key];
+      }, this);
+    },
+    addEnExp: function () { this.addEnRow('enExp'); },
+    addEnEdu: function () { this.addEnRow('enEdu'); },
+    addEnRow: function (key) {
+      if ((this.state[key] || []).length >= this.EN_MAX[key]) return;
+      this.markInput(); this.state[key].push(this.enBlank(key)); this.drawEnRows(); this.renderDoc();
+    },
+    delEnRow: function (key, i) {
+      this.markInput(); this.state[key].splice(i, 1); this.drawEnRows(); this.renderDoc();
+    },
+    onEnRow: function (key, i, f, v) {
+      this.markInput();
+      var it = this.state[key][i]; if (!it) return;
+      it[f] = f === 'cur' ? !!v : v;
+      if (f === 'cur') this.drawEnRows();   // 끝 연·월은 지우지 않고 둔다(지금 다님을 다시 끄면 되살아남, 문서에는 Present)
+      this.renderDoc();
+    },
+    // 영문 칸에 한글이 섞였는지, 몇 장인지 알려 준다(renderDoc 뒤)
+    enCheck: function () {
+      var st = this.state || {}, bad = [];
+      var lab = { enName: '이름', enLoc: '사는 곳', enTel: '전화', email: '이메일', enLink: '링크', enSummary: '요약', enLang: '언어', enCert: '자격', enComp: '컴퓨터' };
+      var hg = /[\u1100-\u11FF\u3131-\u318E\uAC00-\uD7A3]/;
+      Object.keys(lab).forEach(function (k) { if (hg.test(String(st[k] || ''))) bad.push(lab[k]); });
+      (st.enExp || []).forEach(function (it, i) { if (['company', 'loc', 'title', 'bullets', 'start', 'end'].some(function (f) { return hg.test(String(it[f] || '')); })) bad.push('경력 ' + (i + 1)); });
+      (st.enEdu || []).forEach(function (it, i) { if (['school', 'loc', 'degree', 'note', 'end'].some(function (f) { return hg.test(String(it[f] || '')); })) bad.push('학력 ' + (i + 1)); });
+      var w = document.getElementById('enHangul');
+      if (w) { w.style.display = bad.length ? '' : 'none'; w.textContent = bad.length ? '영문 이력서에 한글이 들어 있어요: ' + bad.join(', ') + '. 해외 회사 담당자는 한글을 읽지 못할 수 있으니 영어로 바꿔 주세요.' : ''; }
+      var n = document.querySelectorAll('#doc .doc-page').length, pg = document.getElementById('enPages');
+      if (pg) {
+        pg.className = 'field-help' + (n > 2 ? ' warn' : '');
+        pg.textContent = n <= 1 ? '지금 1장입니다.' : n === 2 ? '지금 2장입니다. 미국은 1장이 기본이고 경력 10년 이상이나 석사 이상이면 2장까지(MIT), 영국은 2장 이내, 호주는 약 2장이 기준입니다.' : '지금 ' + n + '장입니다. 미국·영국 기준으로는 깁니다(호주는 약 2장, 경력에 따라 더 길 수 있음). 오래된 경력이나 덜 중요한 줄을 줄여 보세요.';
+      }
     },
     // 12/09 첫 알바 종류: 경험·활동 행(최대 cfg.maxAct)
     drawAct: function () {
@@ -1782,11 +1846,23 @@
       if (!flow) return;
       var kids = Array.prototype.slice.call(flow.children);
       if (!kids.length) return;
+      // 12/10 모바일 입력 탭에서는 미리보기가 숨어 높이가 0으로 잡혀 한 장에 몰렸다(자기소개서·경력기술서 포함).
+      // 잴 때만 내보내기와 같은 화면 밖 렌더(export-render)로 펼쳐 둔다
+      var pane = document.querySelector('.pane-preview'), tmpShow = !!(pane && pane.classList.contains('hide') && !pane.classList.contains('export-render'));
+      if (tmpShow) pane.classList.add('export-render');
+      try { this._paginate(doc, kids); } finally { if (tmpShow) pane.classList.remove('export-render'); }
+    },
+    _paginate: function (doc, kids) {
       var CONTENT_H = 1011, MAX_PAGES = 20;
+      // 12/11 영문 이력서: 2쪽부터 맨 위에 이름·쪽 번호 줄(MIT 점검표 "also on the second page"). 그 높이(30px)만큼 다음 장 자리를 비워 둔다
+      var EN_TOP = this.cfg && this.cfg.enKind ? 30 : 0;
       function hasCls(el, cls) { return (' ' + (el.className || '') + ' ').indexOf(' ' + cls + ' ') !== -1; }
+      // offsetHeight는 정수로 반올림돼 줄이 많으면 몇 px씩 덜 잡혀 마지막 줄이 아래 여백을 넘었다(12/10).
+      // 미리보기 축소(transform) 비율을 되돌린 소수 높이로 잰다
+      var fw = kids[0].parentNode, fr = fw.getBoundingClientRect().width, scale = fr ? fw.offsetWidth / fr : 1;
       function heightOf(el) {
-        var st = window.getComputedStyle(el);
-        return el.offsetHeight + (parseFloat(st.marginTop) || 0) + (parseFloat(st.marginBottom) || 0);
+        var st = window.getComputedStyle(el), h = el.getBoundingClientRect().height * scale;
+        return (h || el.offsetHeight) + (parseFloat(st.marginTop) || 0) + (parseFloat(st.marginBottom) || 0);
       }
       // 제목(cl-q 문항/섹션 라벨, cl-exp 경력 항목)이 페이지 경계에서 본문과 분리되지 않도록,
       // 제목부터 다음 제목 전까지의 본문 단락(cl-p)을 한 그룹으로 묶어 페이지네이션한다.
@@ -1802,17 +1878,31 @@
       for (var g = 0; g < groups.length; g++) {
         var group = groups[g], gH = 0;
         for (var j = 0; j < group.length; j++) gH += heightOf(group[j]);
+        // 한 덩어리가 한 장보다 길면(영문 이력서 경력 한 건의 업무 줄이 아주 많을 때) 자식 단위로 나눠 잘리지 않게 한다(12/10)
+        // 영문 이력서 경력(en-hd + 업무 줄)은 남은 자리에 제목+두 줄이 들어가면 줄 단위로 이어 써서 앞 장이 크게 비지 않게 한다
+        var enSplit = hasCls(group[0], 'en-hd') && group.length > 2 && curH + gH > CONTENT_H && pages[pages.length - 1].length &&
+          curH + heightOf(group[0]) + heightOf(group[1]) + heightOf(group[2]) <= CONTENT_H;
+        if ((gH > CONTENT_H - EN_TOP && group.length > 1) || enSplit) {
+          for (var q = 0; q < group.length; q++) {
+            var cH = heightOf(group[q]);
+            if (curH + cH > CONTENT_H && pages[pages.length - 1].length && pages.length < MAX_PAGES) { pages.push([]); curH = EN_TOP; }
+            pages[pages.length - 1].push(group[q].outerHTML); curH += cH;
+          }
+          continue;
+        }
         if (curH + gH > CONTENT_H && pages[pages.length - 1].length) {
           // 상한 미만이면 새 페이지로 분할. 상한 도달 시엔 내용을 버리지 않고
           // 마지막 페이지에 계속 쌓아 소실을 방지한다(비정상적으로 긴 문서 방어).
-          if (pages.length < MAX_PAGES) { pages.push([]); curH = 0; }
+          if (pages.length < MAX_PAGES) { pages.push([]); curH = EN_TOP; }
         }
         for (var k = 0; k < group.length; k++) pages[pages.length - 1].push(group[k].outerHTML);
         curH += gH;
       }
       var html = '';
       for (var p = 0; p < pages.length; p++) {
-        html += '<div class="doc-page"><div class="doc-fit"><div class="cl-flow">' + pages[p].join('') + '</div></div></div>';
+        var hd = '';
+        if (EN_TOP && p > 0) { var nm = String((this.state || {}).enName || '').trim(), e = F.calc.esc; hd = '<div class="en-pghd"><b>' + (nm ? e(nm) : 'YOUR NAME') + '</b><span>Page ' + (p + 1) + '</span></div>'; }
+        html += '<div class="doc-page"><div class="doc-fit"><div class="cl-flow">' + hd + pages[p].join('') + '</div></div></div>';
       }
       var sizer = doc.querySelector('.doc-sizer');
       if (sizer) sizer.innerHTML = '<div class="doc-pages">' + html + '</div>';
@@ -1959,6 +2049,7 @@
       document.getElementById('doc').innerHTML = '<div class="doc-sizer">' + html + '</div>';
       this.trimFillerRows();
       if (this.cfg.flow) this.paginateFlow();
+      if (this.cfg.enKind) this.enCheck();
       this.fitPreview();
     },
 

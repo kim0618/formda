@@ -765,6 +765,7 @@
   // ===== 이력서 (resume) 가족 =====
   function resumeForm(cfg) {
     if (cfg.variant === 'alba') return albaResumeForm(cfg);
+    if (cfg.enKind) return enResumeForm(cfg);
     return '' +
       '<div class="form-sec"><h2>인적사항</h2>' +
         '<div class="row2">' +
@@ -794,6 +795,69 @@
         '<div class="field"><textarea id="f-etc" rows="3" placeholder="자격증, 어학, 수상 경력 등" oninput="Formda.app.onField(\'etc\', this.value)"></textarea></div>' +
         '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
       '</div>';
+  }
+
+  // 12/10 영문 이력서(resume 종류 en). 근거 ~/notes/formda-enresume/(설계안_1210.txt, SOURCES.txt)
+  // 사진·생년월일 칸 없음(EEOC·영국 NCS·호주 ASIC), 이름이 맨 위, 경력은 회사·도시·직위·기간·업무 줄(동사로 시작)
+  function enResumeForm(cfg) {
+    function ef(id, label, ph, type) {
+      return '<div class="field"><label for="f-' + id + '">' + label + '</label><input id="f-' + id + '"' + (type ? ' type="' + type + '"' : '') + ' placeholder="' + (ph || '') +
+        '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>';
+    }
+    return '' +
+      '<p class="field-help need-text" id="enHangul" style="display:none"></p>' +
+      '<div class="form-sec"><h2>이름·연락처</h2>' +
+        ef('enName', '영문 이름 (여권과 같게)', 'Gildong Hong') +
+        '<p class="field-help">여권이 있으면 여권에 적힌 표기 그대로 씁니다. 여권이 없다면 <a href="/tools/name-roman.html" target="_blank" rel="noopener">영문이름 변환</a>에서 표기를 확인하세요.</p>' +
+        '<div class="row2 row2-m1">' + ef('enLoc', '사는 곳 (도시, 나라)', 'Seoul, South Korea') + ef('enTel', '전화', '+82 10-1234-5678') + '</div>' +
+        '<div class="row2 row2-m1">' + ef('email', '이메일', 'gildong.hong@example.com') + ef('enLink', 'LinkedIn·포트폴리오 주소 (선택)', 'linkedin.com/in/gildonghong') + '</div>' +
+        '<p class="field-help">해외 회사에는 국가번호를 붙여 <b>+82 10-1234-5678</b>처럼 적습니다. 주소는 도시와 나라만 적어도 됩니다. 전체 주소가 필요하면 <a href="/tools/address-roman.html" target="_blank" rel="noopener">주소 영문 변환</a>을 쓰세요. 사진·생년월일·성별·결혼 여부는 회사가 요구하지 않으면 넣지 않습니다(아래 설명 참고).</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>요약 (선택)</h2>' +
+        '<div class="field"><textarea id="f-enSummary" rows="3" placeholder="예) Marketing analyst with 5 years of experience in performance advertising and data analysis." oninput="Formda.app.onField(\'enSummary\', this.value)"></textarea></div>' +
+        '<p class="field-help">경력이 있으면 2~3줄로 강점을 요약합니다. 신입이면 비워 두어도 됩니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>경력 (Experience)</h2>' +
+        '<div id="enExpRows"></div>' +
+        '<button class="addrow" id="addEnExpBtn" type="button" onclick="Formda.app.addEnExp()">+ 경력 추가</button>' +
+        '<p class="field-help"><b>최근 경력부터</b> 적습니다. 업무는 한 줄에 하나씩, <b>동사로 시작</b>해 숫자로 성과를 적습니다(예: Increased sales by 20%). 지난 직장은 과거형, 지금 다니는 곳은 현재형으로 씁니다. 기간은 연·월을 고르면 "Mar 2022 – Present"처럼 바뀝니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>학력 (Education)</h2>' +
+        '<div id="enEduRows"></div>' +
+        '<button class="addrow" id="addEnEduBtn" type="button" onclick="Formda.app.addEnEdu()">+ 학력 추가</button>' +
+        '<label class="ec-chk en-chk"><input type="checkbox" id="f-enEduFirst" onchange="Formda.app.onCheck(\'enEduFirst\', this.checked)"><span>학력을 경력보다 먼저 (학생·신입)</span></label>' +
+      '</div>' +
+      '<div class="form-sec"><h2>기술·자격 (Skills)</h2>' +
+        ef('enLang', '언어', 'Korean (Native), English (Fluent)') +
+        ef('enCert', '자격·시험 (선택)', 'TOEIC 900 (2025), Google Analytics Certification (2024)') +
+        ef('enComp', '컴퓨터·도구 (선택)', 'Excel, SQL, Google Analytics 4, Figma') +
+        '<label class="ec-chk en-chk"><input type="checkbox" id="f-enRef" onchange="Formda.app.onCheck(\'enRef\', this.checked)"><span>맨 아래에 "References available upon request" 넣기 (영국식)</span></label>' +
+        '<p class="field-help" id="enPages"></p>' +
+      '</div>';
+  }
+  function enExpRows(items) {
+    var calc = root.Formda.calc;
+    var inp = function (i, f, v, ph, type) { return '<input class="q-head"' + (type ? ' type="' + type + '"' : '') + ' value="' + calc.esc(v || '') + '" placeholder="' + ph + '" aria-label="' + ph + '" oninput="Formda.app.onEnRow(\'enExp\', ' + i + ', \'' + f + '\', this.value)">'; };
+    return items.map(function (it, i) {
+      return '<div class="q-block">' +
+        '<div class="q-row">' + inp(i, 'company', it.company, '회사 (예: Formda Inc.)') + inp(i, 'loc', it.loc, '도시, 나라 (예: Seoul, South Korea)') + '</div>' +
+        '<div class="q-row">' + inp(i, 'title', it.title, '직위 (예: Marketing Analyst)') + '<button class="del" type="button" onclick="Formda.app.delEnRow(\'enExp\', ' + i + ')" aria-label="경력 지우기">×</button></div>' +
+        '<div class="q-row en-dates">' + inp(i, 'start', it.start, '시작 연·월 (2022-03)', 'month') + '<span>~</span>' + inp(i, 'end', it.cur ? '' : it.end, it.cur ? 'Present' : '끝 연·월 (2024-06)', 'month').replace('<input', it.cur ? '<input disabled' : '<input') +
+          '<label class="ec-chk"><input type="checkbox"' + (it.cur ? ' checked' : '') + ' onchange="Formda.app.onEnRow(\'enExp\', ' + i + ', \'cur\', this.checked)"><span>지금 다님</span></label></div>' +
+        '<textarea class="q-body" rows="4" placeholder="한 줄에 하나씩, 동사로 시작. 예)\nManaged search ads with a monthly budget of $50,000\nIncreased conversion rate by 18% through A/B testing" aria-label="업무·성과" oninput="Formda.app.onEnRow(\'enExp\', ' + i + ', \'bullets\', this.value)">' + calc.esc(it.bullets || '') + '</textarea>' +
+        '</div>';
+    }).join('');
+  }
+  function enEduRows(items) {
+    var calc = root.Formda.calc;
+    var inp = function (i, f, v, ph, type) { return '<input class="q-head"' + (type ? ' type="' + type + '"' : '') + ' value="' + calc.esc(v || '') + '" placeholder="' + ph + '" aria-label="' + ph + '" oninput="Formda.app.onEnRow(\'enEdu\', ' + i + ', \'' + f + '\', this.value)">'; };
+    return items.map(function (it, i) {
+      return '<div class="q-block">' +
+        '<div class="q-row">' + inp(i, 'school', it.school, '학교 (예: Formda University)') + inp(i, 'loc', it.loc, '도시, 나라') + '</div>' +
+        '<div class="q-row">' + inp(i, 'degree', it.degree, '학위·전공 (예: B.A. in Business Administration)') + '<button class="del" type="button" onclick="Formda.app.delEnRow(\'enEdu\', ' + i + ')" aria-label="학력 지우기">×</button></div>' +
+        '<div class="q-row en-dates">' + inp(i, 'end', it.end, '졸업(예정) 연·월 (2018-02)', 'month') + inp(i, 'note', it.note, '선택: GPA·수상 (예: GPA 3.8/4.5)') + '</div>' +
+        '</div>';
+    }).join('');
   }
 
   // 알바 이력서 (resume 가족 variant 'alba') - 희망 근무 조건·자기소개 칸이 추가되고 경력은 아르바이트 경력 기준
@@ -1956,6 +2020,8 @@
     'career': careerForm,
     qRows: qRows,
     careerExpRows: careerExpRows,
+    enExpRows: enExpRows,
+    enEduRows: enEduRows,
     qcLabel: qcLabel,
     itemRows: itemRows,
     eduRows: eduRows,

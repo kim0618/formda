@@ -345,6 +345,35 @@ body.fd-premium .doc-url { display: none; }
 .cl-q { font-size: 15px; font-weight: 700; color: #111; background: #f5f6f8; border-left: 3px solid #6366f1; padding: 8px 12px; margin: 20px 0 12px; }
 .cl-exp { font-size: 14px; font-weight: 700; color: #1f2430; border-bottom: 1.5px solid #d2d6df; padding-bottom: 5px; margin: 16px 0 9px; }
 .cl-p { font-size: 13.5px; line-height: 1.95; color: #222; margin: 0 0 10px; text-align: justify; word-break: keep-all; }
+/* 12/10 영문 이력서(resume ?kind=en): 이름 → 연락처 → 섹션(제목 밑줄) → 회사·직위 줄과 업무 bullet */
+.en-head { text-align: center; margin-bottom: 14px; }
+.en-name { font-size: 26px; font-weight: 800; color: #111; letter-spacing: .5px; }
+.en-contact { font-size: 12.5px; color: #333; margin-top: 6px; word-break: break-all; }
+.en-dot { color: #999; margin: 0 7px; }
+.cl-exp.en-blk { font-size: 13px; font-weight: 400; color: #1a1a1a; border-bottom: 0; padding-bottom: 0; margin: 0 0 11px; }
+.en-sec { font-size: 13.5px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #111; border-bottom: 1.5px solid #222; padding-bottom: 3px; margin: 14px 0 8px; }
+.en-row { display: flex; justify-content: space-between; gap: 12px; line-height: 1.45; }
+.en-row b { font-weight: 700; }
+.en-row span { flex: 0 0 auto; text-align: right; color: #222; }
+.en-sub i { font-style: italic; }
+.en-ul { margin: 4px 0 0; padding-left: 18px; }
+.en-ul li { font-size: 12.8px; line-height: 1.5; margin: 0 0 2px; }
+.en-sum { font-size: 13px; line-height: 1.55; margin: 0; }
+.en-skill { font-size: 12.8px; line-height: 1.6; }
+.cl-exp.en-ref { margin-top: 16px; font-style: italic; text-align: center; color: #333; }
+.en-dates input[type=month] { min-width: 0; }
+.en-dates > span { align-self: center; color: #888; }
+/* 쪽 나누기(app._paginate)는 자식 높이+자기 margin만 잰다. 안쪽 margin이 밖으로 새지 않게 덩어리마다 flow-root */
+.cl-flow > .en-head, .cl-flow > .en-blk, .cl-flow > .en-ul { display: flow-root; }
+.cl-exp.en-blk.en-hd { margin-bottom: 4px; }
+.en-pghd { display: flex; justify-content: space-between; align-items: flex-end; box-sizing: border-box; height: 20px; margin-bottom: 10px; padding-bottom: 4px; border-bottom: 1px solid #ccc; font-size: 11px; line-height: 1; color: #555; }
+.en-pghd b { font-weight: 700; color: #222; }
+.en-ul.en-one { margin: 0; }
+.en-ul.en-one.en-last { margin-bottom: 9px; }
+.en-dates input:disabled { background: #f4f4f5; }
+.form-sec > .field-help + .row2 { margin-top: 12px; }
+.ec-chk.en-chk { display: flex; margin-top: 10px; white-space: normal; line-height: 1.4; }
+@media (max-width: 600px) { .en-dates { flex-wrap: wrap; } .en-dates input[type=month] { flex: 1 1 0; } .en-dates .ec-chk { flex-basis: 100%; } }
 /* 입력폼 문항 블록 */
 .q-block { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; background: #fcfcfd; }
 .q-row { display: flex; gap: 8px; margin-bottom: 8px; }
@@ -899,6 +928,9 @@ table + .lg-sec, .lg-parties + .lg-sec { margin-top: 18px; }   /* 11/27: 표에 
 .article-body b { color: var(--ink); font-weight: 700; }
 .article-body a { color: var(--accent, var(--point)); font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent, var(--point)) 55%, #fff); text-decoration-thickness: 2px; text-underline-offset: 3px; border-bottom: none; transition: text-decoration-color .12s, color .12s; }
 .article-body a:hover { text-decoration-color: var(--accent, var(--point)); }
+/* 12/11 도구 하단 설명 카드 안 링크도 가이드 본문과 같은 모양(색·밑줄이 없어 링크인지 안 보였다) */
+.guide .g-card a, .guide .guide-lead a { color: var(--accent, var(--point)); font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent, var(--point)) 55%, #fff); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.guide .g-card a:hover, .guide .guide-lead a:hover { text-decoration-color: var(--accent, var(--point)); }
 .article-toc { background: #f7f8fa; border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; margin: 22px 0; }
 .article-toc-h { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 10px; }
 .article-toc ul { margin: 0; padding-left: 20px; }
