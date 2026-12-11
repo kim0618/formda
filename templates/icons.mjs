@@ -28,6 +28,8 @@ const PATHS = {
   mandate: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 8h9M7.5 11h6"/><circle cx="14.5" cy="16" r="3"/><path d="m13.2 16 1 1 1.8-2"/>',
   // 12/03 처벌불원서: 문서 + 확인 표시
   nonpunish: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 7.5h9M7.5 10.5h9M7.5 13.5h5"/><path d="M14 17.2l1.6 1.6 3-3.2"/>',
+  // 12/11 고소장: 문서 + 느낌표
+  complaint: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 7.5h9M7.5 10.5h5"/><path d="M15.5 12.5v3.2"/><circle cx="15.5" cy="18" r=".6"/>',
   // 12/09 임대차계약서: 집 + 문서
   lease: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><rect x="9" y="12.5" width="6" height="7.5" rx="1"/><path d="M10.8 15h2.4M10.8 17h2.4"/>',
   // 12/09 탄원서: 편지 + 손

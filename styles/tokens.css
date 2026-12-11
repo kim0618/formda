@@ -1963,3 +1963,47 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 /* 무상임대차 한 장 */
 .ls-free { font-size: 12.3px; line-height: 1.7; }
 .ls-free .ls-cl { margin-bottom: 7px; }
+
+/* ===== 12/11 고소장 (legal variant 'complaint') - 경찰 고소장 표준서식 모양. 표는 임대차계약서(.ls-tbl)와 같은 회색 머리칸 ===== */
+.cp-page { font-size: 12.6px; line-height: 1.65; }
+.cp-title { font-size: 28px; letter-spacing: 10px; margin: 0 0 4px; }
+.cp-h { font-size: 13.5px; font-weight: 700; margin: 12px 0 5px; }
+.cp-hs { font-size: 11px; font-weight: 400; color: #4b5563; }
+.cp-hn { font-size: 10.4px; line-height: 1.55; color: #4b5563; margin: -2px 0 6px; }
+.cp-hn-r { margin-top: 6px; }
+.cp-tbl th { font-size: 11.5px; }
+.cp-ths { font-size: 9.5px; font-weight: 400; color: #4b5563; }
+.cp-c1 { width: 96px; } .cp-c3 { width: 96px; }
+.cp-note { font-size: 10px; color: #6b7280; margin-left: 4px; }
+.cp-etc { min-height: 54px; height: 54px; vertical-align: top !important; white-space: pre-wrap; }
+.cp-box { border: 1px solid #9aa1ad; padding: 8px 10px; white-space: pre-wrap; margin: 0 0 6px; overflow-wrap: anywhere; }
+.cp-aim { font-size: 13.5px; padding: 12px; }
+.cp-facts { min-height: 640px; line-height: 1.8; }
+.cp-reason { min-height: 150px; line-height: 1.8; }
+.cp-ev { line-height: 1.9; }
+.cp-ind { padding-left: 18px; color: #374151; }
+.cp-rel td { font-size: 11.8px; }
+.cp-relx { height: 40px; vertical-align: top !important; white-space: pre-wrap; }
+.cp-etc8 { min-height: 60px; }
+.cp-oath { margin: 14px 0 4px; padding: 10px 12px; border: 1px solid #d5d8de; background: #f8f9fb; font-size: 12.4px; line-height: 1.7; }
+.cp-oath-t { font-weight: 700; margin-bottom: 2px; }
+.cp-date { margin: 14px 0 10px; font-size: 14px; }
+.cp-sign { text-align: right; font-size: 14.5px; margin: 6px 4px 0; }
+.cp-sign .lg-sign { font-weight: 600; min-width: 150px; max-width: 100%; justify-content: flex-end; }
+.cp-sign .cp-nm { min-width: 0; overflow-wrap: anywhere; }
+.cp-in { font-size: 12px; font-weight: 400; color: #555; margin-left: 10px; }
+.cp-recv { overflow-wrap: anywhere; margin-top: auto; padding-top: 16px; text-align: center; font-size: 19px; font-weight: 700; letter-spacing: 3px; }
+.cp-ax-t { text-align: center; font-size: 17px; font-weight: 800; border: 2px solid #1f2430; padding: 7px; margin: 0 0 8px; }
+.cp-cn { width: 46px; } .cp-cw { width: 110px; } .cp-cs { width: 196px; }
+.cp-ctr { text-align: center; }
+.cp-sub2 { font-size: 11px; white-space: nowrap; }
+.cp-wwhat { height: 48px; vertical-align: top !important; white-space: pre-wrap; }
+.cp-evx { min-height: 60px; }
+/* 입력 화면 */
+.cp-evh { font-size: 13px; font-weight: 700; margin: 14px 0 6px; color: #374151; }
+.cp-evrow { display: grid; grid-template-columns: 18px 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 4px; }
+.cp-evrow .field { margin: 0; }
+.cp-evn { font-size: 12px; color: #6b7280; padding-bottom: 10px; }
+.cp-evs { padding-bottom: 6px; flex-wrap: nowrap; }
+.cp-glaw { display: inline-block; margin-top: 4px; color: #7c2d12; }
+@media (max-width: 600px) { .cp-evrow { grid-template-columns: 18px 1fr 1fr; } .cp-evs { grid-column: 2 / 4; } }

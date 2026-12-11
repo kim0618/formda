@@ -1340,8 +1340,92 @@
         '<li>확정일자를 받으려면 계약서가 두 장 이상일 때 <b>장마다 간인</b>을 하고, 글자가 이어져야 할 곳에 빈 공간이 있으면 직선이나 사선을 그어 다른 글자가 없음을 표시하고, 고친 곳에는 여백에 고친 글자 수를 적고 서명이나 날인을 해야 합니다.</li>' +
       '</ul></div>';
   }
+  // 12/11 고소장. 칸 = 경찰 고소장 표준서식 1~8항 + 별지. 죄명 칩은 고소취지 죄명을 채우고 경찰 간이고소장(사기·폭행·모욕명예훼손)의 확인 질문을 안내로 보여 준다
+  function complaintForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var ta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
+    var crimes = ['사기', '폭행', '모욕', '명예훼손', '협박', '횡령'];
+    var evRow = function (pre, i, l2) {
+      var g = pre === 'cpD' ? '증거서류 ' : '증거물 ', aria = function (h, k) { return h.replace('<input id="f-' + k + '"', '<input aria-label="' + g + i + ' ' + (k.slice(-1) === 'N' ? '증거' : l2) + '" id="f-' + k + '"'); };
+      return '<div class="cp-evrow"><span class="cp-evn">' + i + '</span>' + aria(lf(pre + i + 'N', i === 1 ? '증거' : '', i === 1 ? (pre === 'cpD' ? '예: 계좌이체 내역' : '예: 휴대전화(대화 원본)') : ''), pre + i + 'N') +
+        aria(lf(pre + i + 'W', i === 1 ? l2 : '', i === 1 ? (pre === 'cpD' ? '예: △△은행' : '예: 고소인') : ''), pre + i + 'W') +
+        '<div class="aw-chips small cp-evs">' + pick(pre + i + 'S', 'now', '접수 때 제출') + pick(pre + i + 'S', 'later', '수사 중 제출') + '</div></div>';
+    };
+    return '' +
+      '<div class="form-sec"><h2>내는 곳</h2>' +
+        lf('cpTo', '경찰서 이름', '예: 서울○○경찰서') +
+        '<p class="field-help">고소는 서면이나 말로 <b>사법경찰관</b>에게 합니다(형사소송법 제237조, 2026. 10. 2. 시행). 경찰서 민원실에 직접 내거나 출석이 어려우면 우편으로 보낼 수 있고(서울경찰청 안내), 경찰은 관할과 상관없이 고소를 접수합니다(범죄수사규칙 제49조). 모르면 가까운 경찰서 이름을 적으세요. 문서 맨 아래 "○○경찰서 귀중"에 들어갑니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>1. 고소인 (피해자)</h2>' +
+        '<div class="row2">' + lf('cpName', '성명 (필수)', '김민지') + lf('cpId', '주민등록번호', '예: 950314-2******') + '</div>' +
+        lf('cpAddr', '주소 (현 거주지)', '서울특별시 ○○구 ...') +
+        '<div class="row2">' + lf('cpJob', '직업 (선택)', '회사원') + lf('cpOffice', '사무실 주소 (선택)', '') + '</div>' +
+        '<div class="row2">' + lf('cpTel', '휴대폰', '010-0000-0000') + lf('cpTel2', '자택·사무실 전화 (선택)', '') + '</div>' +
+        lf('cpEmail', '이메일 (선택)', '') +
+        sealField(cfg, '도장 이미지 (선택)') +
+        '<p class="field-help">표준서식은 고소인이 <b>직접 자필로 서명하고 도장(또는 지장)</b>을 찍게 되어 있습니다. 도장 이미지를 넣었더라도 출력한 뒤 이름 옆에 직접 서명하세요.</p>' +
+        '<div class="field"><label>대리인에 의한 고소</label><div class="aw-chips small">' + pick('cpAgType', 'none', '본인이 고소') + pick('cpAgType', 'legal', '법정대리인 (미성년자의 부모 등)') + pick('cpAgType', 'attorney', '변호사 고소대리') + '</div>' +
+          '<p class="field-help">고소인 칸에는 피해자 본인을 적습니다. 부모나 변호사가 대신 내면 여기서 고르세요. 그 밖의 사람(가족 등)이 대신 내려면 고소인 본인의 위임장과 인감증명서를 붙입니다(경찰수사규칙 제23조, 경찰 위임장 서식).</p></div>' +
+        '<div id="cpAgBox" style="display:none"><div class="row2">' + lf('cpAgName', '대리인 성명', '이름만 (예: 김정수)') + lf('cpAgTel', '대리인 연락처', '') + '</div>' +
+          '<p class="field-help">법정대리인은 가족관계증명서처럼 관계를 증명하는 서류를, 변호사는 위임장(선임을 증명하는 서류)을 붙여야 합니다(표준서식 안내, 경찰수사규칙 제23조). 대리인은 문서 아래 "제출인"란에도 들어갑니다.</p></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>2. 피고소인 (상대방)</h2>' +
+        '<div class="row2">' + lf('cxName', '성명', '모르면 비워 두세요') + lf('cxId', '주민등록번호 (아는 경우)', '') + '</div>' +
+        lf('cxAddr', '주소 (아는 경우)', '') +
+        '<div class="row2">' + lf('cxJob', '직업 (아는 경우)', '') + lf('cxOffice', '사무실 주소 (아는 경우)', '') + '</div>' +
+        '<div class="row2">' + lf('cxTel', '휴대폰 (아는 경우)', '') + lf('cxTel2', '다른 전화 (아는 경우)', '') + '</div>' +
+        lf('cxEmail', '이메일 (아는 경우)', '') +
+        ta('cxEtc', '기타사항', 3, '이름을 모르면 성별·외모·인상착의, 온라인이면 사이트·아이디(닉네임)·계좌번호처럼 상대를 특정할 정보를 적으세요.', '모르는 칸은 비워 두면 됩니다. 상대가 여러 명이면 기타사항에 나머지 사람을 적으세요.') +
+      '</div>' +
+      '<div class="form-sec"><h2>3. 고소취지 (죄명)</h2>' +
+        '<div class="field"><label>죄명 (필수)</label><input id="f-cpCrime" placeholder="예: 사기" oninput="Formda.app.onField(\'cpCrime\', this.value)">' +
+          '<div class="aw-chips small" style="margin-top:8px">' + crimes.map(function (c) { return pick('cpCrime', c, c); }).join('') + '</div>' +
+          '<p class="field-help">문서에는 "고소인은 피고소인을 <b>○○죄</b>로 고소하오니 처벌하여 주시기 바랍니다."로 들어갑니다. 죄명을 정확히 몰라도 괜찮습니다. 수사기관이 범죄사실을 보고 판단합니다. 여러 개면 쉼표로 나눠 적으세요.</p>' +
+          '<div class="np-guide" id="cpGuideBox" style="display:none"></div></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>4. 범죄사실</h2>' +
+        ta('cpFacts', '범죄사실 (필수)', 9, '언제(일시), 어디서(장소), 누가, 어떤 방법으로, 어떤 결과(피해)가 생겼는지 차례로 적으세요.', '알고 있는 지식·경험과 증거로 사실이라고 볼 수 있는 내용만 적으세요. 추측이나 감정 표현은 고소이유에 짧게 적는 편이 낫습니다. 문서 둘째 장에 들어가며, 한 장을 넘으면 더 입력되지 않습니다. 길면 핵심만 적고 끝에 "자세한 경위는 별지와 같습니다"라고 쓴 뒤 따로 적은 종이를 붙이세요.') +
+      '</div>' +
+      '<div class="form-sec"><h2>5. 고소이유</h2>' +
+        ta('cpReason', '고소이유 (선택)', 4, '범행 경위와 정황, 고소하게 된 동기와 사유를 간략히 적으세요.', '') +
+      '</div>' +
+      '<div class="form-sec"><h2>6. 증거자료</h2>' +
+        '<div class="aw-chips small">' + pick('cpEv', 'none', '진술 외 증거 없음') + pick('cpEv', 'yes', '증거 있음 (별지 목록 붙이기)') + '</div>' +
+        '<div id="cpEvBox" style="display:none">' +
+          '<p class="field-help">별지 "증거자료 세부 목록"이 마지막 장에 붙습니다. 증거는 고소장과 함께 내거나 경찰서 출석 조사 때 낼 수 있습니다.</p>' +
+          '<div class="cp-evh">인적증거 (목격자·참고인, 선택)</div>' +
+          '<div class="row2">' + lf('cpWName', '성명', '') + lf('cpWId', '주민등록번호 (아는 경우)', '') + '</div>' +
+          lf('cpWAddr', '주소', '') +
+          '<div class="row2">' + lf('cpWJob', '직업', '') + lf('cpWTel', '전화', '') + '</div>' +
+          ta('cpWWhat', '입증하려는 내용', 2, '예: 폭행 장면을 바로 옆에서 봄. 연락처를 모르면 성별·외모를 적으세요.', '') +
+          '<div class="cp-evh">증거서류 (진술서·차용증·각서·금융거래내역·진단서 등)</div>' + [1, 2, 3, 4, 5].map(function (i) { return evRow('cpD', i, '작성자'); }).join('') +
+          '<div class="cp-evh">증거물 (휴대전화·사진·영상 등)</div>' + [1, 2, 3, 4, 5].map(function (i) { return evRow('cpO', i, '소유자'); }).join('') +
+          ta('cpEvEtc', '기타 증거 (선택)', 2, '', '') +
+        '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>7. 관련사건의 수사·재판 여부</h2>' +
+        '<div class="field"><label>① 같은 내용으로 다른 수사기관(경찰서, 중대범죄수사청, 2026년 10월 1일까지의 검찰청 등)에 고소한 적이 있나요? (필수)</label><div class="aw-chips small">' + pick('cpDup', 'no', '없습니다') + pick('cpDup', 'yes', '있습니다') + '</div></div>' +
+        '<div class="field"><label>② 관련 사건이나 공범을 다른 수사기관(공소청 포함)에서 수사 중인가요? (필수)</label><div class="aw-chips small">' + pick('cpRel', 'no', '수사 중이 아닙니다') + pick('cpRel', 'yes', '수사 중입니다') + '</div></div>' +
+        '<div class="field"><label>③ 이 일로 법원에서 민사소송 중인가요?</label><div class="aw-chips small">' + pick('cpCivil', 'no', '아닙니다') + pick('cpCivil', 'yes', '민사소송 중입니다') + '</div></div>' +
+        '<p class="field-help np-warnline" id="cpDupWarn" style="display:none"></p>' +
+        ta('cpRelEtc', '기타사항 (선택)', 2, '수사·재판 중이면 어느 수사기관·법원인지 아는 범위에서 적으세요.', '①, ②는 표준서식에서 반드시 표시하게 되어 있습니다. 문서의 "다른 수사기관"은 경찰 서식의 "검찰청 또는 경찰서"를 2026년 10월 검찰청 폐지에 맞춰 중대범죄수사청 고소장 서식의 표현으로 바꾼 것입니다.') +
+      '</div>' +
+      '<div class="form-sec"><h2>8. 기타·작성일</h2>' +
+        ta('cpEtc', '기타 (선택)', 2, '', '') +
+        lf('date', '작성일 (제출일)', '', 'date') +
+        '<p class="field-help">표준서식은 고소장 제출일을 적고, 고소인이 <b>직접 자필로 서명하고 도장(또는 지장)</b>을 찍게 되어 있습니다. 출력한 뒤 서명하세요.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>내기 전에 꼭 확인하세요</h2><ul class="np-warn">' +
+        '<li>다른 사람이 형사처분을 받게 할 목적으로 <b>거짓 사실을 고소하면 무고죄</b>(10년 이하의 징역 또는 1천500만원 이하의 벌금)로 처벌됩니다(형법 제156조). 고소장 끝의 진실확약도 이 내용입니다.</li>' +
+        '<li>고소장이라는 이름으로 내도 ① 내용이 분명하지 않거나 구체적 사실이 없을 때 ② 처벌을 원한다는 뜻이 없을 때 ③ 본인 뜻인지 확인되지 않을 때 ④ 같은 사실로 두 번 고소했을 때는 <b>진정</b>으로 처리될 수 있습니다(경찰수사규칙 제21조 제2항).</li>' +
+        '<li><b>친고죄</b>(모욕, 사자 명예훼손, 비밀침해 등)는 범인을 알게 된 날부터 <b>6개월</b>이 지나면 고소할 수 없습니다(형사소송법 제230조).</li>' +
+        '<li>자기나 배우자의 부모·조부모 같은 직계존속은 원칙적으로 고소할 수 없습니다(형사소송법 제224조). 다만 성폭력·가정폭력·아동학대 범죄와 친족 사이의 재산범죄(사기·횡령 등)는 고소할 수 있습니다(성폭력처벌법 제18조, 가정폭력처벌법 제6조 제2항, 아동학대처벌법 제10조의4 제2항, 형법 제328조). 재산범죄는 2024년 6월 27일 이후에 저지른 일부터 적용됩니다.</li>' +
+        '<li>고소한 뒤 경찰은 수리한 날부터 3개월 안에 수사를 마치고 송치 여부를 정해야 하며, 송치하지 않으면 그 이유를 서면으로 알려 줍니다. 결정에 이의가 있으면 통지를 받은 날부터 3개월 안에 이의신청을 할 수 있습니다(형사소송법 제238조·제245조의6·제245조의7).</li>' +
+      '</ul></div>';
+  }
   function legalForm(cfg) {
     if (cfg.variant === 'lease') return leaseForm(cfg);
+    if (cfg.variant === 'complaint') return complaintForm(cfg);
     if (cfg.variant === 'nonpros') return nonprosForm(cfg);
     if (cfg.variant === 'petition') return petitionForm(cfg);
     if (cfg.variant === 'pledge') {

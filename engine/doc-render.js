@@ -2191,6 +2191,125 @@
     if (state.lsAnnex2 === 'on') pages.push(lsAnnex2(state));
     return pages;
   }
+  // ===== 12/11 고소장 (legal variant 'complaint') =====
+  // 구조 = 경찰민원24 [수사] 고소장 표준서식(1~8항 + 진실확약 + 별지 증거자료 세부 목록, 원문 ~/notes/formda-criminal/police_forms/고소장_pdf.txt).
+  // 일부러 바꾼 곳: ① 7항 ①·②의 "검찰청(이나) 경찰서" → "다른 수사기관" (2026. 10. 2. 공소청은 고소를 받지 않음(공소청사건사무규칙 9조③), 중대범죄수사청 고소장 서식의 개정 표현 그대로, ~/notes/formda-complaint/web/중수청_고소장서식/)
+  // ② 별지 증거 줄은 1~3줄 + 4·5번째는 입력(또는 제출 유무 선택)한 데까지, 순번은 입력 칸 번호 그대로 ③ 칸이 빠듯한 원문 4쪽을 3쪽(+별지)으로: 1쪽 1~3항, 2쪽 4~5항, 3쪽 6~8항·확약·서명
+  // ④ 전화 "(휴대폰)(자택)(사무실)" 세 자리는 휴대폰 + 다른 전화 한 칸("자택·사무실", 비우면 생략), 별지 인적증거 주소 "자택 : / 직장 :"은 한 칸 ⑤ 출처 줄은 짧게(바꾼 사유는 입력 화면 7항 안내에)
+  function cpCk(on) { return on ? '■' : '□'; }
+  function cpAg(v) { return esc(String(v == null ? '' : v).trim()) || '　　　　'; }   // 대리인 칸: 비면 서식처럼 빈 칸 너비
+  function cpV(v) { return esc(String(v == null ? '' : v).trim()) || '&nbsp;'; }
+  function cpPerson(s, p, who) {
+    return '<table class="ls-tbl cp-tbl"><colgroup><col class="cp-c1"><col><col class="cp-c3"><col></colgroup><tbody>' +
+      '<tr><th>성　　명' + (who === 'cp' ? '<br><span class="cp-ths">(상호·대표자)</span>' : '') + '</th><td>' + cpV(s[p + 'Name']) + '</td><th>주민등록번호' + (who === 'cp' ? '<br><span class="cp-ths">(법인등록번호)</span>' : '') + '</th><td>' + cpV(s[p + 'Id']) + '</td></tr>' +
+      '<tr><th>주　　소' + (who === 'cp' ? '<br><span class="cp-ths">(주사무소 소재지)</span>' : '') + '</th><td colspan="3">' + cpV(s[p + 'Addr']) + '<span class="cp-note">(현 거주지)</span></td></tr>' +
+      '<tr><th>직　　업</th><td>' + cpV(s[p + 'Job']) + '</td><th>사무실 주소</th><td>' + cpV(s[p + 'Office']) + '</td></tr>' +
+      '<tr><th>전　　화</th><td colspan="3">' + cpV(s[p + 'Tel']) + '<span class="cp-note">(휴대폰)</span>' + (String(s[p + 'Tel2'] || '').trim() ? '　' + esc(s[p + 'Tel2']) + '<span class="cp-note">(자택·사무실)</span>' : '') + '</td></tr>' +
+      '<tr><th>이 메 일</th><td colspan="3">' + cpV(s[p + 'Email']) + '</td></tr>' +
+      (who === 'cp'
+        ? '<tr><th>대리인에 의한<br>고소</th><td colspan="3">' +
+            cpCk(s.cpAgType === 'legal') + ' 법정대리인 (성명 : ' + (s.cpAgType === 'legal' ? cpAg(s.cpAgName) : '　　　　') + ', 연락처 ' + (s.cpAgType === 'legal' ? cpAg(s.cpAgTel) : '　　　　') + ')<br>' +
+            cpCk(s.cpAgType === 'attorney') + ' 고소대리인 (성명 : 변호사 ' + (s.cpAgType === 'attorney' ? cpAg(String(s.cpAgName || '').replace(/^\s*변호사\s*/, '')) : '　　　　') + ', 연락처 ' + (s.cpAgType === 'attorney' ? cpAg(s.cpAgTel) : '　　　　') + ')</td></tr>'
+        : '<tr><th>기타사항</th><td colspan="3" class="cp-etc">' + (String(s.cxEtc || '').trim() ? esc(s.cxEtc) : '&nbsp;') + '</td></tr>') +
+      '</tbody></table>';
+  }
+  // 죄명: 쉼표·가운뎃점으로 여럿이면 각각. 이미 "죄"로 끝나거나 특별법 죄명("…법위반", "…위반(명예훼손)")이면 "죄"를 붙이지 않는다
+  // "… 등"으로 끝나도 "죄"를 붙이지 않는다. 조사는 마지막 한글 글자 받침으로 "으로/로"(받침 ㄹ은 "로")
+  function cpCrime(s) {
+    var parts = String(s.cpCrime || '').split(/\s*[,，·ㆍ]\s*/).map(function (c) { c = c.trim(); var b = c.replace(/죄$/, '').trim(); return /(위반(\([^)]*\))?|\s등)$/.test(c) ? c : b ? b + '죄' : ''; }).filter(Boolean);
+    var t = parts.length ? parts.join(', ') : '○○죄';
+    var h = t.replace(/[^가-힣]+$/, '').slice(-1), jo = '로';
+    if (h) { var jj = (h.charCodeAt(0) - 0xAC00) % 28; if (jj && jj !== 8) jo = '으로'; }
+    return { t: esc(t), jo: jo };
+  }
+  function cpPage1(s) {
+    return '<div class="lg-page ls-page cp-page">' +
+      '<div class="ls-title cp-title">고　소　장</div>' +
+      '<div class="ls-sub ls-ctr">(고소장 기재사항 중 * 표시된 항목은 반드시 기재하여야 합니다.)</div>' +
+      '<div class="cp-h">1. 고소인*</div>' + cpPerson(s, 'cp', 'cp') +
+      '<div class="cp-hn">※ 고소인이 법인 또는 단체인 경우에는 상호 또는 단체명, 대표자, 법인등록번호(또는 사업자등록번호), 주된 사무소의 소재지, 전화 등 연락처를 기재해야 하며, 법인의 경우에는 법인등기부 등본이 첨부되어야 합니다.<br>※ 미성년자의 친권자 등 법정대리인이 고소하는 경우 및 변호사에 의한 고소대리의 경우 법정대리인 관계, 변호사 선임을 증명할 수 있는 서류를 첨부하시기 바랍니다.</div>' +
+      '<div class="cp-h">2. 피고소인*</div>' + cpPerson(s, 'cx', 'cx') +
+      '<div class="cp-hn">※ 피고소인에 대해 알고 있는 사항을 기재하여 주시기 바랍니다. 피고소인 인적사항 중 모르는 사항은 기재하지 않으셔도 되며, 피고소인 이름도 알지 못하는 경우 기타사항에 피고소인의 성별, 특징적 외모, 인상착의 등을 구체적으로 기재하시기 바랍니다.</div>' +
+      '<div class="cp-h">3. 고소취지* <span class="cp-hs">(죄명 및 피고소인에 대한 처벌의사 기재)</span></div>' +
+      '<div class="cp-box cp-aim">고소인은 피고소인을 <b>' + cpCrime(s).t + '</b>' + cpCrime(s).jo + ' 고소하오니 처벌하여 주시기 바랍니다.*</div>' +
+    '</div>';
+  }
+  function cpPage2(s) {
+    var f = String(s.cpFacts || '').trim(), r = String(s.cpReason || '').trim();
+    return '<div class="lg-page ls-page cp-page">' +
+      '<div class="cp-h">4. 범죄사실*</div>' +
+      '<div class="cp-box cp-facts">' + (f ? esc(f) : '&nbsp;') + '</div>' +
+      '<div class="cp-hn">※ 범죄사실은 형법 등 처벌법규에 해당하는 사실에 대하여 일시, 장소, 범행방법, 결과 등을 구체적으로 특정하여 기재해야 하며, 고소인이 알고 있는 지식과 경험, 증거에 의해 사실로 인정되는 내용을 기재하여야 합니다.</div>' +
+      '<div class="cp-h">5. 고소이유</div>' +
+      '<div class="cp-box cp-reason">' + (r ? esc(r) : '&nbsp;') + '</div>' +
+      '<div class="cp-hn">※ 고소이유에는 피고소인의 범행 경위 및 정황, 고소를 하게 된 동기와 사유 등 범죄사실을 뒷받침하는 내용을 간략, 명료하게 기재해야 합니다.</div>' +
+    '</div>';
+  }
+  function cpYn(v, y, n) { return y + ' ' + cpCk(v === 'yes') + ' / ' + n + ' ' + cpCk(v === 'no'); }
+  function cpPage3(s, cfg) {
+    var ev = s.cpEv === 'yes', ag = s.cpAgType === 'legal' || s.cpAgType === 'attorney';
+    var to = String(s.cpTo || '').trim();
+    return '<div class="lg-page ls-page cp-page">' +
+      '<div class="cp-h">6. 증거자료 <span class="cp-hs">(■ 해당란에 체크하여 주시기 바랍니다)</span></div>' +
+      '<div class="cp-box cp-ev">' + cpCk(s.cpEv === 'none') + ' 고소인은 고소인의 진술 외에 제출할 증거가 없습니다.<br>' +
+        cpCk(ev) + ' 고소인은 고소인의 진술 외에 제출할 증거가 있습니다.<br><span class="cp-ind">☞ 제출할 증거의 세부내역은 별지를 작성하여 첨부합니다.</span></div>' +
+      '<div class="cp-h">7. 관련사건의 수사 및 재판 여부* <span class="cp-hs">(■ 해당란에 체크하여 주시기 바랍니다)</span></div>' +
+      '<table class="ls-tbl cp-tbl cp-rel"><colgroup><col class="cp-c1"><col></colgroup><tbody>' +
+        '<tr><th>① 중복 고소<br>여부</th><td>본 고소장과 같은 내용의 고소장을 다른 수사기관에 제출하거나 제출하였던 사실이 ' + cpYn(s.cpDup, '있습니다', '없습니다') + '</td></tr>' +
+        '<tr><th>② 관련 형사사건<br>수사 유무</th><td>본 고소장에 기재된 범죄사실과 관련된 사건 또는 공범에 대하여 다른 수사기관에서 ' + cpYn(s.cpRel, '수사 중에 있습니다', '수사 중에 있지 않습니다') + '</td></tr>' +
+        '<tr><th>③ 관련 민사소송<br>유무</th><td>본 고소장에 기재된 범죄사실과 관련된 사건에 대하여 법원에서 ' + cpYn(s.cpCivil, '민사소송 중에 있습니다', '민사소송 중에 있지 않습니다') + '</td></tr>' +
+        '<tr><th>기타사항</th><td class="cp-relx">' + (String(s.cpRelEtc || '').trim() ? esc(s.cpRelEtc) : '&nbsp;') + '</td></tr>' +
+      '</tbody></table>' +
+      '<div class="cp-hn">※ ①, ②항은 반드시 표시하여야 하며, 만일 본 고소내용과 동일한 사건 또는 관련 형사사건이 수사·재판 중이라면 어느 수사기관에서 수사 중인지, 어느 법원에서 재판 중인지 아는 범위에서 기타사항 난에 기재하여야 합니다.</div>' +
+      '<div class="cp-h">8. 기타</div>' +
+      '<div class="cp-box cp-etc8">' + (String(s.cpEtc || '').trim() ? esc(s.cpEtc) : '&nbsp;') + '</div>' +
+      '<div class="cp-oath"><div class="cp-oath-t">(고소내용에 대한 진실확약)</div>본 고소장에 기재한 내용은 고소인이 알고 있는 지식과 경험을 바탕으로 모두 사실대로 작성하였으며, 만일 허위사실을 고소하였을 때에는 형법 제156조 무고죄로 처벌받을 것임을 서약합니다.</div>' +
+      '<div class="ls-date cp-date">' + (s.date ? korDate(s.date) : blankDate()) + '*</div>' +
+      '<div class="cp-sign">고소인　<span class="lg-sign"><span class="cp-nm">' + cpV(s.cpName) + '</span>' + (cfg.showSeal && s.sealImg ? sealHTML(s, cfg) : '<span class="cp-in">(인)</span>') + '*</span></div>' +
+      '<div class="cp-sign">제출인　<span class="lg-sign"><span class="cp-nm">' + (ag ? cpV(s.cpAgName) : '　　　　') + '</span><span class="cp-in">(인)</span></span></div>' +
+      '<div class="cp-hn cp-hn-r">※ 고소장 제출일을 기재하여야 하며, 고소인 난에는 고소인이 직접 자필로 서명 날(무)인 해야 합니다. 또한 법정대리인이나 변호사에 의한 고소대리의 경우에는 제출인을 기재하여야 합니다.</div>' +
+      '<div class="cp-recv">' + (to ? esc(to) : '○○경찰서') + ' 귀중</div>' +
+      '<div class="cp-hn cp-hn-r">※ 고소장은 가까운 경찰서에 제출하셔도 됩니다.</div>' +
+      '<div class="ls-src">경찰청 고소장 표준서식(경찰민원24)을 바탕으로 작성</div>' +
+    '</div>';
+  }
+  function cpAnnex(s) {
+    var row3 = function (pre, label2) {
+      var out = '', last = 3;
+      for (var j = 4; j <= 5; j++) if (String(s[pre + j + 'N'] || '').trim() || String(s[pre + j + 'W'] || '').trim() || s[pre + j + 'S']) last = j;
+      for (var i = 1; i <= last; i++) {
+        var nm = String(s[pre + i + 'N'] || '').trim(), w = String(s[pre + i + 'W'] || '').trim(), st = s[pre + i + 'S'];
+        out += '<tr><td class="cp-ctr">' + i + '</td><td>' + (nm ? esc(nm) : '&nbsp;') + '</td><td>' + (w ? esc(w) : '&nbsp;') + '</td><td class="cp-sub2">' +
+          cpCk(st === 'now') + ' 접수시 제출　' + cpCk(st === 'later') + ' 수사 중 제출</td></tr>';
+      }
+      return '<table class="ls-tbl cp-tbl"><colgroup><col class="cp-cn"><col><col class="cp-cw"><col class="cp-cs"></colgroup><tbody>' +
+        '<tr><th>순번</th><th>증거</th><th>' + label2 + '</th><th>제출 유무</th></tr>' + out + '</tbody></table>';
+    };
+    return '<div class="lg-page ls-page cp-page cp-annex">' +
+      '<div class="cp-ax-t">별지 : 증거자료 세부 목록</div>' +
+      '<div class="ls-sub ls-ctr">(범죄사실 입증을 위해 제출하려는 증거에 대하여 아래 각 증거별로 해당 난을 구체적으로 작성해 주시기 바랍니다)</div>' +
+      '<div class="cp-h">1. 인적증거 <span class="cp-hs">(목격자, 기타 참고인 등)</span></div>' +
+      '<table class="ls-tbl cp-tbl"><colgroup><col class="cp-c1"><col><col class="cp-c3"><col></colgroup><tbody>' +
+        '<tr><th>성　　명</th><td>' + cpV(s.cpWName) + '</td><th>주민등록번호</th><td>' + cpV(s.cpWId) + '</td></tr>' +
+        '<tr><th>주　　소</th><td colspan="3">' + cpV(s.cpWAddr) + '</td></tr>' +
+        '<tr><th>직　　업</th><td>' + cpV(s.cpWJob) + '</td><th>전　　화</th><td>' + cpV(s.cpWTel) + '</td></tr>' +
+        '<tr><th>입증하려는<br>내용</th><td colspan="3" class="cp-wwhat">' + (String(s.cpWWhat || '').trim() ? esc(s.cpWWhat) : '&nbsp;') + '</td></tr>' +
+      '</tbody></table>' +
+      '<div class="cp-hn">※ 참고인의 인적사항과 연락처를 정확히 알 수 없으면 참고인을 특정할 수 있도록 성별, 외모 등을 \'입증하려는 내용\'란에 아는 대로 기재하시기 바랍니다.</div>' +
+      '<div class="cp-h">2. 증거서류 <span class="cp-hs">(진술서, 차용증, 각서, 금융거래내역서, 진단서 등)</span></div>' + row3('cpD', '작성자') +
+      '<div class="cp-hn">※ 증거란에 각 증거서류를 개별적으로 기재하고, 제출 유무란에는 고소장 접수시 제출하는지 또는 수사 중 제출할 예정인지 표시하시기 바랍니다.</div>' +
+      '<div class="cp-h">3. 증거물</div>' + row3('cpO', '소유자') +
+      '<div class="cp-hn">※ 증거란에 각 증거물을 개별적으로 기재하고, 소유자란에는 고소장 제출시 누가 소유하고 있는지, 제출 유무란에는 고소장 접수시 제출하는지 또는 수사 중 제출할 예정인지 표시하시기 바랍니다.</div>' +
+      '<div class="cp-h">4. 기타 증거</div>' +
+      '<div class="cp-box cp-evx">' + (String(s.cpEvEtc || '').trim() ? esc(s.cpEvEtc) : '&nbsp;') + '</div>' +
+    '</div>';
+  }
+  function renderComplaint(state, cfg, opts) {
+    var p = [cpPage1(state), cpPage2(state), cpPage3(state, cfg)];
+    if (opts && opts.single) return [p[0]];
+    if (state.cpEv === 'yes') p.push(cpAnnex(state));
+    return p;
+  }
   function legal(state, cfg, opts) {
     opts = opts || {};
     var inner;
@@ -2208,6 +2327,12 @@
       var lsp = renderLease(state, cfg, opts);
       if (lsp.length === 1) return wrap(lsp[0], opts);
       return '<div class="doc-pages">' + lsp.map(function (h) { return pageEl(h); }).join('') + '</div>';
+    }
+    else if (cfg.variant === 'complaint') {
+      // 12/11 고소장: 3쪽 + 별지 증거 목록(증거 있음일 때). 썸네일은 첫 장만
+      var cpp = renderComplaint(state, cfg, opts);
+      if (cpp.length === 1) return wrap(cpp[0], opts);
+      return '<div class="doc-pages">' + cpp.map(function (h) { return pageEl(h); }).join('') + '</div>';
     }
     else if (cfg.variant === 'contentproof') inner = renderContentProof(state, cfg);
     else if (cfg.variant === 'travelconsent') inner = renderTravelConsent(state, cfg);

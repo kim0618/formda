@@ -550,6 +550,11 @@
           'npBody', 'npDetail', 'mrName', 'mrRel', 'mrTel', 'sbName', 'sbRel', 'sbBirth', 'npAttach'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
         this.syncPick();
       }
+      // 12/11 고소장 칸
+      if (this.cfg && this.cfg.variant === 'complaint') {
+        ['cpTo', 'cpName', 'cpId', 'cpAddr', 'cpJob', 'cpOffice', 'cpTel', 'cpTel2', 'cpEmail', 'cpAgName', 'cpAgTel', 'cxName', 'cxId', 'cxAddr', 'cxJob', 'cxOffice', 'cxTel', 'cxTel2', 'cxEmail', 'cxEtc', 'cpCrime', 'cpFacts', 'cpReason', 'cpWName', 'cpWId', 'cpWAddr', 'cpWJob', 'cpWTel', 'cpWWhat', 'cpD1N', 'cpD1W', 'cpD2N', 'cpD2W', 'cpD3N', 'cpD3W', 'cpD4N', 'cpD4W', 'cpD5N', 'cpD5W', 'cpO1N', 'cpO1W', 'cpO2N', 'cpO2W', 'cpO3N', 'cpO3W', 'cpO4N', 'cpO4W', 'cpO5N', 'cpO5W', 'cpEvEtc', 'cpRelEtc', 'cpEtc'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        this.syncPick();
+      }
       // 12/09 임대차계약서 칸. 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
       if (this.cfg && this.cfg.variant === 'lease') {
         ['lsLlName', 'lsLlId', 'lsLlAddr', 'lsLlTel', 'lsTnName', 'lsTnId', 'lsTnAddr', 'lsTnTel', 'lsAgName', 'lsAgId', 'lsAgAddr', 'lsAddr', 'lsLandType', 'lsLandArea', 'lsBldg', 'lsBldgArea', 'lsPart', 'lsPartArea', 'lsRel', 'lsPrevFrom', 'lsPrevTo', 'lsTaxNote', 'lsSeniorNote', 'lsMidDate', 'lsBalDate', 'lsRentDay', 'lsAcct', 'lsMgVar', 'lsMoveIn', 'lsEnd', 'lsRepairWhat', 'lsRepairByEtc', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden', 'lsSp1Date', 'lsSp5When', 'lsSp5Dur', 'lsSpecial'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
@@ -822,6 +827,12 @@
             ptP1: '', ptP2: '', ptP3: '', ptP4: '', ptP5: '', ptP6: '', ptClose: '', ptAtt: '', ptAttEtc: '', ptList: '', ptListN: '',
             date: this.today(), sealImg: null,
           });
+        } else if (this.cfg.variant === 'complaint') {
+          // 내는 곳·증거·관련사건 선택은 다시 고르게 비우고, 대리인은 본인 고소로
+          var cpE = { cpAgType: 'none', cpEv: '', cpDup: '', cpRel: '', cpCivil: '', date: this.today(), sealImg: null };
+          ['cpTo', 'cpName', 'cpId', 'cpAddr', 'cpJob', 'cpOffice', 'cpTel', 'cpTel2', 'cpEmail', 'cpAgName', 'cpAgTel', 'cxName', 'cxId', 'cxAddr', 'cxJob', 'cxOffice', 'cxTel', 'cxTel2', 'cxEmail', 'cxEtc', 'cpCrime', 'cpFacts', 'cpReason', 'cpWName', 'cpWId', 'cpWAddr', 'cpWJob', 'cpWTel', 'cpWWhat', 'cpD1N', 'cpD1W', 'cpD2N', 'cpD2W', 'cpD3N', 'cpD3W', 'cpD4N', 'cpD4W', 'cpD5N', 'cpD5W', 'cpO1N', 'cpO1W', 'cpO2N', 'cpO2W', 'cpO3N', 'cpO3W', 'cpO4N', 'cpO4W', 'cpO5N', 'cpO5W', 'cpEvEtc', 'cpRelEtc', 'cpEtc'].forEach(function (k) { cpE[k] = ''; });
+          [1, 2, 3, 4, 5].forEach(function (i) { cpE['cpD' + i + 'S'] = ''; cpE['cpO' + i + 'S'] = ''; });
+          this.applyState(cpE);
         } else if (this.cfg.variant === 'lease') {
           this._lsKeep = null; this._lsCleared = true;   // 묶음별 보관을 버리고, 종류를 바꿔도 예시를 채우지 않게 표시
           // 직거래·중개 선택은 지금 고른 그대로(조항 구성이 그 선택에 맞춰져 있음). 표준 특약은 다시 기본(넣기)으로
@@ -953,7 +964,8 @@
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
     pickVal: function (id, v) {
       this.markInput();
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent' || id === 'acType' || id === 'acChk') && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if (this._reqWarned) for (var rq in this._reqWarned) { if (rq.split('|').indexOf(id) >= 0) { delete this._reqWarned[rq]; var rqe = document.getElementById('f-' + rq.split('|')[0]); if (rqe) rqe.classList.remove('need'); } }   // 칩으로 필수 칸(고소장 죄명 등)을 채우면 빨간 표시를 지운다
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || /^cp[DO][1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowPages();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -1053,6 +1065,27 @@
       if (a.length <= 1 && (b || []).length <= 1) return (a[0] == null ? 0 : a[0]) > ((b || [])[0] == null ? 0 : b[0]);
       for (var i = 0; i < a.length; i++) { var p0 = b && b[i] != null ? b[i] : -Infinity; if (a[i] > 2 && a[i] > p0) return true; }
       return false;
+    },
+    // 12/11 고소장: 대리인·증거 칸 보이기, 죄명별 안내(경찰 간이고소장 확인 질문 + 친고죄·반의사불벌죄), 중복 고소 경고
+    syncComplaint: function (st) {
+      var show = function (id, on) { var e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
+      show('cpAgBox', st.cpAgType === 'legal' || st.cpAgType === 'attorney');
+      show('cpEvBox', st.cpEv === 'yes');
+      var G = {
+        '사기': ['경찰 간이고소장(사기)이 묻는 것', '수법(중고거래·차용금·투자금·사칭 등), 피해를 당한 날짜와 장소, 피해 금액, 상대의 계좌번호·아이디(닉네임). 그리고 상대가 가족·친척인지, 함께 산 적이 있는지, 오래 알던 사이인지, 지금 연락이 되는지, 전에도 비슷한 거래가 있었는지, 재산 상황이나 갚을 방법을 말하며 믿어 달라고 했는지를 확인합니다.', '친족(8촌 이내 혈족·4촌 이내 인척·배우자) 사이의 사기는 고소가 있어야 처벌할 수 있어, 범인을 알게 된 날부터 6개월 안에 고소해야 합니다(형법 제328조·제354조, 형사소송법 제230조). 함께 살지 않는 친족 사이는 전에도 그랬고, 부모·자녀 같은 직계혈족·배우자·함께 사는 친족 사이는 2024년 6월 27일 이후 저지른 일부터 이 규정이 적용됩니다.'],
+        '폭행': ['경찰 간이고소장(폭행)이 묻는 것', '피해를 당한 날짜와 장소, 맞은 부위, 피해 상태(멍·출혈·골절 등), 폭행 방법(밀침·주먹·발·물건 등), 병원 치료 여부와 횟수, 함께 때렸는지(쌍방 여부), 목격자나 CCTV가 있었는지를 확인합니다.', '단순 폭행은 피해자가 처벌을 원하지 않으면 처벌할 수 없습니다(형법 제260조 제3항). 다쳐서 상해·폭행치상이 되거나 위험한 물건을 썼다면(특수폭행) 이 규정이 적용되지 않습니다(제257조·제261조·제262조). 치료를 받았다면 진단서를 증거로 내세요.'],
+        '모욕': ['경찰 간이고소장(모욕·명예훼손)이 묻는 것', '피해를 당한 날짜, 장소(직접 들음·인터넷·메신저·게임 채팅 등), 상대가 한 말을 <strong>그대로</strong>, 누가 들어도 고소인을 가리키는 말이었는지, 여러 사람이 보거나 들을 수 있었는지(1:1 대화였는지)를 확인합니다.', '모욕죄는 <strong>친고죄</strong>라 범인을 알게 된 날부터 6개월이 지나면 고소할 수 없습니다(형법 제311조·제312조 제1항, 형사소송법 제230조).'],
+        '명예훼손': ['경찰 간이고소장(모욕·명예훼손)이 묻는 것', '피해를 당한 날짜, 장소(직접 들음·인터넷·출판물·현수막 등), 상대가 말하거나 쓴 내용을 <strong>그대로</strong>, 그 내용이 사실인지 아닌지, 여러 사람이 보거나 들을 수 있었는지를 확인합니다.', '명예훼손죄는 피해자가 처벌을 원하지 않으면 처벌할 수 없습니다(형법 제312조 제2항). 비방할 목적으로 인터넷에 올린 글이면 정보통신망법 제70조가 적용될 수 있고, 이 죄도 피해자가 처벌을 원하지 않으면 처벌할 수 없습니다(같은 조 제3항). 돌아가신 분의 명예훼손은 친고죄입니다(형법 제312조 제1항).'],
+        '협박': ['적어 두면 좋은 것', '언제, 어떤 방법(말·문자·전화·메신저)으로, 어떤 해를 끼치겠다고 했는지 상대의 표현을 그대로 적고, 녹음·캡처가 있으면 증거로 내세요.', '협박죄는 피해자가 처벌을 원하지 않으면 처벌할 수 없습니다(형법 제283조 제3항). 흉기 같은 위험한 물건을 들거나 여럿이 위력을 보이며 협박했다면(특수협박, 제284조) 이 규정이 적용되지 않습니다.'],
+        '횡령': ['적어 두면 좋은 것', '무엇(돈·물건)을 언제, 어떤 약속으로 맡겼는지, 돌려 달라고 한 날짜와 상대의 대답을 차례로 적으세요.', '친족(8촌 이내 혈족·4촌 이내 인척·배우자) 사이의 횡령는 고소가 있어야 처벌할 수 있어, 범인을 알게 된 날부터 6개월 안에 고소해야 합니다(형법 제328조·제361조, 형사소송법 제230조). 함께 살지 않는 친족 사이는 전에도 그랬고, 부모·자녀 같은 직계혈족·배우자·함께 사는 친족 사이는 2024년 6월 27일 이후 저지른 일부터 이 규정이 적용됩니다.'],
+      };
+      var cr = String(st.cpCrime || '').trim().replace(/죄$/, ''), g = G[cr], gb = document.getElementById('cpGuideBox');
+      if (gb) { gb.innerHTML = g ? '<b>' + g[0] + '</b><br>' + g[1] + '<br><span class="cp-glaw">' + g[2] + '</span>' : ''; gb.style.display = g ? '' : 'none'; }
+      var dw = document.getElementById('cpDupWarn');
+      if (dw) {
+        var dt = st.cpDup === 'yes' ? '같은 사실로 이미 고소했다면 이중 고소로 보아 진정으로 처리될 수 있습니다(경찰수사규칙 제21조 제2항 제4호). 먼저 낸 사건의 진행 상황을 확인하세요. 전에 같은 일로 고소를 취소했다면 다시 고소할 수 없습니다(형사소송법 제232조).' : '';
+        dw.textContent = dt; dw.style.display = dt ? '' : 'none';
+      }
     },
     // 12/09 임대차계약서: 고른 것에 맞춰 칸을 보이고 숨기며, 잔금 자동 계산·신고 대상·갱신 5%·기간 안내
     syncLease: function (st) {
@@ -1267,8 +1300,10 @@
         if (lw) { lw.style.display = st.ptList === 'on' && nLn > 15 ? '' : 'none'; lw.textContent = nLn > 15 ? '연명부 한 장에는 15명까지 들어가요. ' + (nLn - 15) + '명은 문서에 들어가지 않았어요. 연명부를 한 장 더 출력해 직접 적어 주세요.' : ''; }
       }
       if (this.cfg && this.cfg.variant === 'lease') this.syncLease(st);
+      if (this.cfg && this.cfg.variant === 'complaint') this.syncComplaint(st);
       var bs = document.querySelectorAll('[data-pick]');
-      for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', st[bs[i].getAttribute('data-pick')] === bs[i].getAttribute('data-v'));
+      for (var i = 0; i < bs.length; i++) { var pk = bs[i].getAttribute('data-pick'), pv = st[pk]; if (pk === 'cpCrime') pv = String(pv || '').trim().replace(/죄$/, '');   // 고소장: "사기죄"로 직접 적어도 사기 칩에 불
+        bs[i].classList.toggle('on', pv === bs[i].getAttribute('data-v')); }
       var ms = document.querySelectorAll('[data-multi]');
       for (var mi = 0; mi < ms.length; mi++) ms[mi].classList.toggle('on', String(st[ms[mi].getAttribute('data-multi')] || '').split('|').indexOf(ms[mi].getAttribute('data-v')) >= 0);
       // 위임장: 공식 서식이 따로 있는 업무 안내, 가족관계증명서 위임장이 필요한 관계인지
@@ -1336,13 +1371,13 @@
       // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)
       // 안 넘친 상태에서 줄 수가 늘어난 입력(짧은 줄 여러 개 붙여 넣기)도 거부한다(12/09 재검증: 글자 수가 줄어 통과하던 문제)
       var sv = String(v == null ? '' : v), sp = String(prev == null ? '' : prev), nl = function (t) { return t.split('\n').length; };
-      if (this.overflowing() && (wasOver ? this.overflowGrew(ov0) : (sv.length >= sp.length || nl(sv) > nl(sp) || (this.cfg && this.cfg.variant === 'lease')))) {
+      if (this.overflowing() && (wasOver ? this.overflowGrew(ov0) : (sv.length >= sp.length || nl(sv) > nl(sp) || (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint'))))) {   // 임대차·고소장은 글자 수가 줄어도 넘치면 거부(붙여넣기 교체로 넘김 방지)
         this.state[id] = prev;
         this.setVal(id, prev == null ? '' : prev);
         this.renderDoc();
         this.toast(this.cfg && this.cfg.flow ? '한 번에 넣기엔 너무 긴 글이에요. 나눠서 넣거나 줄여 주세요.' : '문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.');
       }
-      if (this.cfg && this.cfg.variant === 'lease') this.syncPick();   // 기간·특약 날짜 경고
+      if (this.cfg && (this.cfg.variant === 'lease' || (this.cfg.variant === 'complaint' && id === 'cpCrime'))) this.syncPick();   // 기간·특약 날짜 경고, 고소장 죄명 안내
     },
     // 캡 걸린 자유 텍스트 영역이 max-height를 넘쳤는지
     overflowing: function () {
@@ -2141,8 +2176,8 @@
     },
     // 임대차계약서: 종류를 바꿔 한 장을 넘긴 채로 저장하면 아래가 잘린 계약서가 나온다 → 줄일 때까지 저장을 막는다(12/09)
     lsOverBlock: function () {
-      if (!(this.cfg && this.cfg.variant === 'lease') || !this.overflowing()) return false;
-      this.toast('문서가 A4 한 장을 넘어 아래가 잘립니다. 특약이나 내용 칸을 줄인 뒤 저장해 주세요.');
+      if (!(this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint')) || !this.overflowing()) return false;
+      this.toast(this.cfg.variant === 'lease' ? '문서가 A4 한 장을 넘어 아래가 잘립니다. 특약이나 내용 칸을 줄인 뒤 저장해 주세요.' : '문서가 A4 한 장을 넘어 아래가 잘립니다. 긴 칸을 줄인 뒤 저장해 주세요.');
       return true;
     },
     downloadPDF: function (btn) { if (!this.checkRequired()) return; if (this.lsOverBlock()) return; this.recordDocNo(); if (F.track) F.track('download_pdf', { doc_type: this.slug || this.docType }); this.trackCreate(); F.exporter.downloadPDF(this.dlName(), btn, (this.cfg.variant === 'award' && this.state.awOrient === 'land') ? [297, 210] : this.cfg.pageSize); },
