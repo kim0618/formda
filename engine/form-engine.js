@@ -1202,10 +1202,75 @@
   }
   // 차용증 / 위임장 (legal) - cfg.variant로 분기
   // 12/09 임대차계약서(전세·월세·무상). 표준계약서 칸 순서대로 입력, 문서 아래쪽(특약·별지)은 뒤 섹션
+  // 12/11 농지 임대차: 농식품부 농지 임대차 계약서 양식(2022. 8. 10. 게시) 칸 순서. 맨 위에서 농지법 제23조 허용 사유부터 고른다
+  function lsFarmForm(pick, money, ta) {
+    return '<div class="form-sec"><h2>농지를 빌려줄 수 있는 사유</h2>' +
+        '<p class="field-help">농지는 농지법 제23조가 정한 경우에만 빌려주거나 무상으로 쓰게 할 수 있습니다. 해당하는 것을 고르세요. 고른 사유는 계약서에 들어가지 않습니다. 이 양식은 임차료를 받는 임대차용입니다. 무상으로 쓰게 할 때(사용대차)도 같은 허용 사유가 필요하며, 계약서는 따로 써야 합니다.</p>' +
+        '<div class="aw-chips small np-chips">' +
+          pick('lsFmWhy', 'temp', '질병·징집·취학·공직취임 등으로 잠시 농사를 못 지음') +
+          pick('lsFmWhy', 'old', '60세 이상, 5년 넘게 직접 농사지은 농지') +
+          pick('lsFmWhy', 'inherit', '상속받은 농지 · 8년 이상 농사짓고 이농한 농지') +
+          pick('lsFmWhy', 'weekend', '주말·체험영농을 할 사람에게') +
+          pick('lsFmWhy', 'double', '이모작으로 8개월 이내') +
+          pick('lsFmWhy', 'etc', '그 밖의 허용 사유') +
+          pick('lsFmWhy', 'bank', '농지은행에 맡겨 빌려줌') +
+          pick('lsFmWhy', 'none', '해당하는 사유가 없음') +
+        '</div>' +
+        '<p class="field-help" id="lsFmWhyHelp"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>어떻게 계약하나요</h2>' +
+        '<div class="aw-chips small">' + pick('lsBroker', 'direct', '직거래 (중개인 없음)') + pick('lsBroker', 'broker', '중개인을 통해') + '</div>' +
+        '<p class="field-help" id="lsBrokerHelp"></p>' +
+      '</div>' +
+      [['lsLl', '임대인 (농지 소유자)', ['최들녘', '전라남도 ○○군 ○○면 들녘길 12']], ['lsTn', '임차인 (농사지을 사람)', ['이새봄', '전라남도 ○○군 ○○면 새봄길 7']]].map(function (p) {
+        return '<div class="form-sec"><h2>' + p[1] + '</h2>' +
+          '<div class="row2">' + lf(p[0] + 'Name', '성명 (법인은 법인명)', p[2][0]) + lf(p[0] + 'Tel', '전화번호', '010-0000-0000') + '</div>' +
+          lf(p[0] + 'Addr', '주소', p[2][1]) +
+          lf(p[0] + 'Id', '주민등록번호 (선택)', '예: 600101-1******') +
+        '</div>';
+      }).join('') +
+      '<div class="form-sec"><h2>농지의 표시</h2>' +
+        '<div class="row2">' + lf('lsFmAddr', '소재지', '예: 전라남도 ○○군 ○○면 ○○리') + lf('lsFmLot', '지번', '예: 123-4') + '</div>' +
+        '<div class="row2">' + lf('lsFmJimok', '지목', '예: 답') + lf('lsFmArea', '면적 (㎡)', '예: 1,650') + '</div>' +
+        '<div class="aw-chips small np-chips">' + pick('lsFmJimok', '전', '전') + pick('lsFmJimok', '답', '답') + pick('lsFmJimok', '과수원', '과수원') + '</div>' +
+        '<div class="row2">' + lf('lsFmPart', '임대차할 부분', '예: 전체') + lf('lsFmPartArea', '그 부분 면적 (㎡)', '예: 1,650') + '</div>' +
+        '<p class="field-help">토지대장이나 농지대장에 적힌 대로 적으세요. 일부만 빌려주면 어느 부분인지(예: 동쪽 1,000㎡) 적습니다. 필지가 둘 이상이면 필지마다 계약서를 쓰거나 나머지 필지를 특약에 적으세요.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>부대물건 (있으면)</h2>' +
+        '<div class="row2">' + lf('lsFmTree', '과수', '예: 사과나무 120주') + lf('lsFmFac', '설비/시설', '예: 비닐하우스 1동') + '</div>' +
+        lf('lsFmHut', '농막', '예: 농막 1동') +
+        '<div class="aw-chips small">' + pick('lsFmLong', 'on', '임차인이 다년생 작물(과수 등)을 기르거나 고정식 온실·비닐하우스를 설치함') + '</div>' +
+        '<p class="field-help">이런 농지는 임대차 기간을 5년 이상으로 해야 합니다(농지법 제24조의2 제1항, 시행령 제24조의2 제1항).</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>임차료</h2>' +
+        '<div class="field"><label>지급방법</label><div class="aw-chips small">' + pick('lsFmPay', 'cash', '현금') + pick('lsFmPay', 'goods', '현물 (쌀 등)') + '</div></div>' +
+        '<div id="lsFmCashBox">' + money('lsFmRent', '연간 임차료 (원)', '예: 1,000,000') + '</div>' +
+        '<div id="lsFmGoodsBox" style="display:none">' + lf('lsFmGoods', '현물 (품목·수량)', '예: 쌀 80kg') + '</div>' +
+        lf('lsFmPayDay', '임차료 지급일', '예: 매년 12월 31일') +
+      '</div>' +
+      '<div class="form-sec"><h2>기간</h2>' +
+        '<div class="row2">' + lf('lsFmFrom', '인도일 (임대차 시작)', '', 'date') + lf('lsFmTo', '임대차 끝나는 날', '', 'date') + '</div>' +
+        '<p class="field-help np-warnline" id="lsPeriodWarn" style="display:none"></p>' +
+        '<p class="field-help" id="lsFmTermHelp"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>특약·작성일</h2>' +
+        ta('lsSpecial', '특약 (선택)', '한 줄에 하나씩. 예) 퇴비는 임차인이 넣는다.', 3) +
+        '<p class="field-help">양식에는 특약 칸이 없어서, 적은 경우에만 제8조 아래에 특약사항으로 넣습니다. 농지법에 어긋나는 약정으로 임차인에게 불리한 것은 효력이 없습니다(농지법 제26조의2).</p>' +
+        lf('date', '계약일', '', 'date') +
+      '</div>' +
+      '<div class="form-sec"><h2>계약한 뒤 할 일</h2><ul class="np-warn">' +
+        '<li><b>농지대장 변경 신청 (60일 안)</b>: 계약을 맺은 날부터 60일 안에 농지 소재지 시·구·읍·면사무소에 농지대장 변경을 신청해야 합니다(농지법 제49조의2). 계약서를 첨부하고(시행규칙 제57조의2), 허용 사유를 증명하는 서류도 요구받을 수 있습니다(농식품부 안내). 신청하지 않으면 과태료가 1차 100만원, 2차 200만원, 3차 이상 300만원입니다(시행령 별표 5).</li>' +
+        '<li><b>임대차 확인</b>: 임차인이 계약서를 가지고 시·구·읍·면사무소에서 확인을 받고 농지를 넘겨받으면, 그 다음 날부터 농지를 새로 산 사람 등 제3자에게도 임차권을 주장할 수 있습니다(농지법 제24조 제2항).</li>' +
+        '<li><b>계약을 끝내거나 조건을 바꾸려면</b>: 임대인이 기간이 끝나기 3개월 전까지 임차인에게 알려야 합니다. 알리지 않으면 같은 조건으로 다시 계약한 것으로 봅니다(농지법 제25조, 계약서 제8조).</li>' +
+        '<li><b>공익직불금</b>: 실제로 농사짓는 임차인이 지급 요건(농업인, 경작면적 1천㎡ 이상 등)을 갖추면 이 계약서로 경작 권리를 증명해 신청합니다. 농사짓지 않는 임대인이 받으면 지급 요건을 갖추지 못한 것이라 환수되고, 거짓으로 받았으면 1년 이하 징역 또는 1천만원 이하 벌금 대상입니다(공익직불법 제9조·제19조·제20조·제43조).</li>' +
+        '<li>오래 이어 온 관행 임대차를 정리하는 「특정농지등의 정리에 관한 특별조치법안」(위원회 대안)이 2026. 12. 10. 국회 농림축산식품해양수산위원회를 통과했고, 법제사법위원회와 본회의가 남아 있습니다. 공포되면 반영합니다.</li>' +
+      '</ul></div>';
+  }
   function leaseForm(cfg) {
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
     var money = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + (ph || '') + '" oninput="Formda.app.onMoney(\'' + id + '\', this)"></div>'; };
     var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
+    if (cfg.lsKind === 'farm') return lsFarmForm(pick, money, ta);
     var free = cfg.lsKind === 'free', wolse = cfg.lsKind === 'wolse';
     var L = free ? ['대주 (빌려주는 사람, 소유자)', '차주 (빌려 쓰는 사람)'] : ['임대인 (집주인)', '임차인 (세입자)'];
     var party = function (p, h, eg) {

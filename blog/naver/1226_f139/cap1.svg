@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">사직서 퇴직사유가 들어가는 자리</text>
+<text x="340" y="68" font-size="12" fill="#6b7280" text-anchor="middle">위쪽 표는 인적 사항, 아래 본문 한두 문장에 사유</text>
+<rect x="150" y="84" width="380" height="300" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="340" y="116" font-size="17" font-weight="800" fill="#1a1a2e" text-anchor="middle" letter-spacing="8">사직서</text>
+<g font-size="12" fill="#374151">
+<rect x="176" y="132" width="328" height="102" fill="#f8fafc" stroke="#e5e7eb"/>
+<line x1="176" y1="166" x2="504" y2="166" stroke="#e5e7eb"/><line x1="176" y1="200" x2="504" y2="200" stroke="#e5e7eb"/><line x1="340" y1="132" x2="340" y2="234" stroke="#e5e7eb"/>
+<text x="190" y="154" font-weight="700">소속</text><text x="354" y="154" font-weight="700">직위</text>
+<text x="190" y="188" font-weight="700">성명</text><text x="354" y="188" font-weight="700">생년월일</text>
+<text x="190" y="222" font-weight="700">입사일자</text><text x="354" y="222" font-weight="700">퇴직 희망일</text>
+</g>
+<rect x="176" y="248" width="328" height="66" rx="4" fill="#ffffff" stroke="#4f46e5" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="188" y="272" font-size="12" fill="#374151">상기 본인은 <tspan fill="#4338ca" font-weight="800">일신상의 사유로 인하여</tspan> 부득이</text>
+<text x="188" y="294" font-size="12" fill="#374151">사직하고자 본 사직서를 제출합니다.</text>
+<rect x="400" y="236" width="118" height="22" rx="11" fill="#4f46e5"/><text x="459" y="251" font-size="11" font-weight="800" fill="#ffffff" text-anchor="middle">사직 사유·문구</text>
+<text x="340" y="348" font-size="12" fill="#6b7280" text-anchor="middle">이 부분만 바꾸면 내 상황에 맞는 문장</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

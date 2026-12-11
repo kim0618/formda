@@ -2183,7 +2183,67 @@
       '</tbody></table>' +
     '</div>';
   }
+  // 12/11 농지 임대차: 농식품부 "농지 임대차 계약서 양식"(2022. 8. 10. 게시, 공공누리 출처표시, 원문 ~/notes/formda-lease2/mafra_farmland_lease_form.hwpx) 표·조항 그대로.
+  // 바꾼 곳: 제2조 빈칸은 입력값(기간 "( )년"은 날짜로 계산, 년 단위가 아니면 "(2년 6개월)로"), 특약은 적었을 때만 제8조 아래, 직거래면 중개인 줄 생략, 맨 아래 출처 줄
+  function lsFmTerm(a, b) {
+    var re = /^(\d{4})-(\d{2})-(\d{2})$/, x = re.exec(String(a || '')), y = re.exec(String(b || ''));
+    if (!x || !y || b <= a) return '';
+    var iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    for (var n = 1; n <= 1200; n++) {
+      var d = new Date(+x[1], +x[2] - 1 + n, +x[3]);
+      var cut = d.getDate() !== +x[3]; if (cut) d = new Date(+x[1], +x[2] + n, 0);   // 1월 31일 + 1개월 = 2월 말일
+      var e = cut ? d : new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);   // 해당일이 없으면 말일이 끝나는 날이라 하루 전은 인정하지 않는다(민법 제160조 제3항)
+      if (b === iso(d) || b === iso(e)) return n % 12 === 0 ? String(n / 12) : n > 12 ? Math.floor(n / 12) + '년 ' + (n % 12) + '개월' : n + '개월';
+      if (iso(e) > b) return '';
+    }
+    return '';
+  }
+  function lsFarm(s, cfg) {
+    var bk = s.lsBroker === 'broker', cash = s.lsFmPay !== 'goods', rent = lsN(s.lsFmRent), goods = String(s.lsFmGoods || '').trim();
+    var cl = function (n, h, t) { return '<p class="ls-cl"><b>제' + n + '조(' + h + ')</b> ' + t + '</p>'; };
+    var term = lsFmTerm(s.lsFmFrom, s.lsFmTo), lines = lsSpecialLines(s);
+    var termTxt = !term ? '(　　)년으로' : /^\d+$/.test(term) ? '(' + term + ')년으로' : '(' + term + ')로';
+    var rentCell = cash ? (rent ? comma(rent) + '원' : '&nbsp;') : vOr(goods);
+    var how = lsCk(cash && rent > 0) + '현금 금 ' + (cash && rent ? calc.korAmount(rent) : '　　　　') + '원정<br>' + lsCk(!cash && !!goods) + '현물(' + (!cash && goods ? esc(goods) : '　　　　　　') + ')';
+    return '<div class="lg-page ls-page ls-free ls-farm">' +
+      '<div class="ls-title">농지임대차 계약서</div>' +
+      '<div class="ls-h">[농지의 표시]</div>' +
+      '<table class="ls-tbl"><colgroup><col class="ls-fm-k"><col><col class="ls-fm-k2"><col class="ls-fm-k"><col></colgroup><tbody>' +
+        '<tr><th>소 재 지</th><td colspan="2">' + vOr(s.lsFmAddr) + '</td><th>지　　번</th><td>' + vOr(s.lsFmLot) + '</td></tr>' +
+        '<tr><th>지　　목</th><td>' + vOr(s.lsFmJimok) + '</td><th>면　적</th><td colspan="2">' + lsArea(s.lsFmArea) + '</td></tr>' +
+        '<tr><th>임대차할 부분</th><td>' + vOr(s.lsFmPart) + '</td><th>면　적</th><td colspan="2">' + lsArea(s.lsFmPartArea) + '</td></tr>' +
+      '</tbody></table>' +
+      '<div class="ls-h">[부대물건의 표시]</div>' +
+      '<table class="ls-tbl"><colgroup><col class="ls-fm-k2"><col><col class="ls-fm-k"><col><col class="ls-fm-k2"><col></colgroup><tbody>' +
+        '<tr><th>과수</th><td>' + vOr(s.lsFmTree) + '</td><th>설비/시설</th><td>' + vOr(s.lsFmFac) + '</td><th>농막</th><td>' + vOr(s.lsFmHut) + '</td></tr>' +
+      '</tbody></table>' +
+      '<div class="ls-h">[계약내용]</div>' +
+      '<table class="ls-tbl"><colgroup><col class="ls-fm-k"><col><col class="ls-fm-k"><col><col class="ls-fm-k"><col class="ls-fm-how"></colgroup><tbody>' +
+        '<tr><th>연간 임차료</th><td>' + rentCell + '</td><th>임차료 지급일</th><td>' + vOr(s.lsFmPayDay) + '</td><th>임차료 지급방법</th><td>' + how + '</td></tr>' +
+      '</tbody></table>' +
+      cl(1, '의무', '본 계약의 당사자는 농지법 제23조 내지 제27조을 준수하여야 한다.') +
+      cl(2, '존속기간', '임대인은 위 농지를 임대차 목적대로 사용 수익할 수 있는 상태로 ' + lsDate(s.lsFmFrom) + '까지 임차인에게 인도하며, 임대차 기간은 인도일로부터 ' + lsDate(s.lsFmTo) + '까지 ' + termTxt + ' 한다.') +
+      cl(3, '비용부담', '임차농지의 사용수익에 필요한 통상의 필요한 비용(공과금 등)은 임차인이 부담하되, 그 범위를 넘는 유익비는 임대인이 부담한다.') +
+      cl(4, '임대차 농지의 사용․관리', '임차인은 임대인의 동의 없이 위 농지의 용도를 변경하거나 전대 및 임차권 양도를 할 수 없다.') +
+      cl(5, '계약의 해제', '임대인 또는 임차인이 본 계약상의 내용에 대하여 불이행이 있을 경우 그 상대방은 불이행한 자에 대하여 서면으로 최고하고 계약을 해제할 수 있으며, 계약 당사자는 계약해제에 따른 손해배상을 각각 상대방에 대하여 청구할 수 있다.') +
+      cl(6, '계약의 변경', '계약기간 중 계약사항의 변경은 당사자의 서면합의에 의해서만 변경될 수 있으며, 계약서상에 명시되지 않은 부분에 대하여는 농지법 및 민법, 판례, 기타 일반적인 상관례에 따르기로 한다.') +
+      cl(7, '계약의 종료', '임대차 계약이 종료된 경우에 임차인은 농지를 원래의 상태로 복구하여 임대인에게 반환하여야 한다.') +
+      cl(8, '계약의 갱신', '임차기간이 만료할 때에 임대차 계약을 갱신할 수 있다. 다만 임대인이 임대차 기간이 끝나기 3개월 전까지 임차인에게 임대차계약을 갱신하지 아니한다는 뜻이나, 임대차 계약 조건을 변경한다는 뜻을 통지하지 아니하면 그 임대차 기간이 끝난 때에 이전의 임대차 계약과 같은 조건으로 다시 임대차 계약을 한 것으로 본다.') +
+      (lines.length ? '<p class="ls-cl"><b>특약사항</b> ' + (lines.length === 1 ? esc(lines[0]) : lines.map(function (l, i) { return (i + 1) + '. ' + esc(l); }).join('<br>')) + '</p>' : '') +
+      '<p class="ls-close">본 계약을 증명하기 위하여 계약 당사자가 이의 없음을 확인하고, 각각 1통씩 보관한다.</p>' +
+      '<div class="ls-date">' + lsDate(s.date) + '</div>' +
+      '<table class="ls-tbl ls-sign"><colgroup><col class="ls-c-who"><col class="ls-fm-sk"><col><col class="ls-fm-sk2"><col class="ls-fm-sv"><col class="ls-fm-sk3"><col class="ls-fm-sv"></colgroup><tbody>' +
+        [['임대인', 'lsLl'], ['임차인', 'lsTn']].map(function (p) {
+          return '<tr><th rowspan="2" class="ls-who">' + p[0] + '</th><th>주　소</th><td colspan="5">' + vOr(s[p[1] + 'Addr']) + '</td></tr>' +
+            '<tr><th>성　명</th><td>' + (esc(s[p[1] + 'Name']) || '　') + ' <span class="ls-sg">(서명 또는 인)</span></td><th>주민등록번호</th><td>' + vOr(s[p[1] + 'Id']) + '</td><th>전화번호</th><td>' + vOr(s[p[1] + 'Tel']) + '</td></tr>';
+        }).join('') +
+        (bk ? '<tr><th class="ls-who">중개인</th><td colspan="2" class="ls-sg ls-fm-r">(서명 또는 인)</td><th>사업자 등록번호</th><td>&nbsp;</td><th>사업장 주소(상호)</th><td>&nbsp;</td></tr>' : '') +
+      '</tbody></table>' +
+      '<div class="ls-src">농림축산식품부 농지 임대차 계약서 양식(2022. 8. 10. 게시)을 바탕으로 작성' + (bk ? '' : ' · 직거래로 중개인 칸 생략') + '</div>' +
+    '</div>';
+  }
   function renderLease(state, cfg, opts) {
+    if (cfg.lsKind === 'farm') return [lsFarm(state, cfg)];
     if (cfg.lsKind === 'free') return [lsFree(state, cfg)];
     if (opts && opts.single) return [lsPage1(state, cfg)];
     var pages = [lsPage1(state, cfg), lsPage2(state, cfg), lsPage3(state, cfg)];
@@ -2825,6 +2885,7 @@
     loanScheduleOf: loanSchedule,
     ecPartInfo: ecPartInfo, hmText: hmText, ecMinor: ecMinor, ecAge: ecAge, albaNight: albaNight,   // 근로계약서 알바: 요일별 근로시간·주 합계   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
     npGuide: npGuide, npTitle: npTitle,
+    lsFmTerm: lsFmTerm,   // 농지 임대차: 기간 "( )년" 계산(입력칸 안내와 같은 값)
     ptRecv: ptRecv,   // 탄원서: 받는 곳(시험용)   // 처벌불원서: 죄명 안내·파일 이름
     'business-invoice': businessInvoice,
     'resume': renderResume,

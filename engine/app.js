@@ -83,10 +83,10 @@
       if (kind && kind.sample) for (var k in kind.sample) s[k] = kind.sample[k];
       return s;
     },
-    // 종류에 맞지 않는 화면 요소: 현금보관증(개인 간)에는 세금계산서 제휴 카드를 숨긴다(12/09)
+    // 종류에 맞지 않는 화면 요소: 현금보관증(개인 간)에는 세금계산서 제휴 카드를, 임대차 농지에는 이사 견적 카드를 숨긴다(12/09, 12/11)
     syncKindExtras: function () {
       var pr = document.querySelector('.fd-pricing');
-      if (pr) pr.style.display = this.cfg && this.cfg.kpKind ? 'none' : '';
+      if (pr) pr.style.display = this.cfg && (this.cfg.kpKind || this.cfg.lsKind === 'farm') ? 'none' : '';
     },
     markKindBar: function () {
       var self = this;
@@ -162,16 +162,21 @@
       }
       // 임대차계약서(12/09 재검증): 전세·월세 ↔ 무상은 계약 성격이 달라 계약 내용을 옮기지 않고 묶음별로 보관했다가 돌아오면 되살린다
       if (this.cfg.variant === 'lease') {
-        var lsG = function (kid) { return kid === 'free' ? 'free' : 'lease'; }, og = lsG(prevKindId), ng = lsG(kind.id), LSK = null;
+        var lsG = function (kid) { return kid === 'free' || kid === 'farm' ? kid : 'lease'; }, og = lsG(prevKindId), ng = lsG(kind.id), LSK = null;
         if (og !== ng) {
           LSK = ['lsType', 'lsPrevFrom', 'lsPrevTo', 'lsPrevDep', 'lsPrevRent', 'lsTax', 'lsTaxNote', 'lsSenior', 'lsSeniorNote', 'lsMidDate', 'lsAcct', 'lsRentDay',
             'lsRepair', 'lsRepairWhat', 'lsRepairBy', 'lsRepairByEtc', 'lsRepairFail', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden',
-            'lsSp1', 'lsSp3', 'lsSp3Amt', 'lsSp4', 'lsSp5', 'lsSp5When', 'lsSp5Dur', 'lsSp6', 'lsSpecial', 'lsAnnex1', 'lsAnnex2', 'lsUse', 'lsRel', 'lsCost'];
+            'lsSp1', 'lsSp3', 'lsSp3Amt', 'lsSp4', 'lsSp5', 'lsSp5When', 'lsSp5Dur', 'lsSp6', 'lsSpecial', 'lsAnnex1', 'lsAnnex2', 'lsUse', 'lsRel', 'lsCost',
+            'lsMgType', 'lsMgTotal', 'lsMg1', 'lsMg2', 'lsMg3', 'lsMg4', 'lsMg5', 'lsMg6', 'lsMg7', 'lsMg8', 'lsMgVar'].concat(this.LS_FM);   // 농지 칸·관리비(12/11 재검증: 무상·농지를 다녀오면 직접 고친 관리비가 예시로 돌아가던 문제)도 묶음별로 보관
           this._lsKeep = this._lsKeep || {};
           var lsv = {}; LSK.forEach(function (k) { lsv[k] = cur[k]; }); this._lsKeep[og] = lsv;
+          this._lsKeepKind = this._lsKeepKind || {}; this._lsKeepKind[og] = prevKindId;
           var lsb = this._lsKeep[ng], ss = this.sampleState, cl = this._lsCleared;
+          // 같은 묶음의 다른 종류(전세↔월세)로 되살릴 때: 보관한 종류의 예시 그대로였던 칸은 새 종류 예시로(12/11 재검증: 월세→농지→전세에 월세 예시 특약·관리비가 남던 문제)
+          var bkId = lsb && this._lsKeepKind[ng], bks = bkId && bkId !== kind.id ? this.resolveSample(this.kindSample(this.kindOf(bkId))) : null;
+          if (bks) { var lsb2 = {}; LSK.forEach(function (k) { lsb2[k] = JSON.stringify(lsb[k]) === JSON.stringify(bks[k]) ? (cl ? lsb[k] : ss[k]) : lsb[k]; }); lsb = lsb2; }
           // 전체 비우기 뒤에는 예시 대신 빈 값(고르는 칸은 기본값)으로(12/09 배포 전 재검증)
-          var LSB = { lsType: 'new', lsRepair: 'none', lsRepairBy: 'bal', lsRepairFail: 'deduct', lsSp1: 'on', lsSp3: 'on', lsAnnex1: 'on', lsAnnex2: 'off', lsUse: 'home', lsCost: 'tn' };
+          var LSB = { lsType: 'new', lsRepair: 'none', lsRepairBy: 'bal', lsRepairFail: 'deduct', lsSp1: 'on', lsSp3: 'on', lsAnnex1: 'on', lsAnnex2: 'off', lsUse: 'home', lsCost: 'tn', lsFmPay: 'cash', lsMgType: 'fixed' };
           LSK.forEach(function (k) { next[k] = lsb && lsb[k] !== undefined ? lsb[k] : cl ? (LSB[k] || '') : ss[k]; });
         } else {
           // 전세↔월세: 관리비는 칸 하나라도 바꿨으면 묶음째 옮긴다. 예시 그대로면 새 예시를 쓰되, 그 예시 표 때문에 한 장을 넘으면 아래에서 지금 값으로 되돌린다
@@ -185,12 +190,21 @@
           if (LSK && LSK.indexOf(k) >= 0 && og !== ng) return;
           next[k] = cur[k] !== undefined ? cur[k] : (typeof this.sampleState[k] === 'number' ? 0 : '');
         }, this);
+        // 이름은 예시 그대로 두고 주소·전화·주민번호만 고쳤으면 그 당사자 칸을 묶어서 옮긴다(새 예시 이름 옆에 내 주소가 붙지 않게, 12/11 재검증)
+        ['lsLl', 'lsTn'].forEach(function (p) {
+          if (cur[p + 'Name'] === oldSample[p + 'Name'] && ['Addr', 'Tel', 'Id'].some(function (f) { return cur[p + f] !== undefined && cur[p + f] !== oldSample[p + f]; }))
+            ['Name', 'Addr', 'Tel', 'Id'].forEach(function (f) { if (cur[p + f] !== undefined) next[p + f] = cur[p + f]; });
+        });
         // 임대인 이름을 바꿔 왔으면 새 예시의 입금계좌(예금주가 예시 이름)와 예시 특약을 붙이지 않는다
         var ss2 = this.sampleState;
         if (next.lsLlName !== ss2.lsLlName) {
           if (next.lsAcct === ss2.lsAcct) next.lsAcct = '';
-          if (next.lsSpecial === ss2.lsSpecial && og === ng) next.lsSpecial = '';
+          if (next.lsSpecial === ss2.lsSpecial && (og === ng || !lsb)) next.lsSpecial = '';   // 처음 가는 묶음이면 특약도 예시값이다(12/11 재검증)
         }
+        // 묶음이 바뀔 때 이름을 바꿔 온 사람에게 새 종류 예시 주소·전화·주민번호를 붙이지 않는다(12/11 재검증: 바꾼 이름 옆에 농지 예시 주소)
+        if (og !== ng) ['lsLl', 'lsTn'].forEach(function (p) {
+          if (next[p + 'Name'] !== ss2[p + 'Name']) ['Addr', 'Tel', 'Id'].forEach(function (f) { if (next[p + f] === ss2[p + f]) next[p + f] = ''; });
+        });
       }
       // 합의서 이혼 종류: 이름을 바꿔 온 사람에게 예시 생년월일을 붙이지 않는다
       // 진술서·사실확인서: 이름을 바꿔 온 사람에게 새 종류의 예시 생년월일·주소·연락처·관계를 붙이지 않는다.
@@ -557,7 +571,8 @@
       }
       // 12/09 임대차계약서 칸. 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
       if (this.cfg && this.cfg.variant === 'lease') {
-        ['lsLlName', 'lsLlId', 'lsLlAddr', 'lsLlTel', 'lsTnName', 'lsTnId', 'lsTnAddr', 'lsTnTel', 'lsAgName', 'lsAgId', 'lsAgAddr', 'lsAddr', 'lsLandType', 'lsLandArea', 'lsBldg', 'lsBldgArea', 'lsPart', 'lsPartArea', 'lsRel', 'lsPrevFrom', 'lsPrevTo', 'lsTaxNote', 'lsSeniorNote', 'lsMidDate', 'lsBalDate', 'lsRentDay', 'lsAcct', 'lsMgVar', 'lsMoveIn', 'lsEnd', 'lsRepairWhat', 'lsRepairByEtc', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden', 'lsSp1Date', 'lsSp5When', 'lsSp5Dur', 'lsSpecial'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        ['lsLlName', 'lsLlId', 'lsLlAddr', 'lsLlTel', 'lsTnName', 'lsTnId', 'lsTnAddr', 'lsTnTel', 'lsAgName', 'lsAgId', 'lsAgAddr', 'lsAddr', 'lsLandType', 'lsLandArea', 'lsBldg', 'lsBldgArea', 'lsPart', 'lsPartArea', 'lsRel', 'lsPrevFrom', 'lsPrevTo', 'lsTaxNote', 'lsSeniorNote', 'lsMidDate', 'lsBalDate', 'lsRentDay', 'lsAcct', 'lsMgVar', 'lsMoveIn', 'lsEnd', 'lsRepairWhat', 'lsRepairByEtc', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden', 'lsSp1Date', 'lsSp5When', 'lsSp5Dur', 'lsSpecial'].concat(this.LS_FM.filter(function (k) { return k !== 'lsFmRent'; })).forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        this.setMoney('lsFmRent', s.lsFmRent);
         ['lsDep', 'lsDown', 'lsMid', 'lsRent', 'lsPrevDep', 'lsPrevRent', 'lsMgTotal', 'lsMg1', 'lsMg2', 'lsMg3', 'lsMg4', 'lsMg5', 'lsMg6', 'lsMg7', 'lsMg8'].forEach(function (k) { this.setMoney(k, s[k]); }, this);
         var sa = document.getElementById('f-lsSp3Amt'); if (sa) sa.value = (s.lsSp3Amt === '' || s.lsSp3Amt == null) ? '' : Number(s.lsSp3Amt).toLocaleString('ko-KR');   // 0은 0으로 보인다(빈칸과 다름)
         this.syncPick();
@@ -841,6 +856,8 @@
             lsBroker: this.state.lsBroker || 'direct', lsAgSide: 'none', lsType: 'new', lsTax: '', lsSenior: '', lsMgType: 'fixed',
             lsRepair: 'none', lsRepairBy: 'bal', lsRepairFail: 'deduct', lsSp1: 'on', lsSp3: 'on', lsSp3Amt: '', lsSp4: '', lsSp5: '', lsSp6: '',
             lsAnnex1: 'on', lsAnnex2: 'off', lsUse: 'home', lsCost: 'tn', date: this.today(),
+            lsFmWhy: '', lsFmAddr: '', lsFmLot: '', lsFmJimok: '', lsFmArea: '', lsFmPart: '', lsFmPartArea: '', lsFmTree: '', lsFmFac: '', lsFmHut: '', lsFmLong: '',
+            lsFmPay: 'cash', lsFmRent: 0, lsFmGoods: '', lsFmPayDay: '', lsFmFrom: '', lsFmTo: '',
           });
         } else if (this.cfg.variant === 'contentproof') {
           this.applyState({
@@ -965,7 +982,7 @@
     pickVal: function (id, v) {
       this.markInput();
       if (this._reqWarned) for (var rq in this._reqWarned) { if (rq.split('|').indexOf(id) >= 0) { delete this._reqWarned[rq]; var rqe = document.getElementById('f-' + rq.split('|')[0]); if (rqe) rqe.classList.remove('need'); } }   // 칩으로 필수 칸(고소장 죄명 등)을 채우면 빨간 표시를 지운다
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || /^cp[DO][1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || /^cp[DO][1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowPages();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -1087,6 +1104,43 @@
         dw.textContent = dt; dw.style.display = dt ? '' : 'none';
       }
     },
+    // 12/11 농지 임대차: 허용 사유 안내(농지법 제23조①, 시행령 제24조), 기간 경고(제24조의2, 막지 않음), 현금·현물 칸
+    syncFarm: function (st, T, show) {
+      var why = st.lsFmWhy || '', W = {
+        temp: '질병, 징집, 취학, 선거로 공직에 취임, 부상으로 3개월 이상 치료, 교도소·구치소 등 수용, 3개월 이상 국외여행, 농업법인 청산, 임신 중이거나 분만 후 6개월 미만이어서 <b>잠시 농사를 짓지 못하는 사람</b>의 농지입니다(농지법 제23조 제1항 제3호, 시행령 제24조 제1항).',
+        old: '<b>60세 이상</b>이고 자기 농사에 <b>5년 넘게</b> 쓴 농지입니다. 농사를 그만두었거나 지금도 농업인인 사람이, 사는 시·군 또는 붙어 있는 시·군에 가진 농지여야 합니다(농지법 제23조 제1항 제4호, 시행령 제24조 제2항).',
+        inherit: '상속(유증 포함)으로 받은 농지, 8년 이상 농사짓다 이농한 사람이 이농 당시부터 가진 농지입니다(농지법 제23조 제1항 제1호, 제6조 제2항 제4호·제5호, 시행령 제4조). 농사짓지 않는 상속인·이농한 사람은 1만㎡까지만 가질 수 있어, 넘는 부분은 농지은행에 맡겨 빌려줍니다(제7조). <b>2028년 6월 17일부터</b>는 새로 상속받거나 이농한 농지를 상속·이농 사유만으로는 직접 빌려줄 수 없고 농지은행 등에 맡겨야 합니다(다른 허용 사유가 있으면 그 사유로 가능, 그 전부터 가진 농지는 종전 규정).',
+        weekend: '개인이 <b>3년 이상</b> 가진 농지를 주말·체험영농을 하려는 사람에게, 또는 그런 사람에게 빌려주는 일을 업으로 하는 사람에게 빌려주는 경우입니다(농지법 제23조 제1항 제5호).',
+        double: '직접 농사짓는 농지를 이모작을 위해 <b>8개월 이내</b>로 빌려주는 경우입니다(농지법 제23조 제1항 제8호). 3년 이상 기간 규정은 적용되지 않습니다.',
+        etc: '국가·지방자치단체 소유 농지, 담보로 취득한 농지, 농지전용 허가·신고·협의를 마친 농지, 개발사업지구 안 1,500㎡ 미만 농지, 농업진흥지역 밖 평균경사율 15% 이상 농지, 농지이용증진사업 시행계획에 따른 임대, 농산물 생산·가공·유통·수출 시설 단지 조성 사업(장관 고시)에 필요한 자경 농지 등입니다(농지법 제23조 제1항 제1호·제2호·제9호). 해당하는지는 농지 소재지 시·구·읍·면사무소에 확인하세요.',
+        bank: '농지은행(한국농어촌공사)에 맡기면 계약은 공사와 맺고 공사가 정한 계약서를 쓰므로 이 양식은 쓰지 않습니다. 임차인을 직접 데려와 함께 맡길 수도 있습니다(2028년 6월 17일부터는 임차인 선정을 공사에 맡겨야 합니다). 농업인이 아니면 연간 임차료의 5%를 위탁수수료로 냅니다. 개인이 3년 이상 가진 농지면 맡길 수 있습니다(농지법 제23조 제1항 제6호). 농지은행 고객센터 1577-7770.',
+        none: '<b>허용 사유 없이 농지를 빌려주거나 무상으로 쓰게 하면 2천만원 이하의 벌금 대상입니다(농지법 제61조 제2호).</b> 신고 포상금(건당 50만원)이 걸린 위반이기도 합니다(시행령 별표 4). 계약서를 써도 적법해지지 않습니다. 3년 이상 가진 농지라면 농지은행에 맡겨 빌려줄 수 있습니다(1577-7770).',
+      };
+      T('lsFmWhyHelp', W[why] || '고르면 그 사유의 조건과 근거 조문을 알려 드립니다.');
+      var wh = document.getElementById('lsFmWhyHelp'); if (wh) wh.classList.toggle('ls-fm-bad', why === 'none');
+      T('lsBrokerHelp', st.lsBroker === 'broker' ? '계약서 맨 아래에 중개인 줄(서명, 사업자 등록번호, 사업장 주소)을 빈칸으로 넣습니다. 중개인이 직접 적고 서명합니다.' : '직거래라 계약서 맨 아래 중개인 줄은 뺍니다.');
+      var goods = st.lsFmPay === 'goods';
+      show('lsFmCashBox', !goods); show('lsFmGoodsBox', goods);
+      var re = /^(\d{4})-(\d{2})-(\d{2})$/, a = st.lsFmFrom || '', b = st.lsFmTo || '', x = re.exec(a), pw = '', th = '';
+      var plus = function (n, back) {   // 인도일 + n개월(말일 보정) - back일
+        var d = new Date(+x[1], +x[2] - 1 + n, +x[3]), cut = d.getDate() !== +x[3]; if (cut) d = new Date(+x[1], +x[2] + n, 0);
+        if (!cut) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (back || 0));   // 해당일이 없으면 그 달 말일이 끝나는 날(민법 제160조 제3항)
+        return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      };
+      if (x && re.test(b)) {
+        var min = st.lsFmLong === 'on' ? 5 : 3, term = F.docRender.lsFmTerm(a, b);
+        if (b <= a) pw = '끝나는 날이 인도일과 같거나 앞입니다. 날짜를 확인하세요.';
+        else if (why === 'double') { if (b > plus(8)) pw = '이모작 임대는 8개월 이내여야 합니다(농지법 제23조 제1항 제8호). 끝나는 날을 ' + plus(8) + ' 이전으로 맞추세요.'; }
+        else if (b < plus(min * 12, 1)) pw = why === 'temp'
+          ? '기간이 ' + min + '년보다 짧습니다. 질병·징집·취학·공직취임·부상 치료·수용·농업법인 청산이 사유이면 임대인이 더 짧게 정할 수 있습니다(농지법 제24조의2 제3항, 시행령 제24조의2 제2항). 3개월 이상 국외여행이나 임신·분만은 여기에 해당하지 않아 ' + min + '년으로 정한 것으로 봅니다.'
+          : '기간이 ' + min + '년보다 짧습니다. ' + (min === 5 ? '다년생 작물을 기르거나 고정식 온실·비닐하우스를 설치한 농지는 5년' : '농지 임대차 기간은 3년') + ' 이상이어야 하고, 짧게 정하면 ' + min + '년으로 정한 것으로 봅니다. 임차인은 짧게 정한 기간이 유효하다고 주장할 수 있습니다(농지법 제24조의2 제1항·제2항).' + (why === 'etc' ? ' 농지전용 허가를 받았거나 신고했지만 사업에 착수하지 않은 농지는 임대인이 더 짧게 정할 수 있고(시행령 제24조의2 제2항 제6호), 국가·지방자치단체 소유 농지에는 이 기간 규정이 적용되지 않습니다(농지법 제27조).' : '');
+        if (b > a) th = term ? '계약서 제2조 기간 칸에 "(' + term + ')' + (/^\d+$/.test(term) ? '년' : '') + '"으로 들어갑니다.'
+          : '년·개월 단위로 딱 떨어지지 않아 제2조 기간 칸 "(　)년"은 비워 둡니다. 끝나는 날을 인도일 하루 전 날짜로 맞추면(예: ' + a.replace(/-/g, '. ') + '. 시작이면 ' + (why === 'double' ? plus(8, 1) : plus(min * 12, 1)).replace(/-/g, '. ') + '.) 자동으로 채워집니다.';
+      }
+      T('lsPeriodWarn', pw); T('lsFmTermHelp', th);
+    },
+    // 12/11 농지 임대차 칸(묶음 보관·값 채우기에 같이 쓴다)
+    LS_FM: ['lsFmWhy', 'lsFmAddr', 'lsFmLot', 'lsFmJimok', 'lsFmArea', 'lsFmPart', 'lsFmPartArea', 'lsFmTree', 'lsFmFac', 'lsFmHut', 'lsFmLong', 'lsFmPay', 'lsFmRent', 'lsFmGoods', 'lsFmPayDay', 'lsFmFrom', 'lsFmTo'],
     // 12/09 임대차계약서: 고른 것에 맞춰 칸을 보이고 숨기며, 잔금 자동 계산·신고 대상·갱신 5%·기간 안내
     syncLease: function (st) {
       var $ = function (id) { return document.getElementById(id); };
@@ -1094,6 +1148,7 @@
       var T = function (id, t) { var e = $(id); if (e) { e.innerHTML = t || ''; e.style.display = t ? '' : 'none'; } };
       var N = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
       var won = function (n) { return n.toLocaleString('ko-KR') + '원'; };
+      if (this.cfg.lsKind === 'farm') { this.syncFarm(st, T, show); return; }
       if (this.cfg.lsKind === 'free') {   // 무상: 반환일이 사용 시작일보다 앞이면 경고(12/09 재검증)
         var fm = st.lsMoveIn, fe = st.lsEnd, ok = /^\d{4}-\d{2}-\d{2}$/;
         T('lsPeriodWarn', ok.test(fm || '') && ok.test(fe || '') && fe <= fm ? '반환일이 사용 시작일과 같거나 앞입니다. 날짜를 확인하세요.' : '');
@@ -1394,7 +1449,7 @@
       }
       // 경위 문서(시말서 등)는 칸이 3~4개라 칸별 캡 안에서도 합계가 A4를 넘어 날짜·서명이 잘린다 → 페이지 전체도 검사
       var pg = document.querySelector('#doc .doc-page');
-      if (pg && (pg.querySelector('.lg-incident') || pg.querySelector('.rs-page') || pg.querySelector('.kp-page')) && pg.scrollHeight > pg.clientHeight + 2) return true;
+      if (pg && (pg.querySelector('.lg-incident') || pg.querySelector('.rs-page') || pg.querySelector('.kp-page') || pg.querySelector('.ls-farm')) && pg.scrollHeight > pg.clientHeight + 2) return true;   // 농지임대차(12/11): 아래 여백까지 밀리면 서명표 끝이 종이 끝에 닿아 잘린다
       // 모든 문서: 칸별 캡 안이어도 합계가 A4 아래 끝을 넘으면 맨 아래 줄(날짜·서명·안내)이 PDF에서 잘린다(11/27 점검:
       // 청구서·발주서 비고, 합의서). scrollHeight에는 아래 여백(padding-bottom)이 포함되므로 빼고 실제 잘림만 본다.
       var pages = document.querySelectorAll('#doc .doc-page');

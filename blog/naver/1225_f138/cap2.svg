@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">아기 여권사진 옷 고르기</text>
+<text x="340" y="68" font-size="12" font-weight="400" fill="#6b7280" text-anchor="middle">외교부 여권사진 규격 Q&amp;A·규격 안내 기준</text>
+<rect x="30" y="88" width="620" height="270" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+<rect x="30" y="88" width="620" height="38" rx="12" fill="#eef2ff"/><rect x="30" y="110" width="620" height="16" fill="#eef2ff"/><text x="54" y="113" font-size="12.5" font-weight="800" fill="#4338ca" text-anchor="start">옷 · 머리 장식</text>
+<text x="260" y="113" font-size="12.5" font-weight="800" fill="#4338ca" text-anchor="start">기준</text>
+<text x="54" y="153" font-size="13.5" font-weight="700" fill="#1a1a2e" text-anchor="start">흰색 옷</text>
+<text x="260" y="153" font-size="13.5" font-weight="800" fill="#b45309" text-anchor="start">가급적 피함</text>
+<text x="360" y="153" font-size="13" font-weight="400" fill="#374151" text-anchor="start">여권에 인쇄하면 배경과 섞일 수 있음</text>
+<line x1="50" y1="169" x2="630" y2="169" stroke="#f1f5f9" stroke-width="1.5"/>
+<text x="54" y="198" font-size="13.5" font-weight="700" fill="#1a1a2e" text-anchor="start">연한 색 옷</text>
+<text x="260" y="198" font-size="13.5" font-weight="800" fill="#15803d" text-anchor="start">가능</text>
+<text x="360" y="198" font-size="13" font-weight="400" fill="#374151" text-anchor="start">배경과 구분되면</text>
+<line x1="50" y1="214" x2="630" y2="214" stroke="#f1f5f9" stroke-width="1.5"/>
+<text x="54" y="243" font-size="13.5" font-weight="700" fill="#1a1a2e" text-anchor="start">목을 덮는 옷</text>
+<text x="260" y="243" font-size="13.5" font-weight="800" fill="#15803d" text-anchor="start">가능</text>
+<text x="360" y="243" font-size="13" font-weight="400" fill="#374151" text-anchor="start">얼굴 윤곽을 가리지 않으면</text>
+<line x1="50" y1="259" x2="630" y2="259" stroke="#f1f5f9" stroke-width="1.5"/>
+<text x="54" y="288" font-size="13.5" font-weight="700" fill="#1a1a2e" text-anchor="start">모자</text>
+<text x="260" y="288" font-size="13.5" font-weight="800" fill="#dc2626" text-anchor="start">안 됨</text>
+<text x="360" y="288" font-size="13" font-weight="400" fill="#374151" text-anchor="start">쓰지 않고 촬영</text>
+<line x1="50" y1="304" x2="630" y2="304" stroke="#f1f5f9" stroke-width="1.5"/>
+<text x="54" y="333" font-size="13.5" font-weight="700" fill="#1a1a2e" text-anchor="start">두꺼운 머리띠·헤어밴드</text>
+<text x="260" y="333" font-size="13.5" font-weight="800" fill="#dc2626" text-anchor="start">안 됨</text>
+<text x="360" y="333" font-size="13" font-weight="400" fill="#374151" text-anchor="start">정수리를 가리면 안 됨</text>
+<text x="340" y="394" font-size="12.5" font-weight="700" fill="#4b5563" text-anchor="middle">신생아는 목까지 올라오는 내의도 괜찮고, 턱선만 드러나게</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

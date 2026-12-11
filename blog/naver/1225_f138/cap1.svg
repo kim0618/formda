@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">아기 여권사진 규격</text>
+<text x="340" y="68" font-size="12" font-weight="400" fill="#6b7280" text-anchor="middle">외교부 기준: 모든 기준은 성인과 동일</text>
+<rect x="70" y="110" width="140" height="180" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<ellipse cx="140" cy="202.0" rx="50" ry="68" fill="#fde7d6" stroke="#e2b89a" stroke-width="1.5"/>
+<path d="M88 290 Q140 264 192 290 Z" fill="#c7d2fe"/>
+<circle cx="122" cy="198" r="4" fill="#374151"/><circle cx="158" cy="198" r="4" fill="#374151"/>
+<path d="M131 237 L149 237" stroke="#b45309" stroke-width="2" fill="none"/>
+<line x1="62" y1="134" x2="220" y2="134" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="226" y="138" font-size="11.5" font-weight="700" fill="#16a34a" text-anchor="start">정수리</text>
+<line x1="62" y1="270" x2="220" y2="270" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="226" y="274" font-size="11.5" font-weight="700" fill="#16a34a" text-anchor="start">턱</text>
+<line x1="50" y1="134" x2="50" y2="270" stroke="#16a34a" stroke-width="1.5"/>
+<text x="44" y="198.0" font-size="11.5" font-weight="800" fill="#15803d" text-anchor="end">3.2~</text>
+<text x="44" y="214.0" font-size="11.5" font-weight="800" fill="#15803d" text-anchor="end">3.6cm</text>
+<text x="140" y="314" font-size="12.5" font-weight="700" fill="#4338ca" text-anchor="middle">가로 3.5cm × 세로 4.5cm</text>
+<text x="140" y="332" font-size="11" font-weight="400" fill="#6b7280" text-anchor="middle">정수리는 머리카락을 뺀 머리 맨 위</text>
+<rect x="290" y="96" width="360" height="132" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="310" y="122" font-size="13.5" font-weight="800" fill="#4338ca" text-anchor="start">어른과 같은 것</text>
+<text x="314" y="148" font-size="13" font-weight="400" fill="#374151" text-anchor="start">· 사진 크기 3.5 × 4.5cm, 머리 길이 3.2~3.6cm</text>
+<text x="314" y="170" font-size="13" font-weight="400" fill="#374151" text-anchor="start">· 균일한 흰색 배경, 테두리 없음</text>
+<text x="314" y="192" font-size="13" font-weight="400" fill="#374151" text-anchor="start">· 여권 신청일 전 6개월 이내 촬영</text>
+<text x="314" y="214" font-size="13" font-weight="400" fill="#374151" text-anchor="start">· 사물이나 보호자 손이 나오면 안 됨</text>
+<rect x="290" y="240" width="360" height="132" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="310" y="266" font-size="13.5" font-weight="800" fill="#b45309" text-anchor="start">아기에게만 다른 것</text>
+<text x="314" y="292" font-size="13" font-weight="400" fill="#374151" text-anchor="start">· 36개월 이하: 입을 조금 벌려도 됨</text>
+<text x="314" y="314" font-size="13" font-weight="400" fill="#374151" text-anchor="start">· 신생아: 무늬 없는 흰 이불에 눕혀 촬영 가능</text>
+<text x="314" y="336" font-size="13" font-weight="400" fill="#374151" text-anchor="start">· 눕혀 찍을 때 배경에 그림자가 없어야 함</text>
+<text x="314" y="358" font-size="13" font-weight="400" fill="#374151" text-anchor="start">· 눈은 뜨고 정면, 예외 없음</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>
