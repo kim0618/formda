@@ -292,6 +292,20 @@
         if (next.pcCName !== pcs.pcCName) ['pcCBirth', 'pcCAddr', 'pcCTel', 'pcCSchool'].forEach(function (k) { if (next[k] === pcs[k]) next[k] = ''; });
         if (next.pcPName !== pcs.pcPName) ['pcPRel', 'pcPBirth', 'pcPAddr', 'pcPTel'].forEach(function (k) { if (next[k] === pcs[k]) next[k] = ''; });
       }
+      // 체험학습(12/14): 신청서↔보고서에만 있는 칸(계획·내용·사진 등)은 떠날 때 보관했다가 돌아오면 되살린다
+      if (this.cfg.variant === 'trip') {
+        var tps = this.sampleState, tpKK = this.cfg.kindKeep || [];
+        var tpNoClr = tpKK.concat(['tpLead', 'tpName']);   // 기본값이 있는 칩(인솔자·제목)은 예시와 같아도 지우지 않는다(12/14 재검증: 둘 다 꺼짐)
+        if (this._tpCleared) Object.keys(tps).forEach(function (k) { if (/^tp/.test(k) && tpNoClr.indexOf(k) < 0) next[k] = ''; });
+        var tpOwn = Object.keys(oldSample).concat(['tpPh1', 'tpPh2', 'tpPh3', 'tpPh4']).filter(function (k) { return /^tp/.test(k) && tpKK.indexOf(k) < 0; });
+        this._tpKeep = this._tpKeep || {};
+        var tpSv = {}; tpOwn.forEach(function (k) { tpSv[k] = cur[k]; }); this._tpKeep[prevKindId] = tpSv;
+        var tpBack = this._tpKeep[kind.id];
+        if (tpBack) Object.keys(tpBack).forEach(function (k) { if (tpBack[k] !== undefined) next[k] = tpBack[k]; });
+        if (next.tpStu !== tps.tpStu) Object.keys(tps).forEach(function (k) { if (/^tp/.test(k) && tpNoClr.indexOf(k) < 0 && next[k] === tps[k]) next[k] = ''; });   // 이름을 바꿔 왔으면 그 종류의 예시 내용(경주 계획·보고 글)을 붙이지 않는다(되살린 보관본이 손대지 않은 예시여도)
+        // 기간은 한 쌍으로 옮긴다(12/14 재검증: 끝나는 날만 바꾸면 시작일은 다른 종류 예시로 섞였다)
+        if (cur.tpFrom !== oldSample.tpFrom || cur.tpTo !== oldSample.tpTo) { next.tpFrom = cur.tpFrom; next.tpTo = cur.tpTo; }
+      }
       this.applyState(next);
       if (this._lsMgBack) { var mgb = this._lsMgBack; this._lsMgBack = null; if (this.overflowing()) { Object.keys(mgb).forEach(function (k) { if (mgb[k] !== undefined) next[k] = mgb[k]; }); this.applyState(next); } }
       // 현금보관증으로 처음 연 뒤 영수증·입금표로 오면 저장된 회사 정보·도장과 다음 문서번호를 넣는다
@@ -611,6 +625,13 @@
           'pcBizName', 'pcBizCeo', 'pcBizAddr', 'pcBizTel', 'pcPlace', 'pcPlaceAddr', 'pcFrom', 'pcTo', 'pcWith', 'pcReason', 'pcDay', 'pcTFrom', 'pcTTo', 'pcAct', 'pcLead', 'pcLeadTel', 'pcSpecial'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);   // 고르는 칸(pcTwo·pcAtt·pcUse)은 syncPick이 맞춘다
         this.syncPick();
       }
+      // 12/14 체험학습 칸. 고르는 칸(tpName·tpType 등)은 syncPick이 맞춘다
+      if (this.cfg && this.cfg.variant === 'trip') {
+        ['tpSchool', 'tpGrade', 'tpClass', 'tpNo', 'tpStu', 'tpStuTel', 'tpFrom', 'tpTo', 'tpDays', 'tpUsed', 'tpPlace', 'tpStay', 'tpTypeEtc', 'tpPurpose', 'tpPlan', 'tpTitle', 'tpWith',
+          'tpPName', 'tpPRel', 'tpPTel', 'tpLName', 'tpLRel', 'tpLTel', 'tpLAddr', 'tpLWhy', 'tpContent', 'tpFeel', 'tpPc1', 'tpPc2', 'tpPc3', 'tpPc4'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        [1, 2, 3, 4].forEach(function (i) { var n = document.getElementById('tpPhName' + i); if (n) n.textContent = s['tpPh' + i] ? '사진 적용됨' : ''; });
+        this.syncPick();
+      }
       // 프리랜서 용역계약서 (contract variant 'service') 필드
       this.setVal('coName', s.coName); this.setVal('coRegNo', s.coRegNo); this.setVal('coCeo', s.coCeo); this.setVal('coAddr', s.coAddr); this.setVal('coTel', s.coTel);
       this.setVal('frName', s.frName); this.setVal('frRegNo', s.frRegNo); this.setVal('frAddr', s.frAddr); this.setVal('frTel', s.frTel);
@@ -696,6 +717,8 @@
       if (this.cfg && this.cfg.variant === 'petition') { this._ptToPicked = false; this._ptKeep = {}; }
       this._lsKeep = null; this._lsCleared = false;   // 임대차계약서 묶음별 보관·비움 표시도 버린다
       this._pcCleared = false; this._pcKeep = {};   // 부모 동의서: 예시를 다시 부르면 종류를 바꿀 때 예시를 채운다
+      this._tpCleared = false; this._tpKeep = {};   // 체험학습도 같다
+      [1, 2, 3, 4].forEach(function (i) { var f = document.getElementById('f-tpPhF' + i); if (f) f.value = ''; });
       this._acKeep = null;   // 사고경위서에 적어 둔 칸도 버린다(예시를 다시 불렀는데 다른 종류에서 옛 값이 되살아나지 않게)
       // 상장 계열: 지금 고른 종류의 예시로 채우되, 사용자가 고른 모양(테두리·서체·방향)은 유지
       if (this.cfg && this.cfg.variant === 'award' && this.state) {
@@ -893,6 +916,12 @@
             acType: '', acCar1: '', acCar2: '', acIns: '', acR1: '', acN1: '', acC1: '', acH1: '', acR2: '', acN2: '', acC2: '', acH2: '',
             acR3: '', acN3: '', acC3: '', acH3: '', acDmg: '', acPrev: '', acChk: '', acChkName: '',
           });
+        } else if (this.cfg.variant === 'trip') {
+          var tpE = { tpName: 'out', tpAbroad: '', tpType: '', tpLead: 'same', tpCall: '', tpOath: '', tpApprove: '', tpBlank: '', tpPh1: null, tpPh2: null, tpPh3: null, tpPh4: null, date: this.today() };
+          Object.keys(this.baseSample || {}).concat(Object.keys(this.sampleState || {})).forEach(function (k) { if (/^tp/.test(k) && !(k in tpE)) tpE[k] = ''; });
+          this.applyState(tpE);
+          this._tpCleared = true; this._tpKeep = {};
+          [1, 2, 3, 4].forEach(function (i) { var f = document.getElementById('f-tpPhF' + i); if (f) f.value = ''; });   // 같은 사진을 다시 골라도 들어가게
         } else if (this.cfg.variant === 'parentconsent') {
           var pcE = { pcTwo: '', pcAtt: '', pcUse: '', date: this.today(), sealImg: null };
           Object.keys(this.baseSample || {}).forEach(function (k) { if (/^pc/.test(k) && !(k in pcE)) pcE[k] = ''; });
@@ -1007,7 +1036,7 @@
     pickVal: function (id, v) {
       this.markInput();
       if (this._reqWarned) for (var rq in this._reqWarned) { if (rq.split('|').indexOf(id) >= 0) { delete this._reqWarned[rq]; var rqe = document.getElementById('f-' + rq.split('|')[0]); if (rqe) rqe.classList.remove('need'); } }   // 칩으로 필수 칸(고소장 죄명 등)을 채우면 빨간 표시를 지운다
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || /^cp[DO][1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || /^cp[DO][1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowPages();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -1107,6 +1136,56 @@
       if (a.length <= 1 && (b || []).length <= 1) return (a[0] == null ? 0 : a[0]) > ((b || [])[0] == null ? 0 : b[0]);
       for (var i = 0; i < a.length; i++) { var p0 = b && b[i] != null ? b[i] : -Infinity; if (a[i] > 2 && a[i] > p0) return true; }
       return false;
+    },
+    // 12/14 체험학습: 기타·인솔자·국외 칸 보이기, 평일 수 안내, 날짜 순서, 5일 이상 통화 안내, 보고서 글자 수(나이스 직접 입력 1,000자)
+    syncTrip: function (st) {
+      var $ = function (id) { return document.getElementById(id); }, show = function (id, on) { var e = $(id); if (e) e.style.display = on ? '' : 'none'; };
+      var k = (this.cfg && this.cfg.tpKind) || 'apply', iso = /^\d{4}-\d{2}-\d{2}$/;
+      show('tpTypeEtcBox', st.tpType === 'etc');
+      show('tpLeadBox', st.tpLead === 'other');
+      show('tpAbroadHelp', st.tpAbroad === 'on');
+      show('tpWriteBox', st.tpBlank !== 'on');
+      var wd = F.docRender.tpWeekdays(st.tpFrom, st.tpTo), dh = $('tpDaysHelp');
+      if (dh) dh.textContent = wd != null ? '토·일을 뺀 평일은 ' + wd + '일입니다. 공휴일·재량휴업일·방학은 학교 수업일이 아니니 빼고 적으세요. 비워 두면 문서에 일수를 적지 않습니다.' : '학교 서식에 일수 칸이 있으면 수업일 기준으로 적으세요(토·일·공휴일·재량휴업일 제외).';
+      var dm = '';
+      if (iso.test(st.tpFrom || '') && iso.test(st.tpTo || '') && st.tpTo < st.tpFrom) dm = '끝나는 날이 시작일보다 앞입니다. 날짜를 확인하세요.';
+      var dw = $('tpDateWarn'); if (dw) { dw.textContent = dm; dw.style.display = dm ? '' : 'none'; }
+      var sm = '';
+      if (k === 'apply' && iso.test(st.date || '') && iso.test(st.tpFrom || '') && st.date >= st.tpFrom) sm = '신청은 체험학습을 시작하기 전에 해서 학교장 허가를 받아야 합니다. 보통 2~3일 전까지 냅니다.';
+      if (k === 'report' && iso.test(st.date || '') && iso.test(st.tpTo || '') && st.date < st.tpTo) sm = '보고서는 체험학습이 끝난 뒤에 씁니다. 작성일을 확인하세요.';
+      var sw = $('tpSubWarn'); if (sw) { sw.textContent = sm; sw.style.display = sm ? '' : 'none'; }
+      var ch = $('tpCallHelp');
+      if (ch) ch.classList.toggle('np-warnline', k === 'apply' && wd != null && wd >= 5 && st.tpCall !== 'on');
+      var cn = $('tpCount');
+      if (cn) { var len = String(st.tpContent || '').length + String(st.tpFeel || '').length; cn.textContent = len ? '내용과 느낀 점을 합쳐 ' + len.toLocaleString('ko-KR') + '자입니다. 나이스에 직접 입력할 때 참고하세요(경기 지침 기준 1,000자까지).' : ''; }
+    },
+    // 체험학습 사진: 큰 사진은 긴 변 1,400px로 줄여 넣는다(PDF가 너무 커지지 않게). 서버로 보내지 않는다
+    onTripPhoto: function (input, i) {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var self = this, reader = new FileReader();
+      reader.onload = function (e) {
+        var img = new Image();
+        img.onload = function () {
+          var M = 1400, w = img.naturalWidth, h = img.naturalHeight, sc = Math.min(1, M / Math.max(w, h)), url = e.target.result;
+          if (sc < 1 || file.size > 1500000 || /png|gif|webp/i.test(file.type)) {   // 투명 바탕이 있을 수 있는 형식은 크기와 상관없이 흰 바탕으로
+            try { var c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc); var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(img, 0, 0, c.width, c.height); url = c.toDataURL('image/jpeg', 0.86); } catch (er) {}
+          }
+          self.markInput();
+          self.state['tpPh' + i] = url;
+          var n = document.getElementById('tpPhName' + i); if (n) n.textContent = '사진 적용됨: ' + file.name;
+          self.renderDoc();
+        };
+        img.onerror = function () { self.toast('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요.'); };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    },
+    clearTripPhoto: function (i) {
+      this.state['tpPh' + i] = null;
+      var n = document.getElementById('tpPhName' + i); if (n) n.textContent = '';
+      var f = document.getElementById('f-tpPhF' + i); if (f) f.value = '';
+      this.renderDoc();
     },
     // 12/11 부모 동의서: 두 번째 보호자·캠프 안내 보이기, 만 나이 안내(알바는 근로기준법 제64조·제66조·제69조·제70조), 날짜 순서
     syncParentConsent: function (st) {
@@ -1407,6 +1486,7 @@
       if (this.cfg && this.cfg.variant === 'lease') this.syncLease(st);
       if (this.cfg && this.cfg.variant === 'complaint') this.syncComplaint(st);
       if (this.cfg && this.cfg.variant === 'parentconsent') this.syncParentConsent(st);
+      if (this.cfg && this.cfg.variant === 'trip') this.syncTrip(st);
       var bs = document.querySelectorAll('[data-pick]');
       for (var i = 0; i < bs.length; i++) { var pk = bs[i].getAttribute('data-pick'), pv = st[pk]; if (pk === 'cpCrime') pv = String(pv || '').trim().replace(/죄$/, '');   // 고소장: "사기죄"로 직접 적어도 사기 칩에 불
         bs[i].classList.toggle('on', pv === bs[i].getAttribute('data-v')); }
@@ -1477,13 +1557,13 @@
       // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)
       // 안 넘친 상태에서 줄 수가 늘어난 입력(짧은 줄 여러 개 붙여 넣기)도 거부한다(12/09 재검증: 글자 수가 줄어 통과하던 문제)
       var sv = String(v == null ? '' : v), sp = String(prev == null ? '' : prev), nl = function (t) { return t.split('\n').length; };
-      if (this.overflowing() && (wasOver ? this.overflowGrew(ov0) : (sv.length >= sp.length || nl(sv) > nl(sp) || (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint'))))) {   // 임대차·고소장은 글자 수가 줄어도 넘치면 거부(붙여넣기 교체로 넘김 방지)
+      if (this.overflowing() && (wasOver ? this.overflowGrew(ov0) : (sv.length >= sp.length || nl(sv) > nl(sp) || (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'trip'))))) {   // 임대차·고소장·체험학습은 글자 수가 줄어도 넘치면 거부(붙여넣기 교체로 넘김 방지)
         this.state[id] = prev;
         this.setVal(id, prev == null ? '' : prev);
         this.renderDoc();
         this.toast(this.cfg && this.cfg.flow ? '한 번에 넣기엔 너무 긴 글이에요. 나눠서 넣거나 줄여 주세요.' : '문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.');
       }
-      if (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'parentconsent' || (this.cfg.variant === 'complaint' && id === 'cpCrime'))) this.syncPick();   // 기간·특약 날짜 경고, 고소장 죄명 안내
+      if (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'parentconsent' || this.cfg.variant === 'trip' || (this.cfg.variant === 'complaint' && id === 'cpCrime'))) this.syncPick();   // 기간·특약 날짜 경고, 고소장 죄명 안내
     },
     // 캡 걸린 자유 텍스트 영역이 max-height를 넘쳤는지
     overflowing: function () {
@@ -1494,13 +1574,13 @@
       try { return this._overflowing(); } finally { if (pv) pv.classList.remove('export-render'); }
     },
     _overflowing: function () {
-      var els = document.querySelectorAll('#doc .rs-cell, #doc .nt-body, #doc .aw-body, #doc .ct-letter, #doc .ct-handover, #doc .ct-body, #doc .rs-etc, #doc .qt-note, #doc .lg-content, #doc .lg-special, #doc .lg-clauses, #doc .ps-note, #doc .ec-note, #doc .ho-note, #doc .pm-purpose, #doc .kp-note');
+      var els = document.querySelectorAll('#doc .rs-cell, #doc .nt-body, #doc .aw-body, #doc .ct-letter, #doc .ct-handover, #doc .ct-body, #doc .rs-etc, #doc .qt-note, #doc .lg-content, #doc .lg-special, #doc .lg-clauses, #doc .ps-note, #doc .ec-note, #doc .ho-note, #doc .pm-purpose, #doc .kp-note, #doc .tp-plan');
       for (var i = 0; i < els.length; i++) {
         if (els[i].scrollHeight > els[i].clientHeight + 2) return true;
       }
       // 경위 문서(시말서 등)는 칸이 3~4개라 칸별 캡 안에서도 합계가 A4를 넘어 날짜·서명이 잘린다 → 페이지 전체도 검사
       var pg = document.querySelector('#doc .doc-page');
-      if (pg && (pg.querySelector('.lg-incident') || pg.querySelector('.rs-page') || pg.querySelector('.kp-page') || pg.querySelector('.ls-farm') || pg.querySelector('.lg-pc')) && pg.scrollHeight > pg.clientHeight + 2) return true;   // 농지임대차(12/11): 아래 여백까지 밀리면 서명표 끝이 종이 끝에 닿아 잘린다
+      if (pg && (pg.querySelector('.lg-incident') || pg.querySelector('.rs-page') || pg.querySelector('.kp-page') || pg.querySelector('.ls-farm') || pg.querySelector('.lg-pc') || pg.querySelector('.lg-trip')) && pg.scrollHeight > pg.clientHeight + 2) return true;   // 농지임대차(12/11): 아래 여백까지 밀리면 서명표 끝이 종이 끝에 닿아 잘린다
       // 모든 문서: 칸별 캡 안이어도 합계가 A4 아래 끝을 넘으면 맨 아래 줄(날짜·서명·안내)이 PDF에서 잘린다(11/27 점검:
       // 청구서·발주서 비고, 합의서). scrollHeight에는 아래 여백(padding-bottom)이 포함되므로 빼고 실제 잘림만 본다.
       var pages = document.querySelectorAll('#doc .doc-page');
@@ -2245,6 +2325,7 @@
       if (this.cfg.variant === 'nonpros' && F.docRender.npTitle) base = F.docRender.npTitle(this.state, this.cfg);
       if (this.cfg.ecKind === 'daily' && this.state.dSite === 'gen') base = '일용근로자_근로계약서';
       if (this.cfg.pmKind && /^(품의서|지출품의서|구매품의서)$/.test(this.state.pmType || '')) base = this.state.pmType;
+      if (this.cfg.variant === 'trip') { base = (this.state.tpName === 'field' ? '현장' : '교외') + '체험학습_' + (this.cfg.tpKind === 'report' ? '결과보고서' : '신청서'); var tsn = String(this.state.tpStu || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); if (tsn) base += '_' + tsn; }   // 12/14 체험학습: 고른 제목 단어 + 학생 이름
       if (this.cfg.variant === 'award') {
         var title = String(this.state.docTitle || '').replace(/\s+/g, '') || base;
         var n = String(this.state.batch || '').split('\n').filter(function (l) { return l.trim(); }).length;
@@ -2282,7 +2363,7 @@
     },
     // 임대차계약서: 종류를 바꿔 한 장을 넘긴 채로 저장하면 아래가 잘린 계약서가 나온다 → 줄일 때까지 저장을 막는다(12/09)
     lsOverBlock: function () {
-      if (!(this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'parentconsent')) || !this.overflowing()) return false;
+      if (!(this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'parentconsent' || this.cfg.variant === 'trip')) || !this.overflowing()) return false;
       this.toast(this.cfg.variant === 'lease' ? '문서가 A4 한 장을 넘어 아래가 잘립니다. 특약이나 내용 칸을 줄인 뒤 저장해 주세요.' : '문서가 A4 한 장을 넘어 아래가 잘립니다. 긴 칸을 줄인 뒤 저장해 주세요.');
       return true;
     },

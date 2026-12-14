@@ -142,10 +142,10 @@ img { max-width: 100%; }
 .card h2.mt { margin-top: 18px; }
 .field { margin-bottom: 11px; }
 .field label { display: block; font-size: 12.5px; color: var(--gray); margin-bottom: 5px; font-weight: 600; }
-.field input, .field textarea, .field select {
+.field input, .field textarea, .field select, .tp-phrow input {
   width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: var(--radius-sm);
   font-size: 14px; font-family: inherit; background: #fff; color: var(--ink); }
-.field input:focus, .field textarea:focus, .field select:focus {
+.field input:focus, .field textarea:focus, .field select:focus, .tp-phrow input:focus {
   outline: none; border-color: var(--point); box-shadow: 0 0 0 3px var(--point-soft); }
 .field input:disabled { background: var(--bg); color: var(--gray-soft); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -2043,3 +2043,45 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .lg-pc:not(.lg-pc-alba) .lg-date { margin: 6px 0 12px; }
 .lg-pc:not(.lg-pc-alba) .pc-att { margin-top: 10px; }
 .lg-pc:not(.lg-pc-alba) .pc-biz { margin-top: 14px; }
+
+/* 12/14 체험학습 신청서·보고서(field-trip) */
+.lg-trip .lg-title { letter-spacing: 3px; font-size: 25px; margin: 0 0 14px; }
+.lg-trip .lg-terms { margin-bottom: 10px; font-size: 13px; }
+.lg-trip .lg-terms td { padding: 5px 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.lg-trip .lg-terms .k { width: 19%; letter-spacing: 0; }
+.lg-trip .lg-sec { margin: 2px 0 7px; }
+.lg-trip .lg-decl { margin: 12px 0 6px; }
+.lg-trip .lg-date { margin: 6px 0 10px; }
+.lg-trip .lg-signline { margin-top: 4px; }
+.lg-trip .tp-boxes { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.lg-trip .tp-box { white-space: nowrap; }
+.lg-trip .tp-box.tp-box-etc { white-space: normal; overflow-wrap: anywhere; min-width: 0; }   /* 기타 내용이 길면 줄을 바꾼다(12/14 재검증: 종이 밖으로 나감) */
+.lg-trip .tp-plan { max-height: 150px; overflow: hidden; }
+.lg-trip .tp-note { font-size: 12px; color: #555; }
+.lg-trip .tp-notes { list-style: none; padding: 0; margin: 4px 0 0; font-size: 13px; line-height: 1.7; color: #222; }
+.lg-trip .tp-to { text-align: center; font-size: 17px; font-weight: 700; letter-spacing: 2px; margin-top: 16px; }
+.lg-trip .tp-appr { margin: 0 0 6px auto; border-collapse: collapse; font-size: 11.5px; }
+.lg-trip .tp-appr th, .lg-trip .tp-appr td { border: 1px solid #9aa0a8; text-align: center; padding: 2px 6px; font-weight: 500; }
+.lg-trip .tp-appr th { width: 22px; line-height: 1.25; background: #f5f6f8; }
+.lg-trip .tp-appr td { width: 58px; }
+.lg-trip .tp-appr tr + tr td { height: 40px; }
+.lg-trip .tp-box-c { border: 1px solid #c6cad1; padding: 10px 14px; min-height: 300px; max-height: 470px; overflow: hidden; font-size: 13.5px; line-height: 1.85; overflow-wrap: anywhere; }
+.lg-trip .tp-box-c.tp-half { min-height: 190px; max-height: 340px; }
+.lg-trip .tp-box-c.tp-feel { min-height: 80px; max-height: 150px; }
+.lg-trip .tp-blank { min-height: 360px; background: repeating-linear-gradient(to bottom, transparent 0, transparent 33px, #d5d8dd 33px, #d5d8dd 34px); }
+.lg-trip .tp-oath-h { margin-top: 18px; }
+.lg-trip .tp-oath { margin: 6px 0 4px; text-align: left; }
+.tp-proxy .lg-terms td { padding: 7px 12px; }
+.tp-photos .tp-ph-who { text-align: center; font-size: 14px; color: #333; margin: -4px 0 14px; }
+.tp-ph-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.tp-ph-grid.tp-ph-n1 { grid-template-columns: 1fr; }
+.tp-ph { margin: 0; border: 1px solid #c6cad1; padding: 8px; }
+.tp-ph-img { height: 340px; display: flex; align-items: center; justify-content: center; background: #f7f8fa; overflow: hidden; }
+.tp-ph-n1 .tp-ph-img { height: 640px; }
+.tp-ph-grid.tp-ph-n2 { grid-template-columns: 1fr; }
+.tp-ph-n2 .tp-ph-img { height: 400px; }   /* 2장은 위아래로(가로 사진이 반쪽 띠로 작아지던 것) */
+.tp-ph-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.tp-ph figcaption { font-size: 12.5px; text-align: center; padding-top: 6px; color: #333; min-height: 18px; overflow-wrap: anywhere; }
+.tp-phrow { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+.tp-phrow .seal-name { font-size: 12px; color: #15803d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+@media (max-width: 600px) { .tp-phrow { grid-template-columns: auto 1fr; } .tp-phrow input { grid-column: 1 / 3; } }

@@ -1680,6 +1680,149 @@
     }
     return '<div class="lg-page lg-compact lg-pc lg-pc-' + k + '">' + html + '</div>';
   }
+  // 12/14 체험학습 신청서·보고서(field-trip). 근거 ~/notes/formda-trip/(규정조사_1214.md, 수요서식조사_1214.md)
+  // 법정 공통 서식 없음(초·중등교육법 시행령 제48조⑤: 학교장 허가 + 보호자 동의, 학칙 범위에서 수업 인정).
+  // 칸은 2026학년도 학교 서식 8곳 공통 칸: 학년·반·번·성명, 기간, 목적지, 학습형태(□ 선택), 목적·계획, 보호자·인솔자, 5일 이상 통화, 서명, 학교장 귀하, 결재란
+  // 서약 문구는 대전 교육청 서식1 "교외체험학습 중에 발생하는 문제에 대하여 책임을 질 것을 서약", 위임장·서약서는 대전 서식3 구성
+  var TP_TYPES = [['family', '가족 동반 여행'], ['kin', '친인척 방문'], ['heritage', '고적 답사·향토 행사'], ['exp', '체험 활동'], ['etc', '기타']];
+  // 평일 수(토·일만 뺀다. 공휴일·재량휴업일은 사용자가 뺀다)
+  function tpWeekdays(f, t) {
+    var re = /^\d{4}-\d{2}-\d{2}$/;
+    if (!re.test(f || '') || !re.test(t || '') || t < f) return null;
+    var a = Date.UTC(+f.slice(0, 4), +f.slice(5, 7) - 1, +f.slice(8)), b = Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8)), n = 0;
+    if ((b - a) / 864e5 > 400) return null;
+    for (var d = a; d <= b; d += 864e5) { var w = new Date(d).getUTCDay(); if (w !== 0 && w !== 6) n++; }
+    return n;
+  }
+  function tpWord(s) { return s.tpName === 'field' ? '현장체험학습' : '교외체험학습'; }
+  // 학교 이름 칸에 "○○초등학교장"·"○○중학교 교장"까지 적어도 학교 이름만 쓴다(12/14 재검증)
+  // "폼다초"·"서울고"처럼 줄여 쓰면 초등학교·중학교·고등학교로 펴고, "교장님"·"교장선생님"도 뗀다
+  function tpSchool(s) {
+    var v = String(s.tpSchool || '').trim().replace(/\s*귀하$/, '').replace(/\s*(선생님|님)$/, '');
+    v = v.replace(/(학교)\s*(학교장|교장)$/, '$1').replace(/\s+(학교장|교장)$/, '').replace(/학교장$/, '학교').trim();
+    if (/.초$/.test(v)) v += '등학교'; else if (/.중$/.test(v)) v += '학교'; else if (/.고$/.test(v)) v += '등학교';
+    return v;
+  }
+  function tpStuLine(s) {
+    var g = String(s.tpGrade || '').trim(), c = String(s.tpClass || '').trim(), n = String(s.tpNo || '').trim();
+    var out = (g ? esc(g) + '학년 ' : '　학년 ') + (c ? esc(c) + '반 ' : '　반 ') + (n ? esc(n) + '번' : '　번');
+    var sc = tpSchool(s);
+    return (sc ? esc(sc) + '　' : '') + out;
+  }
+  function tpSpan(s) {
+    var f = s.tpFrom, t = s.tpTo;
+    if (!f && !t) return '　　년　　월　　일 ~ 　　년　　월　　일';
+    var out = (f ? korDate(f) : '　　년　　월　　일') + ' ~ ' + (t ? korDate(t) : '　　년　　월　　일');
+    var d = String(s.tpDays || '').trim();
+    return out + (d ? '　(' + esc(d) + (/^\d+(\.\d+)?$/.test(d) ? '일' : '') + ')' : '');   // 숫자만 적었을 때만 '일'을 붙인다
+  }
+  function tpPlace(s) { return vOr(s.tpPlace) + (s.tpAbroad === 'on' ? '　(국외)' : ''); }
+  function tpTypeLabel(s) {
+    var hit = TP_TYPES.filter(function (x) { return x[0] === s.tpType; })[0];
+    if (!hit) return '';
+    return hit[0] === 'etc' && String(s.tpTypeEtc || '').trim() ? '기타 (' + esc(s.tpTypeEtc) + ')' : hit[1];
+  }
+  function tpTypeBoxes(s) {
+    return '<span class="tp-boxes">' + TP_TYPES.map(function (x) {
+      var on = s.tpType === x[0];
+      var lb = x[0] === 'etc' ? '기타' + (on && String(s.tpTypeEtc || '').trim() ? '(' + esc(s.tpTypeEtc) + ')' : '') : x[1];
+      return '<span class="tp-box' + (x[0] === 'etc' ? ' tp-box-etc' : '') + '">' + (on ? '■' : '□') + ' ' + lb + '</span>';
+    }).join('') + '</span>';
+  }
+  function tpApprove(s) {
+    if (s.tpApprove !== 'on') return '';
+    return '<table class="tp-appr"><tbody><tr><th rowspan="2">결<br>재</th><td>담임</td><td>교감</td><td>교장</td></tr><tr><td></td><td></td><td></td></tr></tbody></table>';
+  }
+  function tpTo(s) {
+    var sc = tpSchool(s);
+    return '<div class="tp-to">' + (sc ? esc(sc) + (/학교$/.test(sc) ? '장' : ' 학교장') : '○○학교장') + ' 귀하</div>';
+  }
+  function tpSign(label, name) { return '<div class="lg-signline">' + label + '　<span class="lg-sign">' + vOr(name) + '</span>　<span class="pc-mk">(서명)</span></div>'; }
+  function tpLines(v) { return String(v || '').split('\n').map(function (x) { return esc(x); }).join('<br>'); }
+  function tpApply(s) {
+    var sec = function (t, rows) { return '<div class="lg-sec">' + t + '</div><table class="lg-terms"><tbody>' + lgRows(rows) + '</tbody></table>'; };
+    var stu = [['학교·학년', tpStuLine(s)], ['성　　명', vOr(s.tpStu)]];
+    if (String(s.tpStuTel || '').trim()) stu.push(['학생 연락처', esc(s.tpStuTel)]);
+    var tr = [['기　　간', tpSpan(s)]];
+    var used = String(s.tpUsed || '').trim();
+    if (used) tr.push(['올해 사용 일수', '이번 신청 전까지 ' + esc(used) + (/^\d+(\.\d+)?$/.test(used) ? '일' : '')]);
+    tr.push(['장　　소', tpPlace(s)]);
+    if (String(s.tpStay || '').trim()) tr.push(['숙박 장소', esc(s.tpStay)]);
+    tr.push(['학습 형태', tpTypeBoxes(s)], ['목　　적', vOr(s.tpPurpose)], ['계　　획', '<div class="tp-plan">' + (tpLines(s.tpPlan) || '&nbsp;') + '</div>']);
+    var pr = [['보 호 자', vOr(s.tpPName) + (String(s.tpPRel || '').trim() ? '　(관계: ' + esc(s.tpPRel) + ')' : '') + (String(s.tpPTel || '').trim() ? '　' + esc(s.tpPTel) : '')]];
+    pr.push(['인 솔 자', s.tpLead === 'other'
+      ? vOr(s.tpLName) + (String(s.tpLRel || '').trim() ? '　(관계: ' + esc(s.tpLRel) + ')' : '') + (String(s.tpLTel || '').trim() ? '　' + esc(s.tpLTel) : '') + '<br><span class="tp-note">보호자가 위 사람에게 인솔을 위임함 (위임장 별지)</span>'
+      : '보호자와 같음']);
+    var notes = [];
+    if (s.tpCall === 'on') notes.push('체험학습 기간이 연속 5일 이상이면 주 1회 이상 학생(또는 보호자)이 담임 선생님과 통화하겠습니다.');
+    if (s.tpOath === 'on') notes.push('체험학습 중에 발생하는 문제에 대하여 보호자가 책임을 지겠습니다.');
+    var w = tpWord(s);
+    return '<div class="lg-page lg-compact lg-pc lg-trip tp-apply">' + tpApprove(s) +
+      '<div class="lg-title">' + w + ' 신청서</div>' +
+      sec('학생', stu) + sec('체험학습', tr) + sec('보호자·인솔자', pr) +
+      (notes.length ? '<ul class="tp-notes">' + notes.map(function (x) { return '<li>☑ ' + x + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="lg-decl">위와 같이 ' + w + '을 신청합니다.</div>' +
+      '<div class="lg-date">' + (korDate(s.date) || '　　년　　월　　일') + '</div>' +
+      tpSign('학　생', s.tpStu) + tpSign('보호자', s.tpPName) + tpTo(s) + '</div>';
+  }
+  function tpProxy(s) {
+    var sec = function (t, rows) { return '<div class="lg-sec">' + t + '</div><table class="lg-terms"><tbody>' + lgRows(rows) + '</tbody></table>'; };
+    var w = tpWord(s);
+    var ld = [['성　　명', vOr(s.tpLName)], ['학생과의 관계', vOr(s.tpLRel)], ['연 락 처', vOr(s.tpLTel)]];
+    if (String(s.tpLAddr || '').trim()) ld.push(['주　　소', esc(s.tpLAddr)]);
+    return '<div class="lg-page lg-compact lg-pc lg-trip tp-proxy">' +
+      '<div class="lg-title">' + w + ' 대리 인솔 위임장</div>' +
+      sec('학생', [['학교·학년', tpStuLine(s)], ['성　　명', vOr(s.tpStu)], ['기　　간', tpSpan(s)], ['장　　소', tpPlace(s)]]) +
+      sec('인솔자 (위임받는 사람)', ld) +
+      sec('위임 사유', [['사　　유', vOr(s.tpLWhy)]]) +
+      '<div class="lg-decl">본인은 위 학생의 보호자로서, 위 기간 동안 위 학생의 ' + w + ' 인솔과 보호를 위 인솔자에게 위임합니다.</div>' +
+      '<div class="lg-date">' + (korDate(s.date) || '　　년　　월　　일') + '</div>' +
+      tpSign('보호자', s.tpPName) +
+      '<div class="lg-sec tp-oath-h">인솔자 서약</div>' +
+      '<div class="lg-decl tp-oath">본인은 위 학생의 ' + w + ' 기간 동안 학생을 안전하게 인솔하고 보호하며, 문제가 생기면 보호자와 담임 선생님께 바로 알리겠습니다.</div>' +
+      tpSign('인솔자', s.tpLName) + tpTo(s) + '</div>';
+  }
+  function tpReport(s) {
+    var sec = function (t, rows) { return '<div class="lg-sec">' + t + '</div><table class="lg-terms"><tbody>' + lgRows(rows) + '</tbody></table>'; };
+    var w = tpWord(s);
+    var tr = [['제　　목', vOr(s.tpTitle)], ['기　　간', tpSpan(s)], ['장　　소', tpPlace(s)]];
+    var ty = tpTypeLabel(s);
+    if (ty) tr.push(['학습 형태', ty]);
+    if (String(s.tpWith || '').trim()) tr.push(['함께 간 사람', esc(s.tpWith)]);
+    var blank = s.tpBlank === 'on', feel = !blank && String(s.tpFeel || '').trim();
+    var body = blank
+      ? '<div class="lg-sec">체험학습 내용</div><div class="tp-box-c tp-blank"></div>'
+      : '<div class="lg-sec">체험학습 내용</div><div class="lg-content tp-box-c' + (feel ? ' tp-half' : '') + '">' + (esc(s.tpContent) || '&nbsp;') + '</div>' +
+        (feel ? '<div class="lg-sec">느낀 점</div><div class="lg-content tp-box-c tp-feel">' + esc(s.tpFeel) + '</div>' : '');
+    return '<div class="lg-page lg-compact lg-pc lg-trip tp-report">' + tpApprove(s) +
+      '<div class="lg-title">' + w + ' 결과 보고서</div>' +
+      sec('학생', [['학교·학년', tpStuLine(s)], ['성　　명', vOr(s.tpStu)]]) +
+      sec('체험학습', tr) + body +
+      '<div class="lg-decl">위와 같이 ' + w + ' 결과를 보고합니다.</div>' +
+      '<div class="lg-date">' + (korDate(s.date) || '　　년　　월　　일') + '</div>' +
+      tpSign('학　생', s.tpStu) + tpSign('보호자', s.tpPName) + tpTo(s) + '</div>';
+  }
+  function tpPhotos(s) {
+    var ph = [1, 2, 3, 4].filter(function (i) { return s['tpPh' + i]; });
+    if (!ph.length) return '';
+    return '<div class="lg-page lg-compact lg-pc lg-trip tp-photos">' +
+      '<div class="lg-title">' + tpWord(s) + ' 사진</div>' +
+      '<div class="tp-ph-who">' + tpStuLine(s) + '　' + vOr(s.tpStu) + '</div>' +
+      '<div class="tp-ph-grid tp-ph-n' + ph.length + '">' + ph.map(function (i) {
+        return '<figure class="tp-ph"><div class="tp-ph-img"><img src="' + s['tpPh' + i] + '" alt=""></div><figcaption>' + (esc(s['tpPc' + i]) || '&nbsp;') + '</figcaption></figure>';
+      }).join('') + '</div></div>';
+  }
+  function renderTrip(state, cfg, opts) {
+    var s = state, k = cfg.tpKind || 'apply';
+    if (k === 'report') {
+      var r = [tpReport(s)];
+      if (!(opts && opts.single)) { var ph = tpPhotos(s); if (ph) r.push(ph); }
+      return r;
+    }
+    var p = [tpApply(s)];
+    if (!(opts && opts.single) && s.tpLead === 'other') p.push(tpProxy(s));
+    return p;
+  }
   // 경위 문서 (시말서·경위서·사유서·진술서·반성문) - cfg 플래그로 칸을 켜고 끈다
   // cfg: showCause(원인) · showAction(조치·영향) · showPledge(재발 방지 다짐) · labels(칸 제목) · decl(맺음 문구)
   // 12/03 진술서 도구 "사실확인서" 종류. 범용 공식 서식이 없어(법원·법률구조공단·경찰, 12/3 조사) 칸 근거는
@@ -2485,6 +2628,12 @@
       if (cpp.length === 1) return wrap(cpp[0], opts);
       return '<div class="doc-pages">' + cpp.map(function (h) { return pageEl(h); }).join('') + '</div>';
     }
+    else if (cfg.variant === 'trip') {
+      // 12/14 체험학습: 신청서(+대리 인솔 위임장) / 보고서(+사진 별지). 썸네일은 첫 장만
+      var tpp = renderTrip(state, cfg, opts);
+      if (tpp.length === 1) return wrap(tpp[0], opts);
+      return '<div class="doc-pages">' + tpp.map(function (h) { return pageEl(h); }).join('') + '</div>';
+    }
     else if (cfg.variant === 'contentproof') inner = renderContentProof(state, cfg);
     else if (cfg.variant === 'travelconsent') inner = renderTravelConsent(state, cfg);
     else if (cfg.variant === 'parentconsent') inner = renderParentConsent(state, cfg);
@@ -2978,6 +3127,7 @@
     ecPartInfo: ecPartInfo, hmText: hmText, ecMinor: ecMinor, ecAge: ecAge, albaNight: albaNight,   // 근로계약서 알바: 요일별 근로시간·주 합계   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
     npGuide: npGuide, npTitle: npTitle,
     pcAge: pcAge,   // 부모 동의서: 만 나이(입력칸 안내와 같은 값)
+    tpWeekdays: tpWeekdays,   // 체험학습: 평일 수(입력칸 안내)
     lsFmTerm: lsFmTerm,   // 농지 임대차: 기간 "( )년" 계산(입력칸 안내와 같은 값)
     ptRecv: ptRecv,   // 탄원서: 받는 곳(시험용)   // 처벌불원서: 죄명 안내·파일 이름
     'business-invoice': businessInvoice,

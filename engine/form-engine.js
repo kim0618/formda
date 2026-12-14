@@ -1553,7 +1553,89 @@
     var link = '<p class="field-help">해외여행이면 <a href="/tools/travel-consent.html">미성년자 해외여행동의서</a>를 쓰세요. 여권 발급 동의서는 정부 서식(여권법 시행규칙 별지 제1호의3)이라 여권 민원실에서 받습니다.</p>';
     return child + parent + body + end + '<div class="form-sec">' + link + '</div>';
   }
+  // 12/14 체험학습 신청서·보고서(field-trip): 종류 apply(신청서 + 대리 인솔 위임장 별지) / report(결과 보고서 + 사진 별지)
+  // 근거 ~/notes/formda-trip/규정조사_1214.md·수요서식조사_1214.md (학교 서식 8곳 공통 칸, 교육청 지침 6곳)
+  function tpForm(cfg) {
+    var k = cfg.tpKind || 'apply';
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var ta = function (id, label, ph, rows, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help"' + (help.id ? ' id="' + help.id + '"' : '') + '>' + (help.t || '') + '</p>' : '') + '</div>'; };
+    var warn = function (id) { return '<p class="field-help np-warnline" id="' + id + '" style="display:none"></p>'; };
+    var head = '<div class="form-sec"><h2>문서 제목</h2>' +
+      '<div class="aw-chips small">' + pick('tpName', 'out', '교외체험학습') + pick('tpName', 'field', '현장체험학습') + '</div>' +
+      '<p class="field-help">학교 안내문에 적힌 이름에 맞추세요. 보호자와 함께 가는 개인 체험학습을 학교에 따라 교외체험학습, 현장체험학습, 개인별 체험학습 등으로 부릅니다.</p>' +
+    '</div>';
+    var stu = '<div class="form-sec"><h2>학생</h2>' +
+      lf('tpSchool', '학교 이름', '○○초등학교') +
+      '<div class="row3">' + lf('tpGrade', '학년', '4') + lf('tpClass', '반', '2') + lf('tpNo', '번호', '15') + '</div>' +
+      '<div class="row2">' + lf('tpStu', '성명 (필수)', '김하늘') + (k === 'apply' ? lf('tpStuTel', '학생 연락처 (선택)', '010-0000-0000') : '') + '</div>' +
+    '</div>';
+    var trip = '<div class="form-sec"><h2>체험학습</h2>' +
+      '<div class="row2">' + lf('tpFrom', '시작일', '', 'date') + lf('tpTo', '끝나는 날', '', 'date') + '</div>' +
+      warn('tpDateWarn') +
+      lf('tpDays', '체험학습 일수 (선택)', '예: 3일') +
+      '<p class="field-help" id="tpDaysHelp"></p>' +
+      (k === 'apply' ? lf('tpUsed', '올해 이미 쓴 체험학습 일수 (선택)', '예: 2일') +
+        '<p class="field-help">학교 서식에 "누적 일수"나 "연간 인정 일수" 칸이 있으면 적으세요. 연간 허용 일수는 학교마다 다릅니다.</p>' : '') +
+      '<div class="row2">' + lf('tpPlace', '장소 (목적지)', '경상북도 경주시') + (k === 'apply' ? lf('tpStay', '숙박 장소 (선택)', '○○호텔') : '') + '</div>' +
+      '<div class="field"><div class="aw-chips small">' + pick('tpAbroad', 'on', '국외 (해외)') + '</div><p class="field-help" id="tpAbroadHelp" style="display:none">국외 체험학습은 비행기표나 출입국사실증명서처럼 날짜를 확인할 수 있는 자료를 요구하는 학교가 있습니다. 학교 안내문을 확인하세요.</p></div>' +
+      '<div class="field"><label>학습 형태</label><div class="aw-chips small">' + [['family', '가족 동반 여행'], ['kin', '친인척 방문'], ['heritage', '고적 답사·향토 행사'], ['exp', '체험 활동'], ['etc', '기타']].map(function (x) { return pick('tpType', x[0], x[1]); }).join('') + '</div>' +
+        '<div id="tpTypeEtcBox" style="display:none;margin-top:8px">' + lf('tpTypeEtc', '기타 내용', '예: 가족 행사 참석') + '</div></div>' +
+      (k === 'apply'
+        ? lf('tpPurpose', '목적', '역사 유적을 직접 보며 교과서 내용 체험') +
+          ta('tpPlan', '계획 (날짜별로 한 줄씩)', '예) 1일차: 불국사·석굴암 견학&#10;2일차: 국립경주박물관 관람', 4)
+        : lf('tpTitle', '보고서 제목', '천년 고도 경주 역사 탐방') + lf('tpWith', '함께 간 사람 (선택)', '아버지, 어머니, 동생')) +
+    '</div>';
+    var guard = '<div class="form-sec"><h2>' + (k === 'apply' ? '보호자·인솔자' : '보호자') + '</h2>' +
+      '<div class="row3">' + lf('tpPName', '보호자 성명', '김부모') + lf('tpPRel', '관계', '부') + (k === 'apply' ? lf('tpPTel', '연락처', '010-0000-0000') : '') + '</div>' +
+      (k === 'apply'
+        ? '<div class="field"><label>인솔자</label><div class="aw-chips small">' + pick('tpLead', 'same', '보호자가 직접 인솔') + pick('tpLead', 'other', '다른 어른이 인솔 (위임장 붙이기)') + '</div>' +
+            '<div id="tpLeadBox" style="display:none;margin-top:8px">' +
+              '<div class="row3">' + lf('tpLName', '인솔자 성명', '이할머니') + lf('tpLRel', '학생과의 관계', '외할머니') + lf('tpLTel', '연락처', '010-0000-0000') + '</div>' +
+              lf('tpLAddr', '인솔자 주소 (선택)', '서울특별시 ...') +
+              lf('tpLWhy', '위임 사유', '부모 모두 직장 근무로 동행이 어려움') +
+              '<p class="field-help">둘째 장에 "대리 인솔 위임장"과 인솔자 서약이 붙습니다. 별도 위임장을 받지 않고 신청서로 갈음하는 학교도 있으니 학교 안내를 확인하세요. 경기·대전 지침은 인솔자를 성인으로 정하고, 학교에 따라 만 19세 이상처럼 나이를 적어 두기도 합니다.</p>' +
+            '</div></div>'
+        : '') +
+    '</div>';
+    var body = '';
+    if (k === 'report') {
+      body = '<div class="form-sec"><h2>체험학습 내용</h2>' +
+        '<div class="field"><div class="aw-chips small">' + pick('tpBlank', 'on', '내용 칸 비워서 인쇄 (손으로 쓰기)') + '</div><p class="field-help">학생이 직접 손으로 쓰게 하는 학교가 있습니다. 켜면 내용 칸을 빈칸으로 인쇄합니다.</p></div>' +
+        '<div id="tpWriteBox">' +
+          ta('tpContent', '체험학습 내용', '예) 첫째 날 불국사에 갔다. 다보탑과 석가탑을 직접 보니...', 9, { id: 'tpCount', t: '' }) +
+          '<p class="field-help">어디서 무엇을 보고 했는지 날짜 순서대로 쓰고, 새로 알게 된 것을 한두 가지 적으면 됩니다. 학생이 직접 쓰게 하는 학교가 많으니 아이와 함께 정리하세요.</p>' +
+          ta('tpFeel', '느낀 점 (선택, 쓰면 칸이 따로 생김)', '예) 사진으로만 보던 석굴암을 직접 보니...', 3) +
+        '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>사진 (선택, 4장까지)</h2>' +
+        '<p class="field-help">둘째 장 "체험학습 사진"에 붙습니다. 학생이 나온 사진이나 장소를 알 수 있는 사진을 요구하는 학교가 많습니다. 사진은 서버로 보내지 않고 이 화면에서만 씁니다.</p>' +
+        [1, 2, 3, 4].map(function (i) {
+          return '<div class="tp-phrow"><div class="seal-upload"><label class="seal-btn" for="f-tpPhF' + i + '">사진 ' + i + '</label>' +
+            '<input id="f-tpPhF' + i + '" type="file" accept="image/*" onchange="Formda.app.onTripPhoto(this, ' + i + ')" hidden>' +
+            '<button class="seal-clear" type="button" onclick="Formda.app.clearTripPhoto(' + i + ')">제거</button></div>' +
+            '<span class="seal-name" id="tpPhName' + i + '"></span>' +
+            '<input id="f-tpPc' + i + '" placeholder="사진 설명 (예: 1일차 불국사 다보탑 앞)" aria-label="사진 ' + i + ' 설명" oninput="Formda.app.onField(\'tpPc' + i + '\', this.value)"></div>';
+        }).join('') +
+      '</div>';
+    }
+    var end = '<div class="form-sec"><h2>' + (k === 'apply' ? '확인·신청일' : '작성일') + '</h2>' +
+      (k === 'apply'
+        ? '<div class="field"><div class="aw-chips small">' + pick('tpCall', 'on', '연속 5일 이상이면 주 1회 담임 통화') + pick('tpOath', 'on', '체험학습 중 문제는 보호자가 책임') + '</div>' +
+            '<p class="field-help" id="tpCallHelp">연속 5일 이상 체험학습을 하면 주 1회 이상 담임 선생님과 통화하도록 정한 교육청이 있습니다(경기·대전 2026 지침 등). 학교 서식에 이 문구가 있으면 켜세요. 책임 서약은 학교 서식에 그 문구가 있을 때만 켜세요.</p></div>'
+        : '') +
+      lf('date', k === 'apply' ? '신청일' : '작성일 (제출일)', '', 'date') + warn('tpSubWarn') +
+      '<div class="field"><div class="aw-chips small">' + pick('tpApprove', 'on', '결재란 넣기 (담임·교감·교장)') + '</div></div>' +
+      '<p class="field-help">학생과 보호자는 출력한 뒤 직접 서명하세요. 나이스 학부모서비스로 내는 학교라면 저장한 PDF나 이미지를 첨부하면 됩니다.</p>' +
+    '</div>';
+    var tip = '<div class="form-sec"><h2>내기 전에 확인하세요</h2><ul class="np-warn">' +
+      '<li>체험학습은 <b>학교장의 허가를 받아야</b> 출석으로 인정되는 결석(출석인정 결석)이 됩니다(초·중등교육법 시행령 제48조 제5항, 학교생활기록 작성 및 관리지침 별표 8). 허가 전에 떠나면 미인정 결석이 될 수 있습니다.</li>' +
+      '<li>연간 허용 일수, 신청 기한, 보고서 기한은 교육청 기준 안에서 학교가 정합니다. 보통 신청서는 2~3일 전까지, 보고서는 끝난 뒤 7~10일 안에 내니 가정통신문을 확인하세요.</li>' +
+      '<li>학원 수강, 해외 어학연수, 허가받은 기간을 넘긴 결석은 체험학습으로 인정되지 않습니다.</li>' +
+    '</ul></div>';
+    return head + stu + trip + guard + body + end + (k === 'apply' ? tip : '');
+  }
   function legalForm(cfg) {
+    if (cfg.variant === 'trip') return tpForm(cfg);
     if (cfg.variant === 'parentconsent') return pcForm(cfg);
     if (cfg.variant === 'lease') return leaseForm(cfg);
     if (cfg.variant === 'complaint') return complaintForm(cfg);
