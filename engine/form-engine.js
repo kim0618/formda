@@ -693,6 +693,56 @@
         '<p class="field-help">회사·기간·직위와 담당 업무·성과를 적으면 길이에 따라 자동으로 여러 장에 나눠 담깁니다.</p>' +
       '</div>';
   }
+  // 12/14 내용증명 층간소음 종류. 근거 ~/notes/formda-noise/설계안_1214.txt
+  // 소음 종류 = 한국환경공단 「층간소음 발생일지」 예시 7종 + 서울시 공동주택관리규약 준칙 제98조(악기·운동기구·반려동물)
+  var DRN = function () { return root.Formda.docRender; };
+  var NZ_MAX = 12;   // 기록은 12줄까지(붙임 한 장). 몇 줄부터 붙임인지는 docRender.NZ_BODY
+  function nzSection(cfg) {
+    var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var D = DRN(), NZ_TYPE = D.NZ_TYPE, NZ_DONE = D.NZ_DONE, NZ_ASK = D.NZ_ASK, NZ_ASK_SHORT = D.NZ_ASK_SHORT, NZ_BODY = D.NZ_BODY;
+    var chips = function (key, list, short) { return '<div class="aw-chips small">' + list.map(function (x) { return multi(key, x[0], short ? short[x[0]] : x[1]); }).join('') + '</div>'; };
+    return '' +
+      '<div class="form-sec"><h2>층간소음 내용</h2>' +
+        lf('subject', '제목', '층간소음 중단 요청') +
+        '<div class="field"><label>사실관계</label>' +
+          '<textarea id="f-content" rows="6" placeholder="예)\n발신인은 위 주소 802호에 살고 있으며, 수신인 세대는 바로 위층인 902호입니다. 최근 한 달 넘게 밤 10시 이후에도 발걸음 소리가 이어지고 있습니다." oninput="Formda.app.onField(\'content\', this.value)"></textarea>' +
+          '<p class="field-help">어디에 사는지, 언제부터 어떤 소리가 나는지, 생활에 어떤 어려움이 있는지를 적습니다. 상대를 탓하는 말보다 <b>사실과 요청</b>을 적는 편이 나중에 조정을 신청할 때도 도움이 됩니다.</p></div>' +
+        '<div class="field"><label>소음 종류 (여러 개 고르기)</label>' + chips('nzType', NZ_TYPE) +
+          '<p class="field-help">욕실·화장실·다용도실의 급수·배수 소음은 층간소음에서 빠집니다(공동주택 층간소음의 범위와 기준에 관한 규칙 제2조).</p></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>소음 발생 기록</h2>' +
+        '<div id="nzRows"></div>' +
+        '<button class="addrow" id="nzAddBtn" type="button" onclick="Formda.app.addNz()">+ 기록 추가</button>' +
+        '<p class="field-help">한국환경공단 「층간소음 발생일지」처럼 날짜·시간·소음 종류·지속시간이나 횟수를 적습니다. 적은 시각에 맞춰 주간(06~22시)·야간(22~06시)이 표시됩니다. ' + NZ_MAX + '줄까지 적을 수 있고, ' + (NZ_BODY + 1) + '줄부터는 둘째 장 「붙임」으로 따로 붙습니다. 휴대폰 앱으로 잰 데시벨로 "법적 기준 초과"라고 단정하지 마세요. 기준에 맞는 측정은 층간소음 이웃사이센터(1661-2642) 같은 전문기관이 합니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>그동안 한 조치와 요청</h2>' +
+        '<div class="field"><label>그동안 한 조치 (선택, 여러 개)</label>' + chips('nzDone', NZ_DONE) + '</div>' +
+        '<div class="field"><label>조치 내용 (선택)</label><textarea id="f-nzDoneNote" rows="2" placeholder="예) 관리사무소에 두 차례 알렸고, 관리사무소가 안내 방송을 했습니다." oninput="Formda.app.onField(\'nzDoneNote\', this.value)"></textarea>' +
+          '<p class="field-help">공동주택관리법 제20조는 피해를 입으면 관리주체(관리사무소)에 알리고 소음을 낸 세대에 권고하도록 요청할 수 있다고 정합니다. 언제 누구에게 알렸는지 적어 두면 나중에 공동주택관리 분쟁조정을 신청할 때 내는 교섭경위서의 자료가 됩니다.</p></div>' +
+        '<div class="field"><label>요청 사항 (여러 개)</label>' + chips('nzAsk', NZ_ASK, NZ_ASK_SHORT) + '</div>' +
+        '<div class="field"><label>그 밖의 요청 (선택, 한 줄에 하나)</label><textarea id="f-nzAskEtc" rows="2" placeholder="예) 아이들이 뛰는 시간에는 놀이 매트 위에서 놀게 해 주시기 바랍니다." oninput="Formda.app.onField(\'nzAskEtc\', this.value)"></textarea></div>' +
+        lf('deadline', '회신 기한 (선택)', '', 'date') +
+        '<div class="field"><label>유의사항 (선택)</label>' +
+          '<textarea id="f-special" rows="3" placeholder="비우면 유의사항 항목이 문서에서 빠집니다." oninput="Formda.app.onField(\'special\', this.value)"></textarea>' +
+          '<p class="field-help">예시 문구는 앞으로 이용할 수 있는 절차(층간소음관리위원회·분쟁조정위원회 조정 신청, 이웃사이센터 상담)만 알리고 위협하는 말은 넣지 않았습니다. 협박으로 읽힐 말, 상대 가족·직업 이야기, 욕설은 넣지 마세요. 우체국은 공공의 질서나 선량한 풍속에 반하는 문서를 받지 않습니다(우편법 시행규칙 제46조).</p></div>' +
+        '<div class="field"><label>맺음 문구 (선택)</label>' +
+          '<input id="f-lead" placeholder="비우면 표준 문구가 들어갑니다." oninput="Formda.app.onField(\'lead\', this.value)"></div>' +
+        '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
+        '<p class="field-help">내용증명은 <b>동일한 내용 3부</b>(발신인 보관용·수신인 발송용·우체국 보관용)를 만들어 우체국 창구에서 등기로 발송합니다. 상대가 원하지 않는데 정당한 이유 없이 반복해서 연락하거나 현관문에 쪽지를 남겨 불안감이나 공포심을 일으키면 스토킹범죄가 될 수 있습니다(스토킹처벌법 제2조, 생활법령정보).</p>' +
+      '</div>';
+  }
+  function nzLogRows(items) {
+    var calc = root.Formda.calc;
+    var inp = function (i, f, v, ph, type, cls) { return '<input class="q-head' + (cls ? ' ' + cls : '') + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + calc.esc(v || '') + '" placeholder="' + ph + '" aria-label="' + ph + '" oninput="Formda.app.onNz(' + i + ', \'' + f + '\', this.value)">'; };
+    return items.map(function (it, i) {
+      return '<div class="q-block nz-row">' +
+        '<div class="q-row">' + inp(i, 'd', it.d, '날짜', 'date') + inp(i, 't1', it.t1, '시작', 'time', 'nz-t') + inp(i, 't2', it.t2, '끝', 'time', 'nz-t') + '</div>' +
+        '<div class="q-row">' + inp(i, 'w', it.w, '소음 종류 (예: 발걸음 소리)') + inp(i, 'n', it.n, '지속시간·횟수 (예: 30분, 5회)') +
+          '<button class="del" type="button" aria-label="기록 지우기" onclick="Formda.app.delNz(' + i + ')">×</button></div>' +
+        '</div>';
+    }).join('');
+  }
+
   function careerExpRows(items) {
     var calc = root.Formda.calc;
     return items.map(function (it, i) {
@@ -1709,9 +1759,10 @@
           '<div class="row2">' + lf('rcName', '성명 (필수)', '김철수') + lf('rcId', '주민등록번호 (선택)', '900101-1******') + '</div>' +
           lf('rcAddr', '주소', '서울시 ...') +
           lf('rcTel', '연락처 (선택)', '010-0000-0000') +
-          '<p class="field-help">우체국은 <b>수신인 성명 없이 주소만</b> 적으면 내용증명 접수를 받아 주지 않습니다. 성명을 반드시 적으세요.</p>' +
+          '<p class="field-help">' + (cfg.nzKind ? '소음을 내는 사람은 실제로 사는 사람이라 <b>소음을 내는 세대의 거주자</b>에게 보내는 것이 기본입니다(공동주택관리법 제20조의 "입주자등"에는 임차인도 들어갑니다). 주소에는 <b>동·호수</b>까지 적으세요. ' : '') +
+            '문서와 봉투에 적는 수신인 <b>성명·주소가 같아야</b> 하므로(우편법 시행규칙 제51조) 성명을 적는 것이 안전합니다. 모르면 발송 전에 우체국에 접수 방법을 물어보세요.</p>' +
         '</div>' +
-        '<div class="form-sec"><h2>통고 내용</h2>' +
+        (cfg.nzKind ? nzSection(cfg) : '<div class="form-sec"><h2>통고 내용</h2>' +
           lf('subject', '제목', '물품대금 지급 최고') +
           '<div class="field"><label>청구 금액 (원, 선택)</label>' +
             '<input id="f-amount" inputmode="numeric" placeholder="3,000,000" oninput="Formda.app.onMoney(\'amount\', this)">' +
@@ -1721,12 +1772,12 @@
             '<p class="field-help">언제·무슨 일이 있었는지(사실관계)를 먼저 적고, 무엇을 요구하는지를 명확히 적으세요.</p></div>' +
           lf('deadline', '이행기한 (선택)', '', 'date') +
           '<div class="field"><label>유의사항 (선택)</label>' +
-            '<textarea id="f-special" rows="2" placeholder="비우면 표준 문구(법적 조치 예고)가 들어갑니다." oninput="Formda.app.onField(\'special\', this.value)"></textarea></div>' +
+            '<textarea id="f-special" rows="2" placeholder="비우면 유의사항 항목이 문서에서 빠집니다." oninput="Formda.app.onField(\'special\', this.value)"></textarea></div>' +
           '<div class="field"><label>맺음 문구 (선택)</label>' +
             '<input id="f-lead" placeholder="비우면 표준 문구가 들어갑니다." oninput="Formda.app.onField(\'lead\', this.value)"></div>' +
           '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
           '<p class="field-help">내용증명은 <b>동일한 내용 3부</b>(발신인 보관용·수신인 발송용·우체국 보관용)를 만들어 우체국 창구에서 등기로 발송합니다. 상대방에게 도달한 날짜까지 증명하려면 <b>배달증명</b>을 함께 신청하세요.</p>' +
-        '</div>';
+        '</div>');
     }
     if (cfg.variant === 'incident' && cfg.factKind) {
       var fta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
@@ -2317,6 +2368,8 @@
     'career': careerForm,
     qRows: qRows,
     careerExpRows: careerExpRows,
+    nzLogRows: nzLogRows,
+    NZ_MAX: NZ_MAX,
     enExpRows: enExpRows,
     enEduRows: enEduRows,
     qcLabel: qcLabel,

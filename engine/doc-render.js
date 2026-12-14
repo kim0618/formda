@@ -1528,6 +1528,70 @@
     '</div>';
   }
   // 내용증명 - 발신인이 수신인에게 통고 내용을 공식 발송·증거화 (강제력은 없고 발송 사실·내용만 증명)
+  var NZ_TYPE = [['walk', '뛰거나 걷는 소리'], ['door', '문 여닫는 소리'], ['drop', '물건 떨어지는 소리'], ['furn', '가구 끄는 소리'], ['hammer', '망치질'], ['av', 'TV·음향기기'], ['inst', '악기'], ['gym', '운동기구'], ['pet', '반려동물']];
+  var NZ_DONE = [['talk', '직접 이야기함'], ['office', '관리사무소(관리주체)에 알림'], ['comm', '층간소음관리위원회'], ['center', '층간소음 이웃사이센터 상담']];
+  var NZ_ASK = [['night', '밤 10시부터 아침 6시까지는 특히 소음을 줄여 주시기 바랍니다.'], ['mat', '거실·복도에 매트를 깔고 실내화를 신어 주시기 바랍니다.'], ['pad', '의자·가구 다리에 소음 방지 패드를 붙여 주시기 바랍니다.'], ['time', '운동기구·악기는 낮 시간에만 사용해 주시기 바랍니다.'], ['pet', '반려동물이 오래 짖지 않도록 살펴 주시기 바랍니다.']];
+  var NZ_ASK_SHORT = { night: '밤 10시~아침 6시 자제', mat: '매트·실내화', pad: '가구 다리 패드', time: '운동기구·악기는 낮에', pet: '반려동물 짖음' };
+  var NZ_BODY = 3;   // 기록이 이보다 많으면 붙임 둘째 장(첫 장 여백 실측: 예시 3줄일 때 꽉 참)
+  // 12/14 층간소음: 시작·끝 시각으로 주간(06~22시)·야간(22~06시) 표시. 규칙 별표 비고 시간대
+  function nzDayNight(t1, t2) {
+    var m = function (t) { var x = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return x ? +x[1] * 60 + +x[2] : null; };
+    var a = m(t1), b = m(t2), day = function (v) { return v >= 360 && v < 1320; };
+    if (a == null && b == null) return '';
+    if (a == null || b == null || b === a) { var one = a == null ? b : a; return day(one) ? '주간' : '야간'; }   // 한쪽 시각만 있으면 그 시각으로
+    // 끝이 시작보다 이르면 자정을 넘긴 것. 1분 단위로 본다(12/14 재검증: 21:59~22:01이 주간으로만 나오던 문제)
+    var end = b > a ? b : b + 1440, hasDay = false, hasNight = false;
+    for (var v = a; v < end; v++) { if (day(v % 1440)) hasDay = true; else hasNight = true; }
+    return hasDay && hasNight ? '주간·야간' : hasDay ? '주간' : '야간';
+  }
+  function nzLogFilled(s) { return (s.nzLog || []).filter(function (r) { return r && ['d', 't1', 't2', 'w', 'n'].some(function (k) { return String(r[k] || '').trim(); }); }); }
+  function nzLogTable(rows) {
+    return '<table class="lg-nzlog"><thead><tr><th>날짜</th><th>시간</th><th>구분</th><th>소음 종류</th><th>지속시간·횟수</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        var tm = (r.t1 || r.t2) ? esc(r.t1 || '') + (r.t2 ? ' ~ ' + esc(r.t2) : '') : '&nbsp;';
+        return '<tr><td>' + (r.d ? lgDate(r.d) : '&nbsp;') + '</td><td>' + tm + '</td><td>' + nzDayNight(r.t1, r.t2) + '</td><td>' + (esc(r.w) || '&nbsp;') + '</td><td>' + (esc(r.n) || '&nbsp;') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function nzLabels(v, list) {
+    var on = String(v || '').split('|');
+    return list.filter(function (x) { return on.indexOf(x[0]) >= 0; }).map(function (x) { return x[1]; });
+  }
+  // 층간소음 종류: [본문] 또는 [본문, 붙임 기록]
+  function renderNoiseProof(s, cfg, opts) {
+    var sender = lgParty('발신인 (통고인)', [['성　명', vOr(s.srName)], ['주　소', vOr(s.srAddr)], ['연　락　처', vOr(s.srTel)]].concat(String(s.srId || '').trim() ? [['주민등록번호', esc(s.srId)]] : []));
+    var receiver = lgParty('수신인 (피통고인)', [['성　명', vOr(s.rcName)], ['주　소', vOr(s.rcAddr)]].concat(String(s.rcTel || '').trim() ? [['연　락　처', esc(s.rcTel)]] : []).concat(String(s.rcId || '').trim() ? [['주민등록번호', esc(s.rcId)]] : []));
+    var rows = nzLogFilled(s), annex = rows.length > NZ_BODY;
+    var terms = [];
+    var ty = nzLabels(s.nzType, NZ_TYPE);
+    if (ty.length) terms.push(['소 음 종 류', ty.join(', ')]);
+    var dn = nzLabels(s.nzDone, NZ_DONE), dnote = String(s.nzDoneNote || '').trim();
+    if (dn.length || dnote) terms.push(['그동안 한 조치', (dn.length ? esc(dn.join(', ')) : '') + (dn.length && dnote ? '<br>' : '') + esc(dnote)]);
+    var asks = nzLabels(s.nzAsk, NZ_ASK).concat(String(s.nzAskEtc || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean));
+    if (asks.length) terms.push(['요 청 사 항', asks.map(function (a, i) { return (asks.length > 1 ? (i + 1) + '. ' : '') + esc(a); }).join('<br>')]);
+    if (s.deadline) terms.push(['회 신 기 한', lgDate(s.deadline) + ' 까지']);
+    if (String(s.special || '').trim()) terms.push(['유 의 사 항', esc(s.special).replace(/\n/g, '<br>')]);   // 한 장에 들어가게 표 안으로
+    var logHtml = !rows.length ? '' : '<div class="lg-sec">소음 발생 기록</div>' +
+      (annex ? '<div class="lg-nznote">소음 발생 기록 ' + rows.length + '건은 붙임과 같습니다.</div>' : nzLogTable(rows));
+    var page1 = '<div class="lg-page lg-noise">' +
+      '<div class="lg-title">' + esc(cfg.docTitle) + '</div>' +
+      '<div class="lg-parties">' + sender + receiver + '</div>' +
+      '<div class="lg-sec">' + (esc(s.subject) || '통고 내용') + '</div>' +
+      '<div class="lg-content">' + (esc(s.content) || '&nbsp;') + '</div>' +
+      logHtml +
+      (terms.length ? '<table class="lg-terms"><tbody>' + lgRows(terms) + '</tbody></table>' : '') +
+      '<div class="lg-decl">' + (esc(s.lead) || '위와 같이 층간소음을 줄여 주실 것을 요청하오니 협조하여 주시기 바랍니다.') + '</div>' +
+      '<div class="lg-date">' + korDate(s.date) + '</div>' +
+      '<div class="lg-signline">발신인　<span class="lg-sign">' + vOr(s.srName) + sealHTML(s, cfg) + '</span></div>' +
+    '</div>';
+    if (!annex || (opts && opts.single)) return [page1];
+    var page2 = '<div class="lg-page lg-noise">' +
+      '<div class="lg-title lg-title-sm">붙임　층간소음 발생 기록</div>' +
+      '<div class="lg-nznote">발신인 ' + vOr(s.srName) + '　/　수신인 ' + vOr(s.rcName) + '</div>' +
+      nzLogTable(rows) +
+      '<div class="lg-nznote">구분은 시각 기준입니다(주간 06~22시, 야간 22~06시).</div>' +
+    '</div>';
+    return [page1, page2];
+  }
   function renderContentProof(state, cfg) {
     var s = state;
     var amount = Number(s.amount) || 0;
@@ -2634,6 +2698,12 @@
       if (tpp.length === 1) return wrap(tpp[0], opts);
       return '<div class="doc-pages">' + tpp.map(function (h) { return pageEl(h); }).join('') + '</div>';
     }
+    else if (cfg.variant === 'contentproof' && cfg.nzKind) {
+      // 12/14 층간소음: 기록이 많으면 붙임 둘째 장. 썸네일은 첫 장만
+      var nzp = renderNoiseProof(state, cfg, opts);
+      if (nzp.length === 1) return wrap(nzp[0], opts);
+      return '<div class="doc-pages">' + nzp.map(function (h) { return pageEl(h); }).join('') + '</div>';
+    }
     else if (cfg.variant === 'contentproof') inner = renderContentProof(state, cfg);
     else if (cfg.variant === 'travelconsent') inner = renderTravelConsent(state, cfg);
     else if (cfg.variant === 'parentconsent') inner = renderParentConsent(state, cfg);
@@ -3127,6 +3197,7 @@
     ecPartInfo: ecPartInfo, hmText: hmText, ecMinor: ecMinor, ecAge: ecAge, albaNight: albaNight,   // 근로계약서 알바: 요일별 근로시간·주 합계   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
     npGuide: npGuide, npTitle: npTitle,
     pcAge: pcAge,   // 부모 동의서: 만 나이(입력칸 안내와 같은 값)
+    NZ_TYPE: NZ_TYPE, NZ_DONE: NZ_DONE, NZ_ASK: NZ_ASK, NZ_ASK_SHORT: NZ_ASK_SHORT, NZ_BODY: NZ_BODY, nzDayNight: nzDayNight,   // 12/14 층간소음
     tpWeekdays: tpWeekdays,   // 체험학습: 평일 수(입력칸 안내)
     lsFmTerm: lsFmTerm,   // 농지 임대차: 기간 "( )년" 계산(입력칸 안내와 같은 값)
     ptRecv: ptRecv,   // 탄원서: 받는 곳(시험용)   // 처벌불원서: 죄명 안내·파일 이름

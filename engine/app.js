@@ -306,6 +306,20 @@
         // 기간은 한 쌍으로 옮긴다(12/14 재검증: 끝나는 날만 바꾸면 시작일은 다른 종류 예시로 섞였다)
         if (cur.tpFrom !== oldSample.tpFrom || cur.tpTo !== oldSample.tpTo) { next.tpFrom = cur.tpFrom; next.tpTo = cur.tpTo; }
       }
+      // 12/14 내용증명 일반 ↔ 층간소음: 제목·본문·기한·유의사항·맺음과 층간소음 칸은 종류마다 보관했다가 돌아오면 되살린다
+      if (this.cfg.variant === 'contentproof') {
+        var cps = this.sampleState, CPK = ['subject', 'amount', 'content', 'deadline', 'special', 'lead', 'nzType', 'nzLog', 'nzDone', 'nzDoneNote', 'nzAsk', 'nzAskEtc'];
+        this._cpKeep = this._cpKeep || {};
+        var cpSv = {}; CPK.forEach(function (k) { cpSv[k] = JSON.parse(JSON.stringify(cur[k] === undefined ? null : cur[k])); }); this._cpKeep[prevKindId] = cpSv;
+        var cpBack = this._cpKeep[kind.id];
+        if (cpBack) CPK.forEach(function (k) { if (cpBack[k] !== null) next[k] = cpBack[k]; });
+        else if (this._cpCleared) CPK.forEach(function (k) { next[k] = k === 'amount' ? 0 : k === 'nzLog' ? [{ d: '', t1: '', t2: '', w: '', n: '' }] : ''; });
+        // 이름을 바꿔 왔으면 새 종류 예시의 주소·연락처·주민번호를 붙이지 않는다(내 이름 옆에 예시 아파트 주소가 붙지 않게)
+        ['sr', 'rc'].forEach(function (p) {
+          if (next[p + 'Name'] !== cps[p + 'Name']) ['Id', 'Addr', 'Tel'].forEach(function (f) { if (next[p + f] === cps[p + f]) next[p + f] = ''; });
+        });
+        if (this.cfg.nzKind && (!Array.isArray(next.nzLog) || !next.nzLog.length)) next.nzLog = [{ d: '', t1: '', t2: '', w: '', n: '' }];
+      }
       this.applyState(next);
       if (this._lsMgBack) { var mgb = this._lsMgBack; this._lsMgBack = null; if (this.overflowing()) { Object.keys(mgb).forEach(function (k) { if (mgb[k] !== undefined) next[k] = mgb[k]; }); this.applyState(next); } }
       // 현금보관증으로 처음 연 뒤 영수증·입금표로 오면 저장된 회사 정보·도장과 다음 문서번호를 넣는다
@@ -330,6 +344,7 @@
       var s = JSON.parse(JSON.stringify(sample || {}));
       // 예시 날짜·번호 규칙(오늘 기준, 사용자 기기 날짜): engine/calc.js resolveSampleDates
       F.calc.resolveSampleDates(s, new Date());
+      if (Array.isArray(s.nzLog)) s.nzLog.forEach(function (r) { F.calc.resolveSampleDates(r, new Date()); });   // 12/14 층간소음 기록 날짜('{iso:-12d}')
       if (this.docType === 'cover-letter') {
         if (!s.items || !s.items.length) s.items = [{ heading: '', body: '' }];
       } else if (this.docType === 'career') {
@@ -614,6 +629,11 @@
       this.setVal('subject', s.subject); this.setVal('deadline', s.deadline);
       this.setVal('srName', s.srName); this.setVal('srId', s.srId); this.setVal('srAddr', s.srAddr); this.setVal('srTel', s.srTel);
       this.setVal('rcName', s.rcName); this.setVal('rcId', s.rcId); this.setVal('rcAddr', s.rcAddr); this.setVal('rcTel', s.rcTel);
+      // 12/14 내용증명 층간소음 칸. 고르는 칸(nzType·nzDone·nzAsk)은 syncPick이, 기록 행(nzLog)은 drawNz가 맞춘다
+      if (this.cfg && this.cfg.variant === 'contentproof') {
+        ['nzDoneNote', 'nzAskEtc'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        if (this.cfg.nzKind) { this.drawNz(); this.syncPick(); }
+      }
       // 해외여행 동의서 (travel-consent) 필드
       this.setVal('parentName', s.parentName); this.setVal('parentAddr', s.parentAddr); this.setVal('parentTel', s.parentTel); this.setVal('parentPassport', s.parentPassport);
       this.setVal('childName', s.childName); this.setVal('childBirth', s.childBirth); this.setVal('childPassport', s.childPassport);
@@ -718,6 +738,7 @@
       this._lsKeep = null; this._lsCleared = false;   // 임대차계약서 묶음별 보관·비움 표시도 버린다
       this._pcCleared = false; this._pcKeep = {};   // 부모 동의서: 예시를 다시 부르면 종류를 바꿀 때 예시를 채운다
       this._tpCleared = false; this._tpKeep = {};   // 체험학습도 같다
+      this._cpCleared = false; this._cpKeep = {};   // 내용증명 일반·층간소음도 같다
       [1, 2, 3, 4].forEach(function (i) { var f = document.getElementById('f-tpPhF' + i); if (f) f.value = ''; });
       this._acKeep = null;   // 사고경위서에 적어 둔 칸도 버린다(예시를 다시 불렀는데 다른 종류에서 옛 값이 되살아나지 않게)
       // 상장 계열: 지금 고른 종류의 예시로 채우되, 사용자가 고른 모양(테두리·서체·방향)은 유지
@@ -903,9 +924,11 @@
             lsFmPay: 'cash', lsFmRent: 0, lsFmGoods: '', lsFmPayDay: '', lsFmFrom: '', lsFmTo: '',
           });
         } else if (this.cfg.variant === 'contentproof') {
+          this._cpCleared = true; this._cpKeep = {};   // 비운 뒤 종류를 바꿔도 새 종류 예시(층간소음 기록 등)를 채우지 않는다
           this.applyState({
             subject: '', amount: 0, content: '', deadline: '', special: '', lead: '', date: this.today(),
             srName: '', srId: '', srAddr: '', srTel: '', rcName: '', rcId: '', rcAddr: '', rcTel: '', sealImg: null,
+            nzType: '', nzLog: [{ d: '', t1: '', t2: '', w: '', n: '' }], nzDone: '', nzDoneNote: '', nzAsk: '', nzAskEtc: '',
           });
         } else if (this.cfg.variant === 'incident') {
           this._acKeep = null;   // 경위서에서 지웠는데 사고경위서로 가면 보관해 둔 예시 차량·관련자가 되살아나지 않게(12/09 재검증)
@@ -1833,6 +1856,43 @@
       this.renderDoc();
     },
     // 경력기술서 경력 항목
+    // 12/14 내용증명 층간소음 기록 행(날짜·시작·끝·소음 종류·지속시간이나 횟수)
+    drawNz: function () {
+      var h = document.getElementById('nzRows'); if (!h) return;
+      if (!Array.isArray(this.state.nzLog) || !this.state.nzLog.length) this.state.nzLog = [{ d: '', t1: '', t2: '', w: '', n: '' }];
+      h.innerHTML = F.formEngine.nzLogRows(this.state.nzLog);
+      var b = document.getElementById('nzAddBtn'); if (b) b.disabled = this.state.nzLog.length >= F.formEngine.NZ_MAX;
+    },
+    addNz: function () {
+      this.markInput();
+      if (this.state.nzLog.length >= F.formEngine.NZ_MAX) return;
+      var ov0 = this.overflowPages();
+      this.state.nzLog.push({ d: '', t1: '', t2: '', w: '', n: '' });
+      this.drawNz(); this.renderDoc();
+      var ins = document.querySelectorAll('#nzRows .nz-row'); if (ins.length) { var f = ins[ins.length - 1].querySelector('input'); if (f) f.focus(); }
+      if (this.overflowing() && this.overflowGrew(ov0)) { this.state.nzLog.pop(); this.drawNz(); this.renderDoc(); this.toast('문서 한 장 분량을 넘어 더 넣을 수 없어요.'); }
+    },
+    delNz: function (i) {
+      this.markInput();
+      // 4줄→3줄이 되면 기록표가 첫 장으로 돌아와 넘칠 수 있다(12/14 재검증: 서명이 잘린 채 저장됨) → 넘치면 되돌린다
+      var ov0 = this.overflowPages(), gone = this.state.nzLog.splice(i, 1)[0];
+      this.drawNz(); this.renderDoc();
+      if (this.overflowing() && this.overflowGrew(ov0)) {
+        this.state.nzLog.splice(i, 0, gone); this.drawNz(); this.renderDoc();
+        this.toast('이 기록을 지우면 기록표가 첫 장으로 돌아와 한 장을 넘어요. 사실관계나 요청 칸을 줄인 뒤 지워 주세요.');
+      }
+    },
+    onNz: function (i, f, v) {
+      this.markInput();
+      var r = this.state.nzLog[i]; if (!r) return;
+      var prev = r[f], ov0 = this.overflowPages();
+      r[f] = v; this.renderDoc();
+      if (this.overflowing() && this.overflowGrew(ov0)) {
+        r[f] = prev; this.renderDoc();
+        var el = document.querySelectorAll('#nzRows .nz-row')[i]; if (el) this.drawNz();
+        this.toast(String(v || '').length < String(prev || '').length ? '이렇게 바꾸면 문서 한 장 분량을 넘어요. 사실관계나 요청 칸을 먼저 줄여 주세요.' : '문서 한 장 분량을 넘어 더 쓸 수 없어요. 다른 칸을 줄이면 쓸 수 있어요.');
+      }
+    },
     drawExp: function () {
       var h = document.getElementById('expRows');
       if (h) h.innerHTML = F.formEngine.careerExpRows(this.state.items || []);
