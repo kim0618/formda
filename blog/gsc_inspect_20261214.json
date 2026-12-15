@@ -1,0 +1,537 @@
+{
+ "https://formda.kr/": {
+  "v": "PASS",
+  "cov": "Submitted and indexed",
+  "last": "2026-12-07T20:30:19Z"
+ },
+ "https://formda.kr/category/business": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-08T06:30:11Z"
+ },
+ "https://formda.kr/category/job": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-09-07T06:06:04Z"
+ },
+ "https://formda.kr/category/life": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-08T06:30:12Z"
+ },
+ "https://formda.kr/category/text": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-08T06:30:12Z"
+ },
+ "https://formda.kr/tools/estimate": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-11T03:41:03Z"
+ },
+ "https://formda.kr/tools/order": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/tools/statement": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-10T08:03:12Z"
+ },
+ "https://formda.kr/tools/invoice": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-10T07:45:51Z"
+ },
+ "https://formda.kr/tools/receipt": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-14T03:27:11Z"
+ },
+ "https://formda.kr/tools/payslip": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-14T02:59:09Z"
+ },
+ "https://formda.kr/tools/employment-contract": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-10T08:26:23Z"
+ },
+ "https://formda.kr/tools/freelance-contract": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-25T03:45:15Z"
+ },
+ "https://formda.kr/tools/expense-report": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-09-07T05:47:15Z"
+ },
+ "https://formda.kr/tools/resume": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-01T00:40:35Z"
+ },
+ "https://formda.kr/tools/cover-letter": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-10T08:14:48Z"
+ },
+ "https://formda.kr/tools/career": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-14T02:31:06Z"
+ },
+ "https://formda.kr/tools/employment": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-10T08:09:00Z"
+ },
+ "https://formda.kr/tools/career-certificate": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-14T02:05:29Z"
+ },
+ "https://formda.kr/tools/resignation-certificate": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-01T00:36:34Z"
+ },
+ "https://formda.kr/tools/termination-certificate": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-14T02:03:29Z"
+ },
+ "https://formda.kr/tools/resignation": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-11T02:12:52Z"
+ },
+ "https://formda.kr/tools/handover": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-10T07:57:24Z"
+ },
+ "https://formda.kr/tools/apology-letter": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-11-23T02:20:14Z"
+ },
+ "https://formda.kr/tools/incident-report": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-14T02:05:29Z"
+ },
+ "https://formda.kr/tools/reason-statement": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-14T02:09:30Z"
+ },
+ "https://formda.kr/tools/written-statement": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-14T02:09:30Z"
+ },
+ "https://formda.kr/tools/award": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-01T00:38:35Z"
+ },
+ "https://formda.kr/tools/notice": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-01T00:42:36Z"
+ },
+ "https://formda.kr/tools/business-card": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-11T05:09:15Z"
+ },
+ "https://formda.kr/tools/loan": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-11T02:42:15Z"
+ },
+ "https://formda.kr/tools/lease-contract": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-11T05:27:04Z"
+ },
+ "https://formda.kr/tools/mandate": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-11T03:11:40Z"
+ },
+ "https://formda.kr/tools/payment-pledge": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-10T08:20:37Z"
+ },
+ "https://formda.kr/tools/agreement": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-01T00:42:36Z"
+ },
+ "https://formda.kr/tools/criminal-complaint": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-11T04:17:43Z"
+ },
+ "https://formda.kr/tools/non-punishment": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/tools/petition": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-11T03:18:57Z"
+ },
+ "https://formda.kr/tools/content-proof": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-11T05:18:07Z"
+ },
+ "https://formda.kr/tools/travel-consent": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-01T00:40:35Z"
+ },
+ "https://formda.kr/tools/parent-consent": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-14T03:55:14Z"
+ },
+ "https://formda.kr/tools/field-trip": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/tools/char-count": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-16T13:43:16Z"
+ },
+ "https://formda.kr/tools/name-roman": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-13T02:20:36Z"
+ },
+ "https://formda.kr/tools/address-roman": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-14T05:25:56Z"
+ },
+ "https://formda.kr/tools/text-align": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-14T05:27:57Z"
+ },
+ "https://formda.kr/tools/qr": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-11-24T07:45:30Z"
+ },
+ "https://formda.kr/tools/image-to-pdf": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/tools/pdf-merge": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/tools/pdf-split": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/tools/pdf-watermark": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/tools/pdf-rotate": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/tools/id-photo": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-10T07:51:37Z"
+ },
+ "https://formda.kr/tools/alba-resume": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-12-11T04:39:52Z"
+ },
+ "https://formda.kr/guides/": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-08T06:48:14Z"
+ },
+ "https://formda.kr/guides/how-to-write-estimate": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-17T05:06:31Z"
+ },
+ "https://formda.kr/guides/how-to-write-loan": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-cover-letter": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-statement": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-16T21:46:20Z"
+ },
+ "https://formda.kr/guides/how-to-make-business-card": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-get-employment-certificate": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-romanize-korean-name": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-resignation": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/family-loan-gift-tax": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-issue-receipt": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-07-17T05:59:34Z"
+ },
+ "https://formda.kr/guides/how-to-write-resume": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-make-qr-code": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/employment-certificate-types": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-mandate": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-invoice": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-payment-agreement": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-career": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-order": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-count-characters": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/documents-when-leaving-job": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-romanize-address": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/prepare-job-application-documents": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/documents-for-freelancers": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/freelancer-tax-basics": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/business-documents-difference": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-send-content-proof": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-freelance-contract": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-travel-consent": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-issue-payslip": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-employment-contract": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-expense-report": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-handover": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-agreement": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-get-resignation-certificate": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/id-photo-requirements": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-merge-photos-into-pdf": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/pdf-rotate-view-vs-file": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-choose-pdf-tool": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-alba-resume": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-11-23T02:20:14Z"
+ },
+ "https://formda.kr/guides/how-to-write-apology-letter": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-11-23T02:20:14Z"
+ },
+ "https://formda.kr/guides/how-to-write-incident-report": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-reason-statement": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-written-statement": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/what-is-termination-certificate": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/what-is-non-punishment-letter": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-petition": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/criminal-complaint-procedure": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/guides/how-to-write-field-trip-report": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/pages/about": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-11-23T02:20:14Z"
+ },
+ "https://formda.kr/pages/terms": {
+  "v": "NEUTRAL",
+  "cov": "URL is unknown to Google",
+  "last": ""
+ },
+ "https://formda.kr/pages/privacy": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-11-24T07:43:29Z"
+ },
+ "https://formda.kr/pages/contact": {
+  "v": "NEUTRAL",
+  "cov": "Crawled - currently not indexed",
+  "last": "2026-11-24T07:45:30Z"
+ }
+}
