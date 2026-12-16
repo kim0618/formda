@@ -2502,11 +2502,11 @@
       cl('제11조(분쟁의 해결)', '임대인과 임차인은 본 임대차계약과 관련한 분쟁이 발생하는 경우, 당사자 간의 협의 또는 주택임대차분쟁조정위원회의 조정을 통해 호혜적으로 해결하기 위해 노력한다.') +
     '</div>';
   }
-  function lsSignTable(s, bk) {
+  function lsSignTable(s, bk, shop) {   // shop: 상가 표준계약서 서명란 칸 이름(주민등록번호(법인등록번호), 성명(회사명))
     var side = function (who, p) {
       var ag = s.lsAgSide === p;
       return '<tr><th rowspan="3" class="ls-who">' + who + '</th><th>주　　소</th><td colspan="5">' + vOr(s[p === 'll' ? 'lsLlAddr' : 'lsTnAddr']) + '</td><td rowspan="2" class="ls-sg">서명 또는<br>날인 ㊞</td></tr>' +
-        '<tr><th>주민등록번호</th><td>' + vOr(s[p === 'll' ? 'lsLlId' : 'lsTnId']) + '</td><th>전　화</th><td>' + vOr(s[p === 'll' ? 'lsLlTel' : 'lsTnTel']) + '</td><th>성　명</th><td>' + vOr(s[p === 'll' ? 'lsLlName' : 'lsTnName']) + '</td></tr>' +
+        '<tr><th>주민등록번호' + (shop ? '<br><span class="ls-ths">(법인등록번호)</span>' : '') + '</th><td>' + vOr(s[p === 'll' ? 'lsLlId' : 'lsTnId']) + '</td><th>전　화</th><td>' + vOr(s[p === 'll' ? 'lsLlTel' : 'lsTnTel']) + '</td><th>성　명' + (shop ? '<br><span class="ls-ths">(회사명)</span>' : '') + '</th><td>' + vOr(s[p === 'll' ? 'lsLlName' : 'lsTnName']) + '</td></tr>' +
         '<tr><th>대 리 인</th><td colspan="2">주소 ' + (ag ? vOr(s.lsAgAddr) : '') + '</td><td colspan="2">주민등록번호 ' + (ag ? vOr(s.lsAgId) : '') + '</td><td colspan="2">성명 ' + (ag ? vOr(s.lsAgName) : '') + '</td></tr>';
     };
     var h = '<table class="ls-tbl ls-sign"><colgroup><col class="ls-c-who"><col class="ls-c-k"><col><col class="ls-c-k2"><col><col class="ls-c-k2"><col><col class="ls-c-sg"></colgroup><tbody>' + side('임대인', 'll') + side('임차인', 'tn') + '</tbody></table>';
@@ -2704,8 +2704,141 @@
       '<div class="ls-src">농림축산식품부 농지 임대차 계약서 양식(2022. 8. 10. 게시)을 바탕으로 작성' + (bk ? '' : ' · 직거래로 중개인 칸 생략') + '</div>' +
     '</div>';
   }
+  // ===== 12/16 상가건물 임대차 표준계약서(법무부 2026. 5. 12. 개정, 공공누리 제1유형, 원본 ~/notes/formda-realestate/shop.pdf, 별지 ~/notes/formda-shoplease/web/shop_p4_byulji.txt) =====
+  // 조항·특약·유의사항·별지 문구 그대로. 폼다가 바꾼 곳: ① 직거래면 제11조(중개보수)·제12조(확인설명서 교부)·개업공인중개사 칸을 빼고 맺음 문장에서 개업공인중개사를 뺌,
+  // ② 입력값에 맞춰 칸을 줄임: 중도금 0이면 중도금 행, 보증금·월세 없으면 그 행을 "없음"으로, 관리비는 고른 방식(정액/정액 아님/없음)과 직접 납부 공과금(적은 경우)만,
+  // ③ 환산보증금은 보증금 + 월 차임 × 100(시행령 제2조 제2항·제3항)으로 채움, ④ 원본 4쪽을 4쪽(본문 3 + 별지 1, 별지는 선택)으로, 사용자 특약은 표준 특약 뒤 "※ 기타 특약" 줄
+  var LS_SH_MG = ['일반관리비', '청소비', '경비비', '소독비', '승강기유지비', '냉난방비‧급탕비', '수선유지비', '위탁관리수수료', '전기료', '수도료', '가스사용료', '정화조수수료', '폐기물수수료', '건물보험료'];
+  // 지역별 [환산보증금 상한(시행령 제2조 제1항), 소액임차인 환산보증금(제6조), 최우선변제 일정액(제7조)]. 부산은 제2조에서 과밀억제권역과 같고 제6조·제7조에서는 광역시(군 제외)
+  var LS_SH_REGION = { seoul: [900000000, 65000000, 22000000], dense: [690000000, 55000000, 19000000], busan: [690000000, 38000000, 13000000], gijang: [690000000, 30000000, 10000000], metro: [540000000, 38000000, 13000000], sejong: [540000000, 30000000, 10000000], ansan: [540000000, 38000000, 13000000], etc: [370000000, 30000000, 10000000] };
+  function lsShConv(s) { return lsN(s.lsDep) + lsN(s.lsRent) * 100; }
+  function lsShAg(v) { return v === 'agree' || v === 'disagree' ? '( ' + lsCk(v === 'agree') + '동의 / ' + lsCk(v === 'disagree') + '부동의 )' : '( □동의 / □부동의 )'; }
+  function lsShPage1(s, cfg) {
+    var dep = lsN(s.lsDep), down = lsN(s.lsDown), mid = lsN(s.lsMid), bal = lsBal(s), rent = lsN(s.lsRent), conv = lsShConv(s);
+    var rk = dep && rent ? 'depwolse' : dep ? 'jeonse' : rent ? 'wolse' : '';
+    var noDep = !dep && rent > 0, vat = s.lsShVat;
+    var mg = '', mt = s.lsMgType || 'fixed';
+    if (mt === 'none') mg = '없음';
+    else if (mt === 'var') mg = '(정액이아닌경우) 관리비의 항목 및 산정방식: ' + (String(s.lsMgVar || '').trim() ? esc(s.lsMgVar) : '　　　　　　　　　　(예: 점포/호실별 사용량 비례, 점포/호실수 비례)');
+    else {
+      var tot = lsN(s.lsMgTotal);
+      mg = '(정액인경우) 총액 ' + lsWon(tot);
+      if (tot >= 100000) {
+        mg += '<div class="ls-sub">월 10만원 이상인 경우 세부금액 기재</div><table class="ls-mg ls-sh-mg"><tbody>';
+        for (var i = 0; i < 14; i += 2) mg += '<tr>' + [i, i + 1].map(function (j) {
+          var n = lsN(s['lsShMg' + (j + 1)]);
+          return '<td>' + (j + 1) + '. ' + LS_SH_MG[j] + '</td><td class="r">' + (n ? '금 ' + comma(n) + '원정' : '금　　　　원정') + '</td>';
+        }).join('') + '</tr>';
+        mg += '</tbody></table>';
+      } else mg += '<div class="ls-sub">월 10만원 이상인 경우 세부금액 기재</div>';
+    }
+    if (mt !== 'none' && String(s.lsShMgDirect || '').trim()) mg += '<div class="ls-sub">(임차인이 직접 납부하는 공과금이 있는 경우) ' + esc(s.lsShMgDirect) + '</div>';
+    var rows = [
+      ['보 증 금', noDep ? '없음' : lsWon(dep)],
+      ['계 약 금', noDep && !down ? '없음' : lsWon(down) + '은 계약시에 지급하고 수령함. 수령인 (　　　　　　인)'],
+    ];
+    if (mid) rows.push(['중 도 금', lsWon(mid) + '은 ' + lsDate(s.lsMidDate) + '에 지급하며']);
+    if (noDep) rows.push(['잔　　금', '없음']);
+    else if (dep && down + mid === dep) rows.push(['잔　　금', '없음(보증금 전액을 계약금' + (mid ? '·중도금' : '') + '으로 지급)']);
+    else if (dep && down + mid > dep) rows.push(['잔　　금', '(계약금·중도금 합계가 보증금보다 큽니다. 금액을 확인하세요)']);
+    else rows.push(['잔　　금', lsWon(bal) + '은 ' + lsDate(s.lsBalDate) + '에 지급한다']);
+    if (rk === 'jeonse') rows.push(['차임(월세)', '없음']);
+    else rows.push(['차임(월세)', (rent ? '금 ' + calc.korAmount(rent) + '원정(₩' + comma(rent) + ')' : '금　　　　　　원정(₩　　　　　)') + '은 매월 ' + (String(s.lsRentDay || '').trim() ? esc(String(s.lsRentDay).trim().replace(/^매\s*(월|달)\s*/, '').replace(/\s*일$/, '')) : '　') + '일에 지급한다. <span class="ls-nw">부가세 ' + lsCk(vat === 'excl') + ' 불포함　' + lsCk(vat === 'incl') + ' 포함</span>' +
+      '<br>(입금계좌: ' + (String(s.lsAcct || '').trim() ? esc(s.lsAcct) : '　　　　　　　　　　') + ')']);
+    rows.push(['환산보증금', conv ? lsWon(conv) : lsWon(0)]);
+    rows.push(['관 리 비', mg]);
+    return '<div class="lg-page ls-page">' +
+      '<div class="ls-kinds">' + lsCk(rk === 'depwolse') + ' 보증금 있는 월세　' + lsCk(rk === 'jeonse') + ' 전세　' + lsCk(rk === 'wolse') + ' 월세</div>' +
+      '<div class="ls-title ls-sh-title">상가건물 임대차 표준계약서</div>' +
+      '<div class="ls-notice">이 계약서는 법무부에서 국토교통부‧ 서울시․ 중소벤처기업부･소상공인진흥공단 등 유관 기관 및 학계 전문가와 함께 민법, 상가건물 임대차보호법, 공인중개사법 등 관계법령에 근거하여 만들었습니다. 법의 보호를 받기 위해 【중요확인사항】(별지)을 꼭 확인하시기 바랍니다.</div>' +
+      '<div class="ls-lead">임대인(' + (esc(s.lsLlName) || '　　　　') + ')과 임차인(' + (esc(s.lsTnName) || '　　　　') + ')은 아래와 같이 임대차 계약을 체결한다</div>' +
+      '<div class="ls-h">[임차 상가건물의 표시]</div>' +
+      '<table class="ls-tbl"><colgroup><col class="ls-c1"><col><col class="ls-c3"><col class="ls-c4"></colgroup><tbody>' +
+        '<tr><th>소 재 지</th><td colspan="3">' + vOr(s.lsAddr) + '</td></tr>' +
+        '<tr><th>토　　지</th><td>지목 ' + vOr(s.lsLandType) + '</td><th>면적</th><td>' + lsArea(s.lsLandArea) + '</td></tr>' +
+        '<tr><th>건　　물</th><td>구조‧용도 ' + vOr(s.lsBldg) + '</td><th>면적</th><td>' + lsArea(s.lsBldgArea) + '</td></tr>' +
+        '<tr><th>임차할부분</th><td>' + vOr(s.lsPart) + '</td><th>면적</th><td>' + lsArea(s.lsPartArea) + '</td></tr>' +
+      '</tbody></table>' +
+      '<div class="ls-sub">유의사항: 임차할 부분을 특정하기 위해서 도면을 첨부하는 것이 좋습니다.</div>' +
+      '<div class="ls-h">[계약내용]</div>' +
+      '<p class="ls-cl"><b>제1조(보증금과 차임 및 관리비)</b> 위 상가건물의 임대차에 관하여 임대인과 임차인은 합의에 의하여 보증금과 차임 및 관리비를 아래와 같이 지급하기로 한다.</p>' +
+      '<table class="ls-tbl ls-money"><colgroup><col class="ls-c1"><col></colgroup><tbody>' + rows.map(function (r) { return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<div class="ls-sub ls-sh-note">유의사항: ① 당해 계약이 환산보증금을 초과하는 임대차인 경우 확정일자를 부여받을 수 없고, 전세권 등을 설정할 수 있습니다 ② 보증금 보호를 위해 등기사항증명서, 미납국세, 상가건물 확정일자 현황 등을 확인하는 것이 좋습니다 ※ 미납국세‧선순위확정일자 현황 확인방법은 "별지" 참조</div>' +
+    '</div>';
+  }
+  function lsShPage2(s, cfg) {
+    var bk = lsBroker(s), cl = function (h, t) { return '<p class="ls-cl"><b>' + h + '</b> ' + t + '</p>'; };
+    var biz = String(s.lsShBiz || '').trim();
+    return '<div class="lg-page ls-page">' +
+      cl('제2조(임대차기간)', '임대인은 임차 상가건물을 임대차 목적대로 사용‧수익할 수 있는 상태로 ' + lsDate(s.lsMoveIn) + '까지 임차인에게 인도하고, 임대차기간은 인도일로부터 ' + lsDate(s.lsEnd) + '까지로 한다.') +
+      cl('제3조(임차목적)', '임차인은 임차 상가건물을 ' + (biz ? '<u>' + esc(biz) + '</u>' : '　　　　　　') + '(업종)을 위한 용도로 사용한다.') +
+      cl('제4조(사용·관리·수선)', '① 임차인은 임대인의 동의 없이 임차 상가건물의 구조․용도 변경 및 전대나 임차권 양도를 할 수 없다.<br>② 임대인은 계약 존속 중 임차 상가건물을 사용·수익에 필요한 상태로 유지하여야 하고, 임차인은 임대인이 임차 상가건물의 보존에 필요한 행위를 하는 때 이를 거절하지 못한다.<br>③ 임차인이 임대인의 부담에 속하는 수선비용을 지출한 때에는 임대인에게 그 상환을 청구할 수 있다.') +
+      cl('제5조(계약의 해제)', '임차인이 임대인에게 중도금(중도금이 없을 때는 잔금)을 지급하기 전까지, 임대인은 계약금의 배액을 상환하고, 임차인은 계약금을 포기하고 계약을 해제할 수 있다.') +
+      cl('제6조(채무불이행과 손해배상)', '당사자 일방이 채무를 이행하지 아니하는 때에는 상대방은 상당한 기간을 정하여 그 이행을 최고하고 계약을 해제할 수 있으며, 그로 인한 손해배상을 청구할 수 있다. 다만, 채무자가 미리 이행하지 아니할 의사를 표시한 경우의 계약해제는 최고를 요하지 아니한다.') +
+      cl('제7조(계약의 해지)', '① 임차인은 본인의 과실 없이 임차 상가건물의 일부가 멸실 기타 사유로 인하여 임대차의 목적대로 사용, 수익할 수 없는 때에는 임차인은 그 부분의 비율에 의한 차임의 감액을 청구할 수 있다. 이 경우에 그 잔존부분만으로 임차의 목적을 달성할 수 없는 때에는 임차인은 계약을 해지할 수 있다.<br>② 임대인은 임차인이 3기의 차임액에 달하도록 차임을 연체하거나, 제4조 제1항을 위반한 경우 계약을 해지할 수 있다.') +
+      cl('제8조(계약의 종료와 권리금회수기회 보호)', '① 계약이 종료된 경우에 임차인은 임차 상가건물을 원상회복하여 임대인에게 반환하고, 이와 동시에 임대인은 보증금을 임차인에게 반환하여야 한다.<br>② 임대인은 임대차기간이 끝나기 6개월 전부터 임대차 종료 시까지 「상가건물임대차보호법」 제10조의4제1항 각 호의 어느 하나에 해당하는 행위를 함으로써 권리금 계약에 따라 임차인이 주선한 신규임차인이 되려는 자로부터 권리금을 지급받는 것을 방해하여서는 아니 된다. 다만, 「상가건물임대차보호법」 제10조제1항 각 호의 어느 하나에 해당하는 사유가 있는 경우에는 그러하지 아니하다.<br>③ 임대인이 제2항을 위반하여 임차인에게 손해를 발생하게 한 때에는 그 손해를 배상할 책임이 있다. 이 경우 그 손해배상액은 신규임차인이 임차인에게 지급하기로 한 권리금과 임대차 종료 당시의 권리금 중 낮은 금액을 넘지 못한다.<br>④ 임차인은 임대인에게 신규임차인이 되려는 자의 보증금 및 차임을 지급할 자력 또는 그 밖에 임차인으로서의 의무를 이행할 의사 및 능력에 관하여 자신이 알고 있는 정보를 제공하여야 한다.') +
+      cl('제9조(재건축 등 계획과 갱신거절)', '임대인이 계약 체결 당시 공사시기 및 소요기간 등을 포함한 철거 또는 재건축 계획을 임차인에게 구체적으로 고지하고 그 계획에 따르는 경우, 임대인은 임차인이 상가건물임대차보호법 제10조 제1항 제7호에 따라 계약갱신을 요구하더라도 계약갱신의 요구를 거절할 수 있다.') +
+      cl('제10조(비용의 정산)', '① 임차인은 계약이 종료된 경우 공과금과 관리비를 정산하여야 한다.<br>② 임차인이 장기수선충당금을 납부한 경우, 임차인은 이미 납부한 장기수선충당금을 소유자에게 반환 청구할 수 있다. 다만, 임차 상가건물에 관한 장기수선충당금을 정산하는 주체가 소유자가 아닌 경우에는 그 자에게 청구할 수 있다.') +
+      (bk ? cl('제11조(중개보수 등)', '중개보수는 거래 가액의　　　% 인　　　　　　원(부가세 □ 불포함　□ 포함)으로 임대인과 임차인이 각각 부담한다. 다만, 개업공인중개사의 고의 또는 과실로 인하여 중개의뢰인간의 거래행위가 무효‧취소 또는 해제된 경우에는 그러하지 아니하다.') +
+        cl('제12조(중개대상물 확인․설명서 교부)', '개업공인중개사는 중개대상물 확인․설명서를 작성하고 업무보증관계증서(공제증서 등) 사본을 첨부하여 임대인과 임차인에게 각각 교부한다.') : '') +
+    '</div>';
+  }
+  function lsShPage3(s, cfg) {
+    var bk = lsBroker(s), sp = lsSpecialLines(s);
+    var g = function (h, items) { return '<div class="ls-sh-spg"><div class="ls-sh-sph">※ ' + h + '</div>' + items.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>'; };
+    return '<div class="lg-page ls-page">' +
+      '<div class="ls-h">[특약사항]</div>' +
+      g('조정 관련 특약', [
+        '① 상가 임대차 계약과 관련하여 분쟁이 있는 경우 임대인 또는 임차인은 법원에 소를 제기하기 전에 먼저 상가건물임대차분쟁조정위원회에 조정을 신청하여야 한다<span class="ls-nw">' + lsShAg(s.lsShSp1) + '</span>.',
+        '② 임차인이 상가건물임대차분쟁조정위원회에 상가 임대차 계약과 관련한 조정을 신청한 경우, 임대인은 조정 절차에 성실하게 응해야 한다<span class="ls-nw">' + lsShAg(s.lsShSp2) + '</span>.',
+        '<span class="ls-sub">○ 참고) 상가건물임대차분쟁조정위원회 조정을 통할 경우 60일(최대90일) 이내 신속하게 조정 결과를 받아볼 수 있습니다.</span>',
+      ]) +
+      g('해지권 특약', [
+        '① 임차인은 「감염병의 예방 및 관리에 관한 법률」 제49조제1항제2호에 따른 집합 제한 또는 금지 조치를 3개월 이상 받음으로써 발생한 경제사정의 중대한 변동으로 인하여 폐업한 경우에는 임대차계약을 해지할 수 있다.',
+        '② 제1항에 따른 해지는 임대인이 계약해지의 통고를 받은 날부터 3개월이 지나면 효력이 발생한다<span class="ls-nw">' + lsShAg(s.lsShSp3) + '</span>.',
+      ]) +
+      g('연체 관련 특약', [
+        '① 코로나19 또는 그에 준하는 감염병으로 임차인이 집합금지조치 또는 집합제한조치를 받은 경우 그 기간 동안 연체한 차임액은 제10조제1항제1호, 제10조의4제1항 단서 및 제10조의8의 적용에 있어서는 차임연체액으로 보지 아니한다.',
+        '② 전항에 따라 연체한 것으로 보지 아니하는 차임액은 6개월분을 초과할 수 없다<span class="ls-nw">' + lsShAg(s.lsShSp4) + '</span>.',
+      ]) +
+      (sp.length ? g('기타 특약', sp.map(function (l, i) { return (i + 1) + '. ' + esc(l); })) : '') +
+      '<p class="ls-close">본 계약을 증명하기 위하여 계약 당사자가 이의 없음을 확인하고 각각 서명․날인 후 ' + (bk ? '임대인, 임차인, 개업공인중개사는' : '임대인과 임차인은') + ' 매 장마다 간인하여, 각각 1통씩 보관한다.</p>' +
+      '<div class="ls-date">' + lsDate(s.date) + '</div>' +
+      lsSignTable(s, bk, true) +
+      '<div class="ls-src">법무부 상가건물 임대차 표준계약서(2026. 5. 12. 개정)를 바탕으로 작성' + (bk ? '' : ' · 직거래로 중개 관련 조항(제11조·제12조)과 개업공인중개사 칸 생략') + '</div>' +
+    '</div>';
+  }
+  function lsShAnnex() {
+    var g = function (label, body) { return '<div class="ls-ax-g"><div class="ls-ax-l">' + label + '</div><div class="ls-ax-b">' + body + '</div></div>'; };
+    var h = function (t) { return '<div class="ls-ax-h">【' + t + '】</div>'; };
+    var p = function (t) { return '<p>' + t + '</p>'; };
+    return '<div class="lg-page ls-page ls-annex">' +
+      '<div class="ls-ax-t">별지)　법의 보호를 받기 위한 중요사항! 반드시 확인하세요</div>' +
+      g('계약 체결 시<br>꼭 확인하세요',
+        h('대항력 및 우선변제권 확보') +
+        p('임차인이 <b>상가건물의 인도와 사업자등록</b>을 마친 때에는 그 다음날부터 제3자에게 임차권을 주장할 수 있고, 환산보증금을 초과하지 않는 임대차의 경우 계약서에 <b>확정일자</b>까지 받으면, 후순위권리자나 그 밖의 채권자에 우선하여 변제받을 수 있습니다.') +
+        p('※ 임차인은 최대한 신속히 ① 사업자등록과 ② 확정일자를 받아야 하고, 상가건물의 점유와 사업자등록은 임대차 기간 중 계속 유지하고 있어야 합니다.')) +
+      g('계약기간 중<br>꼭 확인하세요',
+        h('계약갱신요구') +
+        p('① 임차인이 임대차기간이 만료되기 6개월 전부터 1개월 전까지 사이에 계약갱신을 요구할 경우 임대인은 정당한 사유(3기의 차임액 연체 등, 상가건물 임대차보호법 제10조제1항 참조) 없이 거절하지 못합니다.') +
+        p('② 임차인의 계약갱신요구권은 최초의 임대차기간을 포함한 전체 임대차기간이 10년을 초과하지 아니하는 범위에서만 행사할 수 있습니다.') +
+        p('③ 갱신되는 임대차는 전 임대차와 동일한 조건으로 다시 계약된 것으로 봅니다. 다만, 차임과 보증금은 청구 당시의 차임 또는 보증금의 100분의 5의 금액을 초과하지 아니하는 범위에서 증액할 수 있습니다.') +
+        p('※ 환산보증금을 초과하는 임대차의 계약갱신의 경우 상가건물에 관한 조세, 공과금, 주변 상가건물의 차임 및 보증금, 그 밖의 부담이나 경제사정의 변동 등을 고려하여 차임과 보증금의 증감을 청구할 수 있습니다.') +
+        h('차임 등의 증감청구권') +
+        p('차임 또는 보증금이 임차건물에 관한 조세, 공과금, 그 밖의 부담의 증감이나 제1급감염병 등에 의한 경제사정의 변동으로 인하여 상당하지 아니하게 된 경우에는 당사자는 장래의 차임 또는 보증금에 대하여 증감을 청구할 수 있습니다. 그러나 증액의 경우에는 대통령령으로 정하는 기준에 따른 비율(5%)을 초과하지 못합니다.')) +
+      g('계약종료 시<br>꼭 확인하세요',
+        h('보증금액 변경시 확정일자 날인') +
+        p('계약기간 중 보증금을 증액하거나, 재계약을 하면서 보증금을 증액한 경우에는 증액된 보증금액에 대한 우선변제권을 확보하기 위하여 반드시 <b>다시 확정일자</b>를 받아야 합니다.')) +
+    '</div>';
+  }
   function renderLease(state, cfg, opts) {
     if (cfg.lsKind === 'farm') return [lsFarm(state, cfg)];
+    if (cfg.lsKind === 'shop') {
+      if (opts && opts.single) return [lsShPage1(state, cfg)];
+      var shp = [lsShPage1(state, cfg), lsShPage2(state, cfg), lsShPage3(state, cfg)];
+      if (state.lsAnnex1 !== 'off') shp.push(lsShAnnex());
+      return shp;
+    }
     if (cfg.lsKind === 'free') return [lsFree(state, cfg)];
     if (opts && opts.single) return [lsPage1(state, cfg)];
     var pages = [lsPage1(state, cfg), lsPage2(state, cfg), lsPage3(state, cfg)];
@@ -3366,6 +3499,7 @@
     mnNum: mnNum,     mnQuorumNums: function (s) { return { T: mnNum(s.mnTotal), P: mnNum(s.mnPresent) }; }, mnVoteSum: mnVoteSum, mnPeople: mnPeople, mnSignList: mnSignList,   // 회의록: 입력칸 경고
     tpWeekdays: tpWeekdays,   // 체험학습: 평일 수(입력칸 안내)
     lsFmTerm: lsFmTerm,   // 농지 임대차: 기간 "( )년" 계산(입력칸 안내와 같은 값)
+    LS_SH_REGION: LS_SH_REGION, lsShConv: lsShConv,   // 12/16 상가 임대차: 환산보증금·지역 기준(입력칸 안내와 같은 값)
     ptRecv: ptRecv,   // 탄원서: 받는 곳(시험용)   // 처벌불원서: 죄명 안내·파일 이름
     'business-invoice': businessInvoice,
     'resume': renderResume,

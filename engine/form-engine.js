@@ -1316,11 +1316,104 @@
         '<li>오래 이어 온 관행 임대차를 정리하는 「특정농지등의 정리에 관한 특별조치법안」(위원회 대안)이 2026. 12. 10. 국회 농림축산식품해양수산위원회를 통과했고, 법제사법위원회와 본회의가 남아 있습니다. 공포되면 반영합니다.</li>' +
       '</ul></div>';
   }
+  // 12/16 상가 임대차: 법무부 상가건물 임대차 표준계약서(2026. 5. 12. 개정) 칸 순서. 환산보증금 지역 판정은 화면 안내만(계약서에는 금액만)
+  var LS_SH_MG = ['일반관리비', '청소비', '경비비', '소독비', '승강기유지비', '냉난방비‧급탕비', '수선유지비', '위탁관리수수료', '전기료', '수도료', '가스사용료', '정화조수수료', '폐기물수수료', '건물보험료'];
+  function lsShopForm(pick, money, ta) {
+    var party = function (p, h, eg) {
+      return '<div class="form-sec"><h2>' + h + '</h2>' +
+        '<div class="row2">' + lf(p + 'Name', '성명 (법인은 법인명·회사명)', eg[0]) + lf(p + 'Tel', '전화', '010-0000-0000') + '</div>' +
+        lf(p + 'Addr', '주소', eg[1]) +
+        lf(p + 'Id', '주민등록번호 (법인은 법인등록번호, 선택)', '예: 800101-1******') +
+      '</div>';
+    };
+    var mgRows = '';
+    for (var i = 0; i < 14; i += 2) mgRows += '<div class="row2">' + money('lsShMg' + (i + 1), (i + 1) + '. ' + LS_SH_MG[i]) + money('lsShMg' + (i + 2), (i + 2) + '. ' + LS_SH_MG[i + 1]) + '</div>';
+    return '<div class="form-sec"><h2>어떻게 계약하나요</h2>' +
+        '<div class="aw-chips small">' + pick('lsBroker', 'direct', '직거래 (중개사 없음)') + pick('lsBroker', 'broker', '공인중개사 통해') + '</div>' +
+        '<p class="field-help" id="lsBrokerHelp"></p>' +
+      '</div>' +
+      party('lsLl', '임대인 (건물주)', ['박건물', '서울특별시 ○○구 하늘로 12']) +
+      party('lsTn', '임차인 (영업하는 사람)', ['이창업', '경기도 ○○시 새봄로 7']) +
+      '<div class="form-sec"><h2>대리인 (선택)</h2>' +
+        '<div class="aw-chips small">' + pick('lsAgSide', 'none', '없음') + pick('lsAgSide', 'll', '임대인 대리') + pick('lsAgSide', 'tn', '임차인 대리') + '</div>' +
+        '<div id="lsAgBox" style="display:none">' +
+          '<div class="row2">' + lf('lsAgName', '대리인 성명', '홍길동') + lf('lsAgId', '대리인 주민등록번호 (선택)', '예: 750101-1******') + '</div>' +
+          lf('lsAgAddr', '대리인 주소', '서울특별시 ...') +
+          '<p class="field-help">소유자의 대리인과 계약할 때는 소유자 인감이 찍힌 위임장과 인감증명서, 대리인 신분증을 확인하고(법제처 찾기쉬운 생활법령정보 안내), 보증금은 소유자 본인 계좌로 보내는 것이 안전합니다.</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>임차 상가건물의 표시</h2>' +
+        lf('lsAddr', '소재지', '예: 서울특별시 ○○구 새봄로 45') +
+        '<div class="row2">' + lf('lsLandType', '토지 지목', '예: 대') + lf('lsLandArea', '토지 면적 (㎡)', '예: 450.2') + '</div>' +
+        '<div class="row2">' + lf('lsBldg', '건물 구조·용도', '예: 철근콘크리트조 / 제1종 근린생활시설') + lf('lsBldgArea', '건물 면적 (㎡)', '예: 1,240.5') + '</div>' +
+        '<div class="row2">' + lf('lsPart', '임차할 부분 (층·호)', '예: 1층 102호 전체') + lf('lsPartArea', '그 부분 면적 (㎡)', '예: 66.1') + '</div>' +
+        '<p class="field-help">등기사항증명서와 건축물대장에 적힌 대로 적으세요. 한 층의 일부만 빌리면 표준계약서 안내대로 임차할 부분을 표시한 도면을 붙이는 것이 좋습니다.</p>' +
+        lf('lsShBiz', '임차목적 (업종)', '예: 카페(휴게음식점), 사무실') +
+        '<p class="field-help">제3조에 "( 업종)을 위한 용도로 사용한다"로 들어갑니다. 업종에 따라 건축물 용도가 맞아야 영업신고가 됩니다(예: 일반음식점은 제2종 근린생활시설). 계약 전에 건축물대장(정부24)으로 용도를 보고 시·군·구청에 영업할 수 있는지 물어보세요. 용도를 바꾸려면 허가나 신고가 필요합니다(건축법 제19조).</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>보증금·월세</h2>' +
+        money('lsDep', '보증금 (원, 없으면 비움)', '50,000,000') +
+        '<div class="row2">' + money('lsDown', '계약금 (원)', '') + money('lsMid', '중도금 (원, 없으면 비움)', '') + '</div>' +
+        '<div class="row2">' + lf('lsMidDate', '중도금 지급일', '', 'date') + lf('lsBalDate', '잔금 지급일', '', 'date') + '</div>' +
+        '<p class="field-help" id="lsBalHelp"></p>' +
+        '<div class="row2">' + money('lsRent', '월 차임 (원, 전세면 비움)', '2,500,000') + lf('lsRentDay', '매월 지급일', '예: 10') + '</div>' +
+        '<div class="field"><label>월세의 부가가치세</label><div class="aw-chips small">' + pick('lsShVat', 'excl', '불포함 (부가세 별도)') + pick('lsShVat', 'incl', '포함') + '</div></div>' +
+        '<p class="field-help" id="lsShVatHelp"></p>' +
+        lf('lsAcct', '입금계좌', '예: 폼다은행 123-456-789012 (예금주 박건물)') +
+      '</div>' +
+      '<div class="form-sec"><h2>환산보증금 (법 보호 범위)</h2>' +
+        '<p class="field-help">보증금에 월 차임의 100배를 더한 금액입니다(상가건물 임대차보호법 제2조 제2항, 시행령 제2조). 계약서 제1조 표에 금액이 들어가고, 지역 기준을 넘는지에 따라 법의 보호 범위가 달라집니다. 상가건물이 있는 지역을 고르세요.</p>' +
+        '<div class="aw-chips small np-chips">' +
+          pick('lsShRegion', 'seoul', '서울') + pick('lsShRegion', 'dense', '과밀억제권역 (서울 제외)') + pick('lsShRegion', 'busan', '부산 (기장군 제외)') + pick('lsShRegion', 'gijang', '부산 기장군') +
+          pick('lsShRegion', 'metro', '그 밖의 광역시') + pick('lsShRegion', 'sejong', '세종·파주·화성') + pick('lsShRegion', 'ansan', '안산·용인·김포·경기 광주') + pick('lsShRegion', 'etc', '그 밖의 지역') +
+        '</div>' +
+        '<p class="field-help" id="lsShConvHelp"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>관리비</h2>' +
+        '<div class="aw-chips small">' + pick('lsMgType', 'fixed', '정액') + pick('lsMgType', 'var', '정액 아님 (사용량 등)') + pick('lsMgType', 'none', '없음') + '</div>' +
+        '<div id="lsMgFixed">' + money('lsMgTotal', '관리비 월 총액 (원)', '300,000') +
+          '<div id="lsMgItems" style="display:none"><p class="field-help">2026년 5월 개정 표준계약서는 정액 관리비가 <b>월 10만원 이상</b>이면 14개 항목별 금액을 적게 합니다. 해당 없는 항목은 비워 두세요.</p>' +
+            mgRows +
+            '<p class="field-help np-warnline" id="lsMgWarn" style="display:none"></p>' +
+          '</div></div>' +
+        '<div id="lsMgVarBox" style="display:none">' + lf('lsMgVar', '관리비 항목과 산정방식', '예: 점포별 사용량 비례, 점포 수 비례') + '</div>' +
+        '<div id="lsShMgDirectBox">' + lf('lsShMgDirect', '임차인이 직접 내는 공과금 (선택)', '예: 전기료, 수도료는 임차인이 별도로 직접 납부한다.') + '</div>' +
+        '<p class="field-help">환산보증금이 지역 기준 이하이고 2026. 5. 12. 이후 체결하거나 갱신한 계약에서 관리비를 내는 임차인은 임대인에게 부과된 관리비 내역을 달라고 요청할 수 있고, 임대인은 위 14개 항목별 금액을 적어 주어야 합니다. 월 관리비가 10만원 미만이면 항목별 금액은 빼고 포함된 항목만 적어 줄 수 있습니다(상가건물 임대차보호법 제19조의2, 시행령 제8조).</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>기간</h2>' +
+        '<div class="row2">' + lf('lsMoveIn', '상가를 넘겨받는 날 (인도일)', '', 'date') + lf('lsEnd', '임대차 끝나는 날', '', 'date') + '</div>' +
+        '<p class="field-help np-warnline" id="lsPeriodWarn" style="display:none"></p>' +
+        '<p class="field-help">임차인은 기간이 끝나기 6개월 전부터 1개월 전까지 갱신을 요구할 수 있고, 처음 계약을 포함해 전체 기간 10년까지 쓸 수 있습니다(제10조). 표준계약서 별지에 같은 내용이 들어갑니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>특약사항</h2>' +
+        '<p class="field-help">표준계약서에 들어 있는 특약입니다. 항목마다 동의·부동의를 고릅니다. 고르지 않으면 계약서에 빈 네모로 남아 직접 체크할 수 있습니다.</p>' +
+        '<div class="field"><label>분쟁이 생기면 소송 전에 상가건물임대차분쟁조정위원회에 먼저 조정 신청</label><div class="aw-chips small">' + pick('lsShSp1', 'agree', '동의') + pick('lsShSp1', 'disagree', '부동의') + '</div></div>' +
+        '<div class="field"><label>임차인이 조정을 신청하면 임대인은 조정 절차에 성실하게 응함</label><div class="aw-chips small">' + pick('lsShSp2', 'agree', '동의') + pick('lsShSp2', 'disagree', '부동의') + '</div></div>' +
+        '<div class="field"><label>감염병 집합 제한·금지 3개월 이상으로 폐업하면 임차인 해지 (통고 3개월 뒤 효력)</label><div class="aw-chips small">' + pick('lsShSp3', 'agree', '동의') + pick('lsShSp3', 'disagree', '부동의') + '</div></div>' +
+        '<div class="field"><label>감염병 집합 제한·금지 기간에 밀린 월세(6개월분까지)는 연체로 보지 않음</label><div class="aw-chips small">' + pick('lsShSp4', 'agree', '동의') + pick('lsShSp4', 'disagree', '부동의') + '</div></div>' +
+        '<p class="field-help">폐업 해지권은 특약과 상관없이 법에도 있습니다(상가건물 임대차보호법 제11조의2). 감염병 기간 연체 특례를 정한 제10조의9는 2020. 9. 29.부터 6개월 동안 생긴 연체에만 적용되었습니다.</p>' +
+        ta('lsSpecial', '그 밖의 특약 (선택)', '한 줄에 하나씩. 예) 2027. 1. 31.까지 인테리어 공사 기간은 월 차임을 받지 않는다(관리비는 임차인 부담).', 3) +
+        '<p class="field-help">상가 계약에서 따로 정해 두는 일이 많은 것: 월세 세금계산서 발급, 원상복구 범위(입주 당시 사진·이전 임차인 시설 철거 여부), 인테리어 공사 기간 월세 면제(렌트프리), 간판 설치, 수선비 분담(표준계약서에는 제4조 말고 따로 칸이 없습니다). 권리금을 주고받으면 국토교통부가 정한 표준권리금계약서를 따로 씁니다(상가건물 임대차보호법 제10조의6).</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>별지·작성일</h2>' +
+        '<div class="field"><label>별지 법의 보호를 받기 위한 중요사항 (넷째 장)</label><div class="aw-chips small">' + pick('lsAnnex1', 'on', '붙이기') + pick('lsAnnex1', 'off', '빼기') + '</div></div>' +
+        lf('date', '계약일', '', 'date') +
+      '</div>' +
+      '<div class="form-sec"><h2>계약 전후에 꼭 하세요</h2><ul class="np-warn">' +
+        '<li><b>계약 전</b>: 등기사항증명서로 소유자·근저당을 확인하고, 계약하는 사람이 소유자 본인인지 신분증으로 확인하세요. 보증금은 소유자 명의 계좌로 보내세요.</li>' +
+        '<li><b>계약 전</b>: 임대인 동의를 받아 미납 국세를 세무서에서 열람할 수 있습니다. 계약한 뒤에는 보증금이 1천만원을 넘으면 임대차 시작일까지 임대인 동의 없이도 열람할 수 있습니다(국세징수법 제109조, 시행령 제97조). 그 상가의 다른 임차인 보증금·확정일자 현황도 임대인 동의를 받아 관할 세무서에 요청할 수 있습니다(상가건물 임대차보호법 제4조 제4항). 표준계약서 1쪽 유의사항은 확인방법을 "별지" 참조라고 하지만 별지에는 이 내용이 없어 여기에 적었습니다.</li>' +
+        '<li><b>인도받은 뒤 바로</b>: 사업자등록을 신청하세요. 건물을 넘겨받고 사업자등록을 신청하면 그 다음 날부터 새 건물주 등 제3자에게도 임차권을 주장할 수 있습니다(제3조 제1항). 사업자등록 신청에 임대차계약서 사본이 필요합니다(부가가치세법 시행령 제11조 제3항).</li>' +
+        '<li><b>확정일자</b>: 상가는 주민센터가 아니라 <b>관할 세무서</b>에서 받습니다(제4조 제1항). 환산보증금이 지역 기준 이하면 확정일자를 받아야 경매·공매에서 후순위 권리자보다 먼저 보증금을 돌려받습니다(제5조 제2항). 기준을 넘으면 표준계약서 유의사항대로 확정일자를 받을 수 없어 전세권 설정 등을 검토합니다.</li>' +
+        '<li><b>임대차 신고</b>: 30일 안에 하는 임대차 신고는 주택만 대상이라 상가는 하지 않습니다(부동산 거래신고 등에 관한 법률 제6조의2).</li>' +
+        '<li>계약서가 두 장 이상이므로 출력한 뒤 <b>장마다 간인</b>하세요(표준계약서 맺음 문구).</li>' +
+      '</ul></div>';
+  }
   function leaseForm(cfg) {
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
     var money = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + (ph || '') + '" oninput="Formda.app.onMoney(\'' + id + '\', this)"></div>'; };
     var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
     if (cfg.lsKind === 'farm') return lsFarmForm(pick, money, ta);
+    if (cfg.lsKind === 'shop') return lsShopForm(pick, money, ta);
     var free = cfg.lsKind === 'free', wolse = cfg.lsKind === 'wolse';
     var L = free ? ['대주 (빌려주는 사람, 소유자)', '차주 (빌려 쓰는 사람)'] : ['임대인 (집주인)', '임차인 (세입자)'];
     var party = function (p, h, eg) {

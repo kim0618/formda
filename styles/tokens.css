@@ -1935,6 +1935,15 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .ls-sp { margin: 0 0 8px; padding-left: 16px; }
 .ls-sp li { margin: 0 0 5px; }
 .ls-nw { white-space: nowrap; }
+/* 12/16 상가건물 임대차 표준계약서 */
+.ls-sh-title { letter-spacing: 3px; }
+.ls-sh-mg { font-size: 10.4px; }
+.ls-sh-mg td { padding: 1px 6px; }
+.ls-sh-note { margin: 2px 0 0; line-height: 1.5; }
+.ls-sh-spg { margin: 0 0 8px; }
+.ls-sh-spg p { margin: 0 0 3px; }
+.ls-sh-sph { font-weight: 700; margin: 0 0 3px; }
+.ls-ths { font-size: 9.5px; font-weight: 400; color: #4b5563; }
 .ls-close { margin: 10px 0 6px; }
 .ls-date { text-align: center; font-size: 13px; letter-spacing: 2px; margin: 6px 0 10px; }
 .ls-sign th, .ls-sign td { padding: 5px 6px; font-size: 11px; }

@@ -162,12 +162,12 @@
       }
       // 임대차계약서(12/09 재검증): 전세·월세 ↔ 무상은 계약 성격이 달라 계약 내용을 옮기지 않고 묶음별로 보관했다가 돌아오면 되살린다
       if (this.cfg.variant === 'lease') {
-        var lsG = function (kid) { return kid === 'free' || kid === 'farm' ? kid : 'lease'; }, og = lsG(prevKindId), ng = lsG(kind.id), LSK = null;
+        var lsG = function (kid) { return kid === 'free' || kid === 'farm' || kid === 'shop' ? kid : 'lease'; }, og = lsG(prevKindId), ng = lsG(kind.id), LSK = null;
         if (og !== ng) {
           LSK = ['lsType', 'lsPrevFrom', 'lsPrevTo', 'lsPrevDep', 'lsPrevRent', 'lsTax', 'lsTaxNote', 'lsSenior', 'lsSeniorNote', 'lsMidDate', 'lsAcct', 'lsRentDay',
             'lsRepair', 'lsRepairWhat', 'lsRepairBy', 'lsRepairByEtc', 'lsRepairFail', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden',
             'lsSp1', 'lsSp3', 'lsSp3Amt', 'lsSp4', 'lsSp5', 'lsSp5When', 'lsSp5Dur', 'lsSp6', 'lsSpecial', 'lsAnnex1', 'lsAnnex2', 'lsUse', 'lsRel', 'lsCost',
-            'lsMgType', 'lsMgTotal', 'lsMg1', 'lsMg2', 'lsMg3', 'lsMg4', 'lsMg5', 'lsMg6', 'lsMg7', 'lsMg8', 'lsMgVar'].concat(this.LS_FM);   // 농지 칸·관리비(12/11 재검증: 무상·농지를 다녀오면 직접 고친 관리비가 예시로 돌아가던 문제)도 묶음별로 보관
+            'lsMgType', 'lsMgTotal', 'lsMg1', 'lsMg2', 'lsMg3', 'lsMg4', 'lsMg5', 'lsMg6', 'lsMg7', 'lsMg8', 'lsMgVar'].concat(this.LS_FM).concat(this.LS_SH);   // 12/16 상가 칸도 묶음별   // 농지 칸·관리비(12/11 재검증: 무상·농지를 다녀오면 직접 고친 관리비가 예시로 돌아가던 문제)도 묶음별로 보관
           this._lsKeep = this._lsKeep || {};
           var lsv = {}; LSK.forEach(function (k) { lsv[k] = cur[k]; }); this._lsKeep[og] = lsv;
           this._lsKeepKind = this._lsKeepKind || {}; this._lsKeepKind[og] = prevKindId;
@@ -647,8 +647,9 @@
       }
       // 12/09 임대차계약서 칸. 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
       if (this.cfg && this.cfg.variant === 'lease') {
-        ['lsLlName', 'lsLlId', 'lsLlAddr', 'lsLlTel', 'lsTnName', 'lsTnId', 'lsTnAddr', 'lsTnTel', 'lsAgName', 'lsAgId', 'lsAgAddr', 'lsAddr', 'lsLandType', 'lsLandArea', 'lsBldg', 'lsBldgArea', 'lsPart', 'lsPartArea', 'lsRel', 'lsPrevFrom', 'lsPrevTo', 'lsTaxNote', 'lsSeniorNote', 'lsMidDate', 'lsBalDate', 'lsRentDay', 'lsAcct', 'lsMgVar', 'lsMoveIn', 'lsEnd', 'lsRepairWhat', 'lsRepairByEtc', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden', 'lsSp1Date', 'lsSp5When', 'lsSp5Dur', 'lsSpecial'].concat(this.LS_FM.filter(function (k) { return k !== 'lsFmRent'; })).forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        ['lsLlName', 'lsLlId', 'lsLlAddr', 'lsLlTel', 'lsTnName', 'lsTnId', 'lsTnAddr', 'lsTnTel', 'lsAgName', 'lsAgId', 'lsAgAddr', 'lsAddr', 'lsLandType', 'lsLandArea', 'lsBldg', 'lsBldgArea', 'lsPart', 'lsPartArea', 'lsRel', 'lsPrevFrom', 'lsPrevTo', 'lsTaxNote', 'lsSeniorNote', 'lsMidDate', 'lsBalDate', 'lsRentDay', 'lsAcct', 'lsMgVar', 'lsMoveIn', 'lsEnd', 'lsRepairWhat', 'lsRepairByEtc', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden', 'lsSp1Date', 'lsSp5When', 'lsSp5Dur', 'lsSpecial', 'lsShBiz', 'lsShMgDirect'].concat(this.LS_FM.filter(function (k) { return k !== 'lsFmRent'; })).forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
         this.setMoney('lsFmRent', s.lsFmRent);
+        for (var shi = 1; shi <= 14; shi++) this.setMoney('lsShMg' + shi, s['lsShMg' + shi]);
         ['lsDep', 'lsDown', 'lsMid', 'lsRent', 'lsPrevDep', 'lsPrevRent', 'lsMgTotal', 'lsMg1', 'lsMg2', 'lsMg3', 'lsMg4', 'lsMg5', 'lsMg6', 'lsMg7', 'lsMg8'].forEach(function (k) { this.setMoney(k, s[k]); }, this);
         var sa = document.getElementById('f-lsSp3Amt'); if (sa) sa.value = (s.lsSp3Amt === '' || s.lsSp3Amt == null) ? '' : Number(s.lsSp3Amt).toLocaleString('ko-KR');   // 0은 0으로 보인다(빈칸과 다름)
         this.syncPick();
@@ -964,6 +965,8 @@
             lsAnnex1: 'on', lsAnnex2: 'off', lsUse: 'home', lsCost: 'tn', date: this.today(),
             lsFmWhy: '', lsFmAddr: '', lsFmLot: '', lsFmJimok: '', lsFmArea: '', lsFmPart: '', lsFmPartArea: '', lsFmTree: '', lsFmFac: '', lsFmHut: '', lsFmLong: '',
             lsFmPay: 'cash', lsFmRent: 0, lsFmGoods: '', lsFmPayDay: '', lsFmFrom: '', lsFmTo: '',
+            lsShBiz: '', lsShRegion: '', lsShVat: '', lsShMgDirect: '', lsShSp1: '', lsShSp2: '', lsShSp3: '', lsShSp4: '',
+            lsShMg1: 0, lsShMg2: 0, lsShMg3: 0, lsShMg4: 0, lsShMg5: 0, lsShMg6: 0, lsShMg7: 0, lsShMg8: 0, lsShMg9: 0, lsShMg10: 0, lsShMg11: 0, lsShMg12: 0, lsShMg13: 0, lsShMg14: 0,
           });
         } else if (this.cfg.variant === 'contentproof') {
           this._cpCleared = true; this._cpKeep = {};   // 비운 뒤 종류를 바꿔도 새 종류 예시(층간소음 기록 등)를 채우지 않는다
@@ -1387,6 +1390,56 @@
       }
       T('lsPeriodWarn', pw); T('lsFmTermHelp', th);
     },
+    // 12/16 상가 임대차: 부가세 안내, 환산보증금·지역 기준(시행령 제2조·제6조·제7조), 관리비 14항목 합계, 기간 1년(제9조, 기준 이하만)
+    syncShop: function (st, T, show, N, won) {
+      var bk = st.lsBroker === 'broker';
+      T('lsBrokerHelp', bk ? '중개사가 쓰는 계약서에 맞춰 제11조(중개보수)·제12조(중개대상물 확인·설명서 교부)와 개업공인중개사 칸을 빈칸으로 넣습니다.'
+        : '직거래라 중개 관련 조항(제11조·제12조)과 개업공인중개사 칸은 뺍니다. 나머지 조항·특약·별지는 법무부 상가건물 임대차 표준계약서 문구를 씁니다.');
+      show('lsAgBox', st.lsAgSide === 'll' || st.lsAgSide === 'tn');
+      var dep = N(st.lsDep), down = N(st.lsDown), mid = N(st.lsMid), rent = N(st.lsRent), bal = dep - down - mid, bh = '';
+      if (dep) bh = bal < 0 ? '<b>계약금과 중도금을 더한 금액이 보증금보다 큽니다.</b> 금액을 확인하세요.'
+        : bal === 0 ? '계약금' + (mid ? '·중도금' : '') + '으로 보증금을 모두 치러 잔금 줄은 "없음"으로 들어갑니다. 이 경우 제5조의 계약금 해제(잔금 전 계약금 포기·배액 상환)는 쓰기 어렵습니다.'
+        : '잔금은 보증금에서 계약금' + (mid ? '·중도금' : '') + '을 뺀 <b>' + won(bal) + '</b>으로 자동으로 들어갑니다. 중도금' + (mid ? '' : '이 없으면 잔금') + '을 주기 전까지는 임차인은 계약금을 포기하고, 임대인은 계약금의 두 배를 돌려주고 계약을 해제할 수 있습니다(제5조).';
+      T('lsBalHelp', bh);
+      var vh = '';
+      if (rent && !st.lsShVat) vh = '고르지 않으면 계약서의 불포함·포함 두 칸을 모두 비워 둡니다.';
+      else if (rent) vh = st.lsShVat === 'incl'
+        ? '월세 ' + won(rent) + '에 부가가치세가 들어 있습니다(공급가액 약 ' + won(Math.round(rent / 1.1)) + ' + 부가세 약 ' + won(rent - Math.round(rent / 1.1)) + '). 계약서 차임 줄의 "포함"에 체크됩니다.'
+        : '계약서 차임 줄의 "불포함"에 체크됩니다. 부가가치세 별도면 보통 월세의 10%(' + won(Math.round(rent / 10)) + ')를 더해 매달 ' + won(rent + Math.round(rent / 10)) + '을 냅니다(부가가치세법 제30조). 임대인이 간이과세자이고 직전 연도 공급대가가 4,800만원 미만이면 세금계산서 대신 영수증을 발급하니(부가가치세법 제36조 제1항 제2호), 세금계산서가 필요하면 계약 전에 임대인의 사업자 유형(일반·간이)을 확인하세요.';
+      T('lsShVatHelp', vh);
+      var R = F.docRender.LS_SH_REGION, rg = st.lsShRegion || '', th = R[rg], conv = F.docRender.lsShConv(st), eok = function (n) { var c = Math.round(n % 100000000 / 10000000); return Math.floor(n / 100000000) + '억' + (c ? c + '천만' : '') + '원'; };   // 6억9천만원
+      var RN = { seoul: '서울', dense: '과밀억제권역', busan: '부산', gijang: '부산 기장군', metro: '광역시', sejong: '세종·파주·화성', ansan: '안산·용인·김포·경기 광주', etc: '그 밖의 지역' };
+      var RNOTE = {
+        dense: '과밀억제권역(서울 제외): 인천(강화군·옹진군, 서구 대곡동 등 8개 동, 인천경제자유구역, 남동국가산업단지 제외), 의정부·구리·하남·고양·수원·성남·안양·부천·광명·과천·의왕·군포시, 남양주시 호평동·평내동·금곡동·일패동·이패동·삼패동·가운동·수석동·지금동·도농동, 시흥시(반월특수지역 제외)입니다(수도권정비계획법 시행령 별표 1). ',
+        gijang: '부산 기장군은 환산보증금 기준은 부산과 같지만 소액임차인 기준은 "그 밖의 지역"과 같습니다(시행령 제6조 제3호·제7조 제1항 제3호는 광역시의 군을 뺌). ',
+        metro: '대구·광주·대전·울산과, 인천 중 과밀억제권역이 아닌 곳입니다. 광역시의 군(인천 강화군·옹진군, 대구 군위군·달성군, 울산 울주군)은 "그 밖의 지역"을 고르세요. ',
+        sejong: '세종·파주·화성은 환산보증금 기준은 5억4천만원이지만 소액임차인 기준은 "그 밖의 지역"과 같습니다(시행령 제6조 제3호에 없음). ',
+      };
+      var ch = '';
+      if (dep || rent) {
+        ch = '환산보증금 <b>' + won(conv) + '</b>' + (rent ? ' (보증금 ' + won(dep) + ' + 월 차임 ' + won(rent) + ' × 100)' : '') + '이 계약서에 들어갑니다. ';
+        if (rent && st.lsShVat === 'incl') ch += '부가세가 포함된 월세 그대로 계산했습니다(부가세를 뺀 월세로 계산하면 ' + won(dep + Math.round(rent / 1.1) * 100) + '). 부가세 별도로 정한 계약에서 부가세는 환산보증금의 차임에 넣지 않는다고 본 하급심 판결이 있으니(수원지방법원 2009. 4. 29. 선고 2008나27056), 기준 금액에 걸치면 전문가에게 확인하세요. ';
+        if (!th) ch += '상가건물이 있는 지역을 고르면 법의 보호 범위를 알려 드립니다.';
+        else if (conv <= th[0]) {
+          ch += (RNOTE[rg] || '') + RN[rg] + ' 기준 <b>' + eok(th[0]) + ' 이하</b>라 상가건물 임대차보호법이 모두 적용됩니다. 확정일자를 받으면 우선변제(제5조 제2항), 기간을 1년 미만으로 정하면 1년으로 봄(제9조), 차임·보증금 증액은 5%까지(제11조, 시행령 제4조).';
+          if (dep && conv <= th[1]) ch += ' 또 소액임차인이라 경매·공매 때 보증금 중 <b>' + won(th[2]) + '</b>까지 다른 담보권자보다 먼저 받을 수 있습니다(제14조, 시행령 제6조·제7조, 건물가액의 2분의 1 한도). 경매신청 등기 전에 건물 인도와 사업자등록을 마쳐야 합니다.';
+        } else ch += (RNOTE[rg] || '') + '<b>' + RN[rg] + ' 기준 ' + eok(th[0]) + '을 넘습니다.</b> 대항력(제3조), 계약갱신요구 10년(제10조), 권리금 회수기회 보호(제10조의4), 3기 연체 해지(제10조의8), 폐업 해지권(제11조의2)은 적용되지만, 확정일자 우선변제·소액 최우선변제·증액 5% 상한·최소 1년 기간은 적용되지 않습니다(제2조 제3항). 계약서 유의사항대로 확정일자를 받을 수 없으니 전세권 설정 등으로 보증금을 지키는 방법을 검토하세요.';
+      } else ch = '보증금이나 월세를 넣으면 환산보증금을 계산합니다.';
+      T('lsShConvHelp', ch);
+      var mt = st.lsMgType || 'fixed', tot = N(st.lsMgTotal);
+      show('lsMgFixed', mt === 'fixed'); show('lsMgVarBox', mt === 'var'); show('lsMgItems', mt === 'fixed' && tot >= 100000); show('lsShMgDirectBox', mt !== 'none');
+      var ms = 0; for (var i = 1; i <= 14; i++) ms += N(st['lsShMg' + i]);
+      T('lsMgWarn', mt === 'fixed' && tot >= 100000 && ms && ms !== tot ? '항목별 합계 ' + won(ms) + '이 총액 ' + won(tot) + '과 다릅니다.' : '');
+      var pw = '', mi = st.lsMoveIn, en = st.lsEnd, dre = /^\d{4}-\d{2}-\d{2}$/;
+      if (dre.test(mi || '') && dre.test(en || '')) {
+        var a = mi.split('-'), one = new Date(+a[0] + 1, +a[1] - 1, +a[2] - 1), e = en.split('-'), ed = new Date(+e[0], +e[1] - 1, +e[2]);
+        if (en <= mi) pw = '끝나는 날이 인도일과 같거나 앞입니다. 날짜를 확인하세요.';
+        else if (ed < one && !(th && conv > th[0])) pw = '기간이 1년보다 짧습니다. 1년 미만으로 정하면 1년으로 보고, 임차인은 짧게 정한 기간이 유효하다고 주장할 수 있습니다(상가건물 임대차보호법 제9조 제1항). 환산보증금이 지역 기준을 넘는 계약에는 이 규정이 적용되지 않습니다.';
+      }
+      if (!pw && mid && dre.test(st.lsMidDate || '') && dre.test(st.lsBalDate || '') && st.lsMidDate > st.lsBalDate) pw = '중도금 지급일이 잔금 지급일보다 늦습니다. 날짜를 확인하세요.';
+      T('lsPeriodWarn', pw);
+    },
+    LS_SH: ['lsShBiz', 'lsShRegion', 'lsShVat', 'lsShMgDirect', 'lsShSp1', 'lsShSp2', 'lsShSp3', 'lsShSp4', 'lsShMg1', 'lsShMg2', 'lsShMg3', 'lsShMg4', 'lsShMg5', 'lsShMg6', 'lsShMg7', 'lsShMg8', 'lsShMg9', 'lsShMg10', 'lsShMg11', 'lsShMg12', 'lsShMg13', 'lsShMg14'],
     // 12/11 농지 임대차 칸(묶음 보관·값 채우기에 같이 쓴다)
     LS_FM: ['lsFmWhy', 'lsFmAddr', 'lsFmLot', 'lsFmJimok', 'lsFmArea', 'lsFmPart', 'lsFmPartArea', 'lsFmTree', 'lsFmFac', 'lsFmHut', 'lsFmLong', 'lsFmPay', 'lsFmRent', 'lsFmGoods', 'lsFmPayDay', 'lsFmFrom', 'lsFmTo'],
     // 12/09 임대차계약서: 고른 것에 맞춰 칸을 보이고 숨기며, 잔금 자동 계산·신고 대상·갱신 5%·기간 안내
@@ -1397,6 +1450,7 @@
       var N = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
       var won = function (n) { return n.toLocaleString('ko-KR') + '원'; };
       if (this.cfg.lsKind === 'farm') { this.syncFarm(st, T, show); return; }
+      if (this.cfg.lsKind === 'shop') { this.syncShop(st, T, show, N, won); return; }
       if (this.cfg.lsKind === 'free') {   // 무상: 반환일이 사용 시작일보다 앞이면 경고(12/09 재검증)
         var fm = st.lsMoveIn, fe = st.lsEnd, ok = /^\d{4}-\d{2}-\d{2}$/;
         T('lsPeriodWarn', ok.test(fm || '') && ok.test(fe || '') && fe <= fm ? '반환일이 사용 시작일과 같거나 앞입니다. 날짜를 확인하세요.' : '');
