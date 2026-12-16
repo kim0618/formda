@@ -1,7 +1,7 @@
 {
  "category/business.html": [
-  "2026-12-10",
-  "182eb7278265"
+  "2026-12-16",
+  "58131e333a89"
  ],
  "category/job.html": [
   "2026-12-09",
@@ -16,8 +16,8 @@
   "3b5c9944e3cd"
  ],
  "index.html": [
-  "2026-12-14",
-  "40a53060f26c"
+  "2026-12-16",
+  "109e986c0a2f"
  ],
  "pages/about.html": [
   "2026-12-01",
@@ -138,6 +138,10 @@
  "tools/mandate.html": [
   "2026-12-01",
   "197703a1cc80"
+ ],
+ "tools/meeting-minutes.html": [
+  "2026-12-16",
+  "6f2663ef1bcc"
  ],
  "tools/name-roman.html": [
   "2026-12-02",

@@ -10,14 +10,18 @@ import pathlib, re, sys
 Q = pathlib.Path.home() / 'formda/blog/queue.md'
 N = pathlib.Path.home() / 'formda/blog/naver'
 lines = Q.read_text().split('\n')
-head = max(i for i, l in enumerate(lines) if l.startswith('| 날짜 | 주제'))
+heads = [i for i, l in enumerate(lines) if l.startswith('| 날짜 | 주제')]
+# 마지막 표만 읽으면 그 앞 표의 남은 칸(예: 12/29~31)을 놓친다 → 마지막 두 표를 이어 읽는다
 rows = []
-for l in lines[head + 2:]:
-    m = re.match(r'^\| (\d{1,2})/(\d{1,2})\([^)]*\) \| ([^|]+)\|', l)
-    if not m:
-        if rows and not l.startswith('|'): break
-        continue
-    rows.append((int(m.group(1)), int(m.group(2)), m.group(3).strip()))
+for head in heads[-2:]:
+    part = []
+    for l in lines[head + 2:]:
+        m = re.match(r'^\| (\d{1,2})/(\d{1,2})\([^)]*\)(?: f\d+)? \| ([^|]+)\|', l)
+        if not m:
+            if part and not l.startswith('|'): break
+            continue
+        part.append((int(m.group(1)), int(m.group(2)), m.group(3).strip()))
+    rows += part
 done = [d.name[:4] for d in N.iterdir() if d.is_dir() and re.match(r'^\d{4}_f\d+$', d.name)]
 last = max(done) if done else '0000'
 key = lambda mo, dd: f'{mo:02d}{dd:02d}'

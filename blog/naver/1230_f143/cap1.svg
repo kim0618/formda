@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">학교교과교습학원 강사 자격기준(별표 3)</text>
+<text x="340" y="68" font-size="12" fill="#6b7280" text-anchor="middle">대학을 나오지 않았다면 경력이 자격을 받쳐 줍니다</text>
+<rect x="40" y="92" width="290" height="250" rx="10" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+<rect x="40" y="92" width="290" height="44" rx="10" fill="#4f46e5"/><rect x="40" y="120" width="290" height="16" fill="#4f46e5"/>
+<text x="185" y="120" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">제2호 · 학력</text>
+<text x="185" y="190" font-size="15" font-weight="700" fill="#1a1a2e" text-anchor="middle">전문대학 졸업자 또는</text>
+<text x="185" y="214" font-size="15" font-weight="700" fill="#1a1a2e" text-anchor="middle">그 이상의 학력</text>
+<rect x="64" y="262" width="242" height="54" rx="8" fill="#eef2ff"/>
+<text x="185" y="285" font-size="13" fill="#4338ca" text-anchor="middle">보여 줄 서류</text>
+<text x="185" y="305" font-size="14" font-weight="700" fill="#1a1a2e" text-anchor="middle">졸업장</text>
+<rect x="350" y="92" width="290" height="250" rx="10" fill="#fff" stroke="#0f766e" stroke-width="1.5"/>
+<rect x="350" y="92" width="290" height="44" rx="10" fill="#0f766e"/><rect x="350" y="120" width="290" height="16" fill="#0f766e"/>
+<text x="495" y="120" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">제6호 · 경력</text>
+<text x="495" y="172" font-size="15" font-weight="700" fill="#1a1a2e" text-anchor="middle">고등학교 졸업 +</text>
+<text x="495" y="196" font-size="15" font-weight="700" fill="#1a1a2e" text-anchor="middle">교습하려는 부문에</text>
+<text x="495" y="220" font-size="15" font-weight="700" fill="#1a1a2e" text-anchor="middle">2년 이상 전임으로 교습한 경력</text>
+<rect x="374" y="262" width="242" height="54" rx="8" fill="#f0fdfa"/>
+<text x="495" y="285" font-size="13" fill="#0f766e" text-anchor="middle">보여 줄 서류</text>
+<text x="495" y="305" font-size="14" font-weight="700" fill="#1a1a2e" text-anchor="middle">보통 경력증명서</text>
+<text x="340" y="378" font-size="13" fill="#4b5563" text-anchor="middle">"전임"이 주 며칠, 하루 몇 시간인지는 별표 3이 정하지 않습니다</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

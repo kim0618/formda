@@ -62,7 +62,7 @@ cd /mnt/c/Users/jinsung && <aside.exe> repl --agent claude-code --title "<fNNN> 
 - aside.exe: `/mnt/c/Users/jinsung/AppData/Local/Aside/CLI/versions/win-x64/2.26.1208.708/aside.exe`(버전 폴더 바뀌면 `ls`로 찾기). stdin 파이프 금지(1MB에서 vsock 오류).
 - 드라이런 출력에서 `검사 OK`, `줄 수 원고/편집기` 같음, 구성(이미지·인용구 순서), 링크 2개, 발행설정(카테고리·태그 8·날짜·09:00·pre true) 확인.
 - 통과하면 `--dry` 없이 다시 만들어 실행. 스크립트 안 검사가 하나라도 실패하면 예약 버튼을 누르지 않는다.
-- 실행이 `Element is not visible` 같은 일시 오류로 멈추면(12/10 f135 1회) 예약 전 단계라 한 번 더 실행한다. 출력에 `예약 후 URL`이 있어야 예약된 것이고, 다시 돌린 뒤에는 반드시 예약 목록에서 같은 날짜 중복이 없는지 본다.
+- 실행이 `Element is not visible` 같은 일시 오류로 멈추면(12/10 f135 1회) 예약 전 단계라 한 번 더 실행한다. 출력의 `예약 후 URL`이 글쓰기 주소(`Redirect=Write`)를 벗어나 `blog.naver.com/jaybuilds`가 돼야 예약된 것이다(12/15 f143: 주소가 글쓰기 그대로 남은 첫 실행은 예약·임시저장 둘 다 없었음, 스크립트가 이제 30초까지 기다리고 `예약 완료`/`예약 실패 의심`을 찍는다), 다시 돌린 뒤에는 반드시 예약 목록에서 같은 날짜 중복이 없는지 본다.
 - check_post.py가 잡는 것: 그림 속 시각·날짜·숫자가 본문에 없음, 본문 인용구 예시를 옮긴 그림의 빠진 줄, 캡처 번호·파일·크기·SVG가 PNG보다 새것, em dash, 유료 표현, 인용구 짝, 메타 형식, UTM.
 
 ## 6. 예약 목록 확인, 화면 확인 후 보고

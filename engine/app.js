@@ -306,6 +306,40 @@
         // 기간은 한 쌍으로 옮긴다(12/14 재검증: 끝나는 날만 바꾸면 시작일은 다른 종류 예시로 섞였다)
         if (cur.tpFrom !== oldSample.tpFrom || cur.tpTo !== oldSample.tpTo) { next.tpFrom = cur.tpFrom; next.tpTo = cur.tpTo; }
       }
+      // 12/16 회의록 일반 ↔ 의사록: 예시를 그대로 둔 채 둘러보면 각 종류의 예시를 보여 준다.
+      // 하나라도 고치거나 비운 순간부터는(_mnUser) 예시를 섞지 않는다: 그때 남아 있던 예시 값만 한 번 비우고, 그 뒤로는 입력값을 예시와 비교하지 않고 그대로 옮긴다
+      // (12/16 2차 재검증: 예시와 같은 "10:00"·"김대표"를 직접 입력하면 지워지던 문제)
+      if (this.cfg.variant === 'minutes') {
+        var mns = this.sampleState, mnKK = this.cfg.kindKeep || [], mnSame = function (x, y) { return JSON.stringify(x) === JSON.stringify(y); };
+        var mnIsOwn = function (k) { return /^mn/.test(k) && mnKK.indexOf(k) < 0; };
+        this._mnKeep = this._mnKeep || {};
+        var mnFirst = !this._mnUser && Object.keys(oldSample).some(function (k) { return /^mn/.test(k) && k !== 'mnAgN' && k !== 'mnBody' && !mnSame(cur[k], oldSample[k]); });   // 회의 종류 칩만 바꾼 건 예시 둘러보기로 본다
+        // 손대지 않은 예시 값은 내 값이 아니다: 지금 화면과, 예시 둘러보기 중에 보관해 둔 다른 종류 값에서 한 번 비운다
+        var mnStrip = function (o, smp) {
+          Object.keys(smp).forEach(function (k) { if (/^mn/.test(k) && k !== 'mnBody' && k !== 'mnAgN' && k in o && mnSame(o[k], smp[k])) o[k] = ''; });
+          var left = 0; for (var mi = 1; mi <= 5; mi++) if (o['mnA' + mi + 'T'] || o['mnA' + mi + 'D'] || o['mnA' + mi + 'R']) left = mi;
+          if ('mnAgN' in o && String(o.mnAgN) === String(smp.mnAgN)) o.mnAgN = String(Math.max(1, left));
+        };
+        this._mnKeepS = this._mnKeepS || {};
+        if (mnFirst) {
+          this._mnUser = true;
+          mnStrip(cur, oldSample);
+          Object.keys(this._mnKeep).forEach(function (kid) { if (this._mnKeepS[kid]) mnStrip(this._mnKeep[kid], this._mnKeepS[kid]); }, this);
+        }
+        var mnSv = {}; Object.keys(oldSample).forEach(function (k) { if (mnIsOwn(k)) mnSv[k] = cur[k]; });
+        this._mnKeep[prevKindId] = mnSv; this._mnKeepS[prevKindId] = oldSample;
+        if (this._mnUser) {
+          var mnBack = this._mnKeep[kind.id];
+          Object.keys(mns).forEach(function (k) {
+            if (!/^mn/.test(k)) return;
+            if (mnKK.indexOf(k) >= 0) next[k] = cur[k] !== undefined ? cur[k] : '';
+            else if (k === 'mnAgN') next[k] = mnBack && mnBack.mnAgN ? mnBack.mnAgN : '1';
+            else if (k === 'mnBody') next[k] = mnBack && mnBack.mnBody ? mnBack.mnBody : mns.mnBody;
+            else next[k] = mnBack && mnBack[k] !== undefined ? mnBack[k] : '';
+          });
+          next.date = cur.date;
+        } else if (this._mnKeep[kind.id] && this._mnKeep[kind.id].mnBody) next.mnBody = this._mnKeep[kind.id].mnBody;   // 예시 둘러보기 중에도 고른 회의 종류는 기억
+      }
       // 12/14 내용증명 일반 ↔ 층간소음: 제목·본문·기한·유의사항·맺음과 층간소음 칸은 종류마다 보관했다가 돌아오면 되살린다
       if (this.cfg.variant === 'contentproof') {
         var cps = this.sampleState, CPK = ['subject', 'amount', 'content', 'deadline', 'special', 'lead', 'nzType', 'nzLog', 'nzDone', 'nzDoneNote', 'nzAsk', 'nzAskEtc'];
@@ -652,6 +686,13 @@
         [1, 2, 3, 4].forEach(function (i) { var n = document.getElementById('tpPhName' + i); if (n) n.textContent = s['tpPh' + i] ? '사진 적용됨' : ''; });
         this.syncPick();
       }
+      // 12/16 회의록 칸. 고르는 칸(mnBody·mnAgN·결과)은 syncPick이 맞춘다
+      if (this.cfg && this.cfg.variant === 'minutes') {
+        var mnK = ['mnTitle', 'mnOrg', 'mnStart', 'mnEnd', 'mnPlace', 'mnChair', 'mnWriter', 'mnAttend', 'mnLW', 'mnLE', 'mnAbsent', 'mnTotal', 'mnPresent', 'mnProxy', 'mnPrev', 'mnEtc', 'mnSigners', 'mnNext'];
+        [1, 2, 3, 4, 5].forEach(function (i) { ['T', 'D', 'R', 'Y', 'N', 'B', 'X'].forEach(function (f) { mnK.push('mnA' + i + f); }); ['W', 'P', 'D'].forEach(function (f) { mnK.push('mnT' + i + f); }); });
+        mnK.forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        this.syncPick();
+      }
       // 프리랜서 용역계약서 (contract variant 'service') 필드
       this.setVal('coName', s.coName); this.setVal('coRegNo', s.coRegNo); this.setVal('coCeo', s.coCeo); this.setVal('coAddr', s.coAddr); this.setVal('coTel', s.coTel);
       this.setVal('frName', s.frName); this.setVal('frRegNo', s.frRegNo); this.setVal('frAddr', s.frAddr); this.setVal('frTel', s.frTel);
@@ -738,6 +779,7 @@
       this._lsKeep = null; this._lsCleared = false;   // 임대차계약서 묶음별 보관·비움 표시도 버린다
       this._pcCleared = false; this._pcKeep = {};   // 부모 동의서: 예시를 다시 부르면 종류를 바꿀 때 예시를 채운다
       this._tpCleared = false; this._tpKeep = {};   // 체험학습도 같다
+      this._mnCleared = false; this._mnUser = false; this._mnKeep = {};   // 회의록도 같다
       this._cpCleared = false; this._cpKeep = {};   // 내용증명 일반·층간소음도 같다
       [1, 2, 3, 4].forEach(function (i) { var f = document.getElementById('f-tpPhF' + i); if (f) f.value = ''; });
       this._acKeep = null;   // 사고경위서에 적어 둔 칸도 버린다(예시를 다시 불렀는데 다른 종류에서 옛 값이 되살아나지 않게)
@@ -939,6 +981,11 @@
             acType: '', acCar1: '', acCar2: '', acIns: '', acR1: '', acN1: '', acC1: '', acH1: '', acR2: '', acN2: '', acC2: '', acH2: '',
             acR3: '', acN3: '', acC3: '', acH3: '', acDmg: '', acPrev: '', acChk: '', acChkName: '',
           });
+        } else if (this.cfg.variant === 'minutes') {
+          var mnE = { mnBody: this.state.mnBody || 'board', mnAgN: '1', date: this.today() };
+          Object.keys(this.baseSample || {}).concat(Object.keys(this.sampleState || {})).forEach(function (k) { if (/^mn/.test(k) && !(k in mnE)) mnE[k] = ''; });
+          this.applyState(mnE);
+          this._mnCleared = true; this._mnUser = true; this._mnKeep = {};
         } else if (this.cfg.variant === 'trip') {
           var tpE = { tpName: 'out', tpAbroad: '', tpType: '', tpLead: 'same', tpCall: '', tpOath: '', tpApprove: '', tpBlank: '', tpPh1: null, tpPh2: null, tpPh3: null, tpPh4: null, date: this.today() };
           Object.keys(this.baseSample || {}).concat(Object.keys(this.sampleState || {})).forEach(function (k) { if (/^tp/.test(k) && !(k in tpE)) tpE[k] = ''; });
@@ -1059,7 +1106,7 @@
     pickVal: function (id, v) {
       this.markInput();
       if (this._reqWarned) for (var rq in this._reqWarned) { if (rq.split('|').indexOf(id) >= 0) { delete this._reqWarned[rq]; var rqe = document.getElementById('f-' + rq.split('|')[0]); if (rqe) rqe.classList.remove('need'); } }   // 칩으로 필수 칸(고소장 죄명 등)을 채우면 빨간 표시를 지운다
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || /^cp[DO][1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || /^cp[DO][1-5]S$/.test(id) || /^mnA[1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowPages();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -1159,6 +1206,55 @@
       if (a.length <= 1 && (b || []).length <= 1) return (a[0] == null ? 0 : a[0]) > ((b || [])[0] == null ? 0 : b[0]);
       for (var i = 0; i < a.length; i++) { var p0 = b && b[i] != null ? b[i] : -Infinity; if (a[i] > 2 && a[i] > p0) return true; }
       return false;
+    },
+    // 12/16 회의록: 안건 수만큼 칸 보이기, 회의 종류별 이름표·서명자 안내, 출석·표결 숫자 경고, 서명자 수 경고
+    syncMinutes: function (st) {
+      var $ = function (id) { return document.getElementById(id); }, show = function (id, on) { var e = $(id); if (e) e.style.display = on ? '' : 'none'; };
+      var txt = function (id, t) { var e = $(id); if (e) e.textContent = t; }, wl = function (id, m) { var e = $(id); if (e) { e.textContent = m; e.style.display = m ? '' : 'none'; } };
+      var R = F.docRender, n = Number(st.mnAgN) >= 1 && Number(st.mnAgN) <= 5 ? Number(st.mnAgN) : 1, res = this.cfg.mnKind === 'resolution';
+      for (var i = 1; i <= 5; i++) show('mnAg' + i, i <= n);
+      wl('mnTimeWarn', /^\d{1,2}:\d{2}$/.test(st.mnStart || '') && /^\d{1,2}:\d{2}$/.test(st.mnEnd || '') && st.mnEnd.padStart(5, '0') < st.mnStart.padStart(5, '0') ? '끝난 시각이 시작 시각보다 앞입니다. 시각을 확인하세요.' : '');
+      if (!res) {
+        var na = R.mnPeople(st.mnAttend).length;
+        txt('mnAttCount', na ? '참석자 ' + na + '명. 이름 뒤 괄호에 직함이나 사유를 적어도 됩니다.' : '');
+        return;
+      }
+      var b = st.mnBody || 'board';
+      var HELP = {
+        board: '상법 제391조의3: 안건, 경과요령, 결과, 반대한 사람과 반대 이유를 적고 출석한 이사와 감사가 기명날인 또는 서명합니다. 출석 칸에 적은 이름이 그대로 서명란이 됩니다.',
+        gm: '상법 제373조: 의사의 경과요령과 결과를 적고 의장과 출석한 이사가 기명날인 또는 서명합니다.',
+        assoc: '민법 제76조: 의사의 경과, 요령, 결과를 적고 의장과 출석한 이사가 기명날인합니다.',
+        coop: '협동조합기본법 제30조: 의사의 진행 상황과 결과를 적고 의장과 총회에서 선출한 조합원 3명 이상이 기명날인하거나 서명합니다.',
+        bldg: '집합건물법 제39조: 의사의 경과와 결과를 적고 의장과 구분소유자 2명 이상이 서명날인합니다. 관리단집회 결의는 구분소유자 수와 함께 의결권(규약에 특별한 규정이 없으면 지분비율, 같은 법 제37조)으로도 따지니, 의결권 수는 경과 칸에 적으세요.',
+        labor: '근로자참여법 제19조·시행령 제6조: 개최 일시·장소, 출석 위원, 협의 내용과 의결된 사항, 그 밖의 토의사항을 적고 출석위원 전원이 서명하거나 날인합니다. 작성한 날부터 3년간 보존합니다.',
+        etc: '종중·교회·동호회처럼 법령에 기재 사항이 정해지지 않은 회의는 정관·규약이 정한 대로 적고 서명합니다. 아파트 입주자대표회의는 시·도 준칙을 참조해 정한 단지 관리규약을 따르는데, 서울시 준칙은 안건별 찬성·반대·기권과 그렇게 의사표시한 사람, 참석한 동별 대표자 서명을 적게 합니다. 찬성·반대한 사람 이름은 경과 칸에 적으세요.'
+      };
+      txt('mnBodyHelp', HELP[b] || '');
+      show('mnLaborBox', b === 'labor'); show('mnAttBox', b !== 'labor');
+      txt('mnAttLabel', b === 'board' ? '출석한 이사·감사' : '참석자 (선택)');
+      show('mnProxyBox', b !== 'board' && b !== 'labor');
+      txt('mnTotLabel', { board: '재적 이사', gm: '의결권 있는 발행주식 총수', assoc: '재적 사원(회원)', coop: '재적 조합원', bldg: '구분소유자 수', labor: '재적 위원', etc: '재적 인원' }[b] || '재적');
+      txt('mnPreLabel', b === 'gm' ? '출석 주식 수' : '출석');
+      txt('mnPxLabel', b === 'gm' ? '그중 위임 주식' : '그중 위임(대리)');
+      show('mnSignBox', b !== 'board' && b !== 'labor');
+      txt('mnSignLabel', { gm: '출석한 이사 (모두 적으세요)', assoc: '출석한 이사 (모두 적으세요)', coop: '서명할 조합원 (총회에서 선출, 3명 이상)', bldg: '서명할 구분소유자 (2명 이상)', etc: '함께 서명할 사람 (선택)' }[b] || '서명할 사람');
+      txt('mnSignHelp', b === 'board' ? '이사회는 출석 칸의 이사·감사가 모두 서명란에 들어갑니다.' : b === 'labor' ? '노사협의회는 출석한 근로자위원·사용자위원이 모두 서명란에 들어갑니다.' : '서명란 첫 줄은 의장입니다. 여기 적은 사람이 그 뒤에 들어갑니다.');
+      show('mnBoardHelp', b === 'board');
+      var xs = document.querySelectorAll('.mn-xbox'); for (var x = 0; x < xs.length; x++) xs[x].style.display = b === 'board' ? '' : 'none';
+      var q = R.mnQuorumNums(st), u = b === 'gm' ? '주' : '명';
+      var badN = ['mnTotal', 'mnPresent'].concat(b === 'board' || b === 'labor' ? [] : ['mnProxy']).filter(function (k) { return String(st[k] || '').trim() && R.mnNum(st[k]) == null; });
+      wl('mnQWarn', badN.length ? '숫자만 적어 주세요. 숫자로 읽을 수 없는 칸은 문서에 빈칸으로 나옵니다.' : (b !== 'board' && b !== 'labor' && R.mnNum(st.mnProxy) != null && q.P != null && R.mnNum(st.mnProxy) > q.P) ? '위임(대리) 수가 출석 수보다 많습니다. 출석에는 위임을 포함해 적으세요.' : q.T != null && q.P != null && q.P > q.T ? '출석(' + q.P.toLocaleString('ko-KR') + u + ')이 재적(' + q.T.toLocaleString('ko-KR') + u + ')보다 많습니다. 숫자를 확인하세요.' : '');
+      for (var j = 1; j <= 5; j++) {
+        var sum = R.mnVoteSum(st, j);
+        wl('mnXWarn' + j, j <= n && b === 'board' && ((R.mnNum(st['mnA' + j + 'N']) || 0) > 0 || st['mnA' + j + 'S'] === 'fail') && !String(st['mnA' + j + 'X'] || '').trim() ? '반대한 이사가 있으면 이름과 반대 이유를 적어야 합니다(상법 제391조의3). 비워 두면 문서에 반대 줄이 나오지 않습니다.' : '');
+        var badV = ['Y', 'N', 'B'].some(function (f) { var v = st['mnA' + j + f]; return String(v || '').trim() && R.mnNum(v) == null; });
+        var repX = st['mnA' + j + 'S'] === 'report' && sum != null;
+        var unanX = st['mnA' + j + 'S'] === 'unan' && ((R.mnNum(st['mnA' + j + 'N']) || 0) > 0 || (R.mnNum(st['mnA' + j + 'B']) || 0) > 0);
+        wl('mnRWarn' + j, j > n ? '' : badV ? '찬성·반대·기권 칸에는 숫자만 적어 주세요.' : repX ? '"보고 사항"을 고르면 찬성·반대·기권 숫자는 문서에 들어가지 않습니다. 표결했다면 결과를 가결·부결로 고르세요.' : unanX ? '"전원 찬성 가결"을 골랐는데 반대나 기권 수가 있습니다. 결과를 "가결"로 바꾸거나 숫자를 확인하세요.' : sum != null && !st['mnA' + j + 'S'] ? '찬성·반대·기권을 적었으면 결과(가결·부결)도 골라 주세요. 고르지 않으면 "…으로 표결하다"로만 적힙니다.' : '');
+        wl('mnVWarn' + j, j <= n && sum != null && q.P != null && sum > q.P ? '찬성·반대·기권을 합한 ' + sum.toLocaleString('ko-KR') + (u === '주' ? '주가' : '명이') + ' 출석 ' + q.P.toLocaleString('ko-KR') + u + '보다 많습니다.' : '');
+      }
+      var mnCh = (R.mnPeople(st.mnChair)[0] || {}).n, ns = R.mnSignList(st).filter(function (p) { return p.n !== mnCh; }).length;   // 서명표와 같은 기준(이름 중복·의장 제외)
+      wl('mnSignWarn', b === 'coop' && ns < 3 ? '협동조합 총회 의사록은 의장 말고도 총회에서 선출한 조합원 3명 이상이 서명해야 합니다(지금 ' + ns + '명).' : b === 'bldg' && ns < 2 ? '관리단집회 의사록은 의장 말고도 구분소유자 2명 이상이 서명날인해야 합니다(지금 ' + ns + '명).' : '');
     },
     // 12/14 체험학습: 기타·인솔자·국외 칸 보이기, 평일 수 안내, 날짜 순서, 5일 이상 통화 안내, 보고서 글자 수(나이스 직접 입력 1,000자)
     syncTrip: function (st) {
@@ -1510,6 +1606,7 @@
       if (this.cfg && this.cfg.variant === 'complaint') this.syncComplaint(st);
       if (this.cfg && this.cfg.variant === 'parentconsent') this.syncParentConsent(st);
       if (this.cfg && this.cfg.variant === 'trip') this.syncTrip(st);
+      if (this.cfg && this.cfg.variant === 'minutes') this.syncMinutes(st);
       var bs = document.querySelectorAll('[data-pick]');
       for (var i = 0; i < bs.length; i++) { var pk = bs[i].getAttribute('data-pick'), pv = st[pk]; if (pk === 'cpCrime') pv = String(pv || '').trim().replace(/죄$/, '');   // 고소장: "사기죄"로 직접 적어도 사기 칩에 불
         bs[i].classList.toggle('on', pv === bs[i].getAttribute('data-v')); }
@@ -1580,13 +1677,13 @@
       // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)
       // 안 넘친 상태에서 줄 수가 늘어난 입력(짧은 줄 여러 개 붙여 넣기)도 거부한다(12/09 재검증: 글자 수가 줄어 통과하던 문제)
       var sv = String(v == null ? '' : v), sp = String(prev == null ? '' : prev), nl = function (t) { return t.split('\n').length; };
-      if (this.overflowing() && (wasOver ? this.overflowGrew(ov0) : (sv.length >= sp.length || nl(sv) > nl(sp) || (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'trip'))))) {   // 임대차·고소장·체험학습은 글자 수가 줄어도 넘치면 거부(붙여넣기 교체로 넘김 방지)
+      if (this.overflowing() && (wasOver ? this.overflowGrew(ov0) : (sv.length >= sp.length || nl(sv) > nl(sp) || (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'trip' || this.cfg.variant === 'minutes'))))) {   // 임대차·고소장·체험학습은 글자 수가 줄어도 넘치면 거부(붙여넣기 교체로 넘김 방지)
         this.state[id] = prev;
         this.setVal(id, prev == null ? '' : prev);
         this.renderDoc();
         this.toast(this.cfg && this.cfg.flow ? '한 번에 넣기엔 너무 긴 글이에요. 나눠서 넣거나 줄여 주세요.' : '문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.');
       }
-      if (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'parentconsent' || this.cfg.variant === 'trip' || (this.cfg.variant === 'complaint' && id === 'cpCrime'))) this.syncPick();   // 기간·특약 날짜 경고, 고소장 죄명 안내
+      if (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'parentconsent' || this.cfg.variant === 'trip' || this.cfg.variant === 'minutes' || (this.cfg.variant === 'complaint' && id === 'cpCrime'))) this.syncPick();   // 기간·특약 날짜 경고, 고소장 죄명 안내
     },
     // 캡 걸린 자유 텍스트 영역이 max-height를 넘쳤는지
     overflowing: function () {
@@ -2386,6 +2483,7 @@
       if (this.cfg.ecKind === 'daily' && this.state.dSite === 'gen') base = '일용근로자_근로계약서';
       if (this.cfg.pmKind && /^(품의서|지출품의서|구매품의서)$/.test(this.state.pmType || '')) base = this.state.pmType;
       if (this.cfg.variant === 'trip') { base = (this.state.tpName === 'field' ? '현장' : '교외') + '체험학습_' + (this.cfg.tpKind === 'report' ? '결과보고서' : '신청서'); var tsn = String(this.state.tpStu || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); if (tsn) base += '_' + tsn; }   // 12/14 체험학습: 고른 제목 단어 + 학생 이름
+      if (this.cfg.variant === 'minutes') { base = this.cfg.mnKind === 'resolution' ? ({ board: '이사회_의사록', gm: '주주총회_의사록', assoc: '총회_의사록', coop: '총회_의사록', bldg: '관리단집회_의사록', labor: '노사협의회_회의록', etc: '회의록' })[this.state.mnBody] || '의사록' : '회의록'; if (/^\d{4}-\d{2}-\d{2}$/.test(this.state.date || '')) base += '_' + this.state.date.replace(/-/g, ''); }   // 12/16 회의록: 회의 종류 + 날짜
       if (this.cfg.variant === 'award') {
         var title = String(this.state.docTitle || '').replace(/\s+/g, '') || base;
         var n = String(this.state.batch || '').split('\n').filter(function (l) { return l.trim(); }).length;
@@ -2423,7 +2521,7 @@
     },
     // 임대차계약서: 종류를 바꿔 한 장을 넘긴 채로 저장하면 아래가 잘린 계약서가 나온다 → 줄일 때까지 저장을 막는다(12/09)
     lsOverBlock: function () {
-      if (!(this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'parentconsent' || this.cfg.variant === 'trip')) || !this.overflowing()) return false;
+      if (!(this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'parentconsent' || this.cfg.variant === 'trip' || this.cfg.variant === 'minutes')) || !this.overflowing()) return false;
       this.toast(this.cfg.variant === 'lease' ? '문서가 A4 한 장을 넘어 아래가 잘립니다. 특약이나 내용 칸을 줄인 뒤 저장해 주세요.' : '문서가 A4 한 장을 넘어 아래가 잘립니다. 긴 칸을 줄인 뒤 저장해 주세요.');
       return true;
     },

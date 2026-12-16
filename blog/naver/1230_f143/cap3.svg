@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">학원 강사 경력증명서 받을 때 확인할 순서</text>
+<text x="340" y="68" font-size="12" fill="#6b7280" text-anchor="middle">받는 날 바로 펼쳐 보고, 빠진 줄은 그만둔 직후에 부탁하세요</text>
+<rect x="60" y="92" width="560" height="56" rx="10" fill="#fff" stroke="#4f46e5" stroke-opacity="0.5"/>
+<circle cx="92" cy="120" r="14" fill="#4f46e5"/><text x="92" y="125" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">1</text>
+<text x="120" y="117" font-size="15" font-weight="800" fill="#1a1a2e">제출처가 정한 서식이 있는지</text>
+<text x="120" y="137" font-size="12.5" fill="#6b7280">학교 공고 첨부 서식, 교육지원청에 미리 확인</text>
+<rect x="60" y="156" width="560" height="56" rx="10" fill="#fff" stroke="#4f46e5" stroke-opacity="0.5"/>
+<circle cx="92" cy="184" r="14" fill="#4f46e5"/><text x="92" y="189" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">2</text>
+<text x="120" y="181" font-size="15" font-weight="800" fill="#1a1a2e">교습 과목</text>
+<text x="120" y="201" font-size="12.5" fill="#6b7280">소속·부서 칸과 증명 문구에</text>
+<rect x="60" y="220" width="560" height="56" rx="10" fill="#fff" stroke="#4f46e5" stroke-opacity="0.5"/>
+<circle cx="92" cy="248" r="14" fill="#4f46e5"/><text x="92" y="253" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">3</text>
+<text x="120" y="245" font-size="15" font-weight="800" fill="#1a1a2e">근무 형태</text>
+<text x="120" y="265" font-size="12.5" fill="#6b7280">주 5일 근무 시간처럼 증명 문구에</text>
+<rect x="60" y="284" width="560" height="56" rx="10" fill="#fff" stroke="#4f46e5" stroke-opacity="0.5"/>
+<circle cx="92" cy="312" r="14" fill="#4f46e5"/><text x="92" y="317" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">4</text>
+<text x="120" y="309" font-size="15" font-weight="800" fill="#1a1a2e">입사일과 퇴사일</text>
+<text x="120" y="329" font-size="12.5" fill="#6b7280">재직기간 칸에 날짜까지</text>
+<rect x="60" y="348" width="560" height="56" rx="10" fill="#fff" stroke="#4f46e5" stroke-opacity="0.5"/>
+<circle cx="92" cy="376" r="14" fill="#4f46e5"/><text x="92" y="381" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">5</text>
+<text x="120" y="373" font-size="15" font-weight="800" fill="#1a1a2e">용도와 직인</text>
+<text x="120" y="393" font-size="12.5" fill="#6b7280">어디에 내는 서류인지, 학원 직인</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

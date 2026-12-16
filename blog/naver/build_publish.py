@@ -217,8 +217,10 @@ if (errs.length || DRY) {{
   await keepTab(p);
 }} else {{
   await fl.locator('button[class*=confirm_btn]').click();
-  await p.waitForTimeout(6000);
+  // 12/15 f143: 6초 고정 대기로는 "발행 중" 처리가 안 끝나 예약이 남지 않은 적이 있다. 글쓰기 주소를 벗어날 때까지 최대 30초 기다린다.
+  for (let i = 0; i < 30 && p.url().includes('Redirect=Write'); i++) await p.waitForTimeout(1000);
   console.log('예약 후 URL', p.url());
+  console.log(p.url().includes('Redirect=Write') ? '예약 실패 의심: 아직 글쓰기 화면' : '예약 완료(글쓰기 화면 벗어남)');
   const after = await p.evaluate(() => document.title);
   console.log('예약 후 제목', after);
 }}

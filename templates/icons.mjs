@@ -29,6 +29,7 @@ const PATHS = {
   // 12/03 처벌불원서: 문서 + 확인 표시
   nonpunish: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 7.5h9M7.5 10.5h9M7.5 13.5h5"/><path d="M14 17.2l1.6 1.6 3-3.2"/>',
   // 12/14 체험학습 신청서: 문서 + 깃발
+  minutes: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 7.5h9M7.5 11h9M7.5 14.5h5"/><path d="M14 17.5l1.5 1.5 3-3"/>',
   fieldtrip: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 7.5h9M7.5 10.5h5"/><path d="M10 19v-6.5"/><path d="M10 12.8l5.5 1.3-5.5 1.5"/>',
   // 12/11 부모 동의서: 문서 + 어른·아이
   parentconsent: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 7.5h9M7.5 10.5h5"/><circle cx="10" cy="14.3" r="1.4"/><path d="M7.4 19c0-1.6 1.1-2.6 2.6-2.6s2.6 1 2.6 2.6"/><circle cx="15.6" cy="15.4" r="1.1"/><path d="M13.8 19c0-1.2.8-2 1.8-2s1.8.8 1.8 2"/>',

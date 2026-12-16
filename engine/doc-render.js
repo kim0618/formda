@@ -1887,6 +1887,170 @@
     if (!(opts && opts.single) && s.tpLead === 'other') p.push(tpProxy(s));
     return p;
   }
+  // 12/16 회의록(meeting-minutes): 종류 general(일반 회의록: 논의·결정·할 일) / resolution(의사록: 성원·표결·서명표, 회의 종류별 서명자)
+  // 근거 ~/notes/formda-minutes/법령조사_1216.md(상법 373·391조의3, 민법 76, 협동조합기본법 30, 집합건물법 39, 근로자참여법 시행령 6), 서식조사_1216.md
+  var MN_BODY = {
+    board: { t: '이사회 의사록', who: '출석한 이사 및 감사가 기명날인 또는 서명한다', u: '명', mk: '(인)' },
+    gm: { t: '주주총회 의사록', who: '의장과 출석한 이사가 기명날인 또는 서명한다', u: '주', mk: '(인)' },
+    assoc: { t: '총회 의사록', who: '의장과 출석한 이사가 기명날인한다', u: '명', mk: '(인)' },
+    coop: { t: '총회 의사록', who: '의장과 총회에서 선출한 조합원 3명 이상이 기명날인하거나 서명한다', u: '명', mk: '(인)' },
+    bldg: { t: '관리단집회 의사록', who: '의장과 구분소유자 2명 이상이 서명날인한다', u: '명', mk: '(서명·날인)' },
+    labor: { t: '노사협의회 회의록', who: '출석위원 전원이 서명하거나 날인한다', u: '명', mk: '(서명 또는 인)' },
+    etc: { t: '회의록', who: '', u: '명', mk: '(서명)' }
+  };
+  function mnBody(s) { return MN_BODY[s.mnBody] ? s.mnBody : 'board'; }
+  // "김대표(대표이사), 이사람" → [{n:'김대표', r:'대표이사'}, {n:'이사람', r:''}]
+  function mnPeople(v) {
+    // 괄호 안 쉼표("김대표(대표이사, 의장)")에서는 나누지 않는다
+    var parts = [], cur = '', depth = 0;
+    String(v || '').split('').forEach(function (c) {
+      if (c === '(' || c === '（') depth++;
+      else if ((c === ')' || c === '）') && depth > 0) depth--;
+      if (depth === 0 && /[,，、\n]/.test(c)) { parts.push(cur); cur = ''; } else cur += c;
+    });
+    parts.push(cur);
+    if (depth > 0) parts = String(v || '').split(/[,，、\n]/);   // 괄호를 닫지 않았으면 괄호를 무시하고 나눈다
+    return parts.map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^[\s(（)）]*$/.test(x); }).map(function (x) {
+      var m = /^(.+?)\s*[(（]\s*(.+?)\s*[)）]$/.exec(x);
+      return m ? { n: m[1].trim(), r: m[2] } : { n: x, r: '' };
+    });
+  }
+  // "3", "1,000", "３", "3명", "120주"까지 숫자로 읽는다
+  function mnNum(v) { var t = String(v == null ? '' : v).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[,\s]/g, '').replace(/(명|주|표|인)$/, ''); return /^\d+$/.test(t) ? Number(t) : null; }
+  function mnFmt(n) { return Number(n).toLocaleString('ko-KR'); }
+  function mnWhen(s) {
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(s.date || '') ? korDate(s.date) + ' (' + '일월화수목금토'.charAt(new Date(s.date + 'T00:00:00').getDay()) + ')' : '';
+    var t = [s.mnStart, s.mnEnd].map(function (x) { return /^\d{1,2}:\d{2}$/.test(x || '') ? x : ''; });
+    var tt = t[0] && t[1] ? t[0] + ' ~ ' + t[1] : t[0] ? t[0] : t[1] ? '~ ' + t[1] : '';
+    return (d || '　　년　　월　　일') + (tt ? '　' + tt : '');
+  }
+  function mnLines(v) { return String(v || '').split('\n').map(function (x) { return esc(x); }).join('<br>'); }
+  function mnAgN(s) { var n = Number(s.mnAgN); return n >= 1 && n <= 5 ? n : 1; }
+  // 성원 문장: 주주총회는 주식 수, 그 밖은 사람 수. 이사회·노사협의회는 대리 출석 칸이 없다
+  function mnQuorum(s) {
+    var b = mnBody(s), T = mnNum(s.mnTotal), P = mnNum(s.mnPresent), X = (b === 'board' || b === 'labor') ? null : mnNum(s.mnProxy);
+    if (T == null && P == null) return '';
+    var px = X ? '(위임 ' + mnFmt(X) + (b === 'gm' ? '주' : '명') + ' 포함)' : '';
+    if (b === 'gm') return '의결권 있는 발행주식 총수 ' + (T != null ? mnFmt(T) : '　') + '주 중 ' + (P != null ? mnFmt(P) : '　') + '주' + px + '를 가진 주주가 출석하여';
+    var who = b === 'board' ? '이사' : b === 'labor' ? '위원' : b === 'coop' ? '조합원' : b === 'bldg' ? '구분소유자' : b === 'assoc' ? '사원' : '재적 인원';
+    return who + ' ' + (T != null ? mnFmt(T) : '　') + '명 중 ' + (P != null ? mnFmt(P) : '　') + '명' + px + '이 출석하여';
+  }
+  // 표결 문장. 숫자를 비우면 결과만 적는다
+  function mnVote(s, i) {
+    var r = s['mnA' + i + 'S'], u = MN_BODY[mnBody(s)].u, b = mnBody(s);
+    var y = mnNum(s['mnA' + i + 'Y']), n = mnNum(s['mnA' + i + 'N']), a = mnNum(s['mnA' + i + 'B']);
+    if (r === 'report') return '보고 사항으로 표결 없이 보고를 받다.';
+    if (r === 'unan') return '출석한 ' + ({ gm: '주주', board: '이사', labor: '위원', coop: '조합원', bldg: '구분소유자', assoc: '사원' }[b] || '구성원') + ' 전원의 찬성으로 가결하다.';
+    var parts = [];
+    if (y != null) parts.push('찬성 ' + mnFmt(y) + u);
+    if (n != null) parts.push('반대 ' + mnFmt(n) + u);
+    if (a != null) parts.push('기권 ' + mnFmt(a) + u);
+    var verb = r === 'fail' ? '부결하다.' : r === 'pass' ? '가결하다.' : '표결하다.';
+    if (!parts.length) return r ? verb : '';
+    return parts.join(', ') + (u === '주' ? '로' : '으로') + ' ' + verb;
+  }
+  function mnVoteSum(s, i) {
+    var y = mnNum(s['mnA' + i + 'Y']), n = mnNum(s['mnA' + i + 'N']), a = mnNum(s['mnA' + i + 'B']);
+    if (y == null && n == null && a == null) return null;
+    return (y || 0) + (n || 0) + (a || 0);
+  }
+  function mnTodos(s) {
+    var rows = [1, 2, 3, 4, 5].filter(function (i) { return String(s['mnT' + i + 'W'] || '').trim(); });
+    if (!rows.length) return '';
+    return '<div class="lg-sec">할 일</div><table class="mn-todo"><thead><tr><th>할 일</th><th>담당</th><th>기한</th></tr></thead><tbody>' +
+      rows.map(function (i) { return '<tr><td>' + esc(s['mnT' + i + 'W']) + '</td><td>' + vOr(s['mnT' + i + 'P']) + '</td><td>' + lgDate(s['mnT' + i + 'D']) + '</td></tr>'; }).join('') + '</tbody></table>';
+  }
+  function mnPeopleLine(v) { return mnPeople(v).map(function (p) { return esc(p.n) + (p.r ? '(' + esc(p.r) + ')' : ''); }).join(', '); }
+  function mnGeneral(s) {
+    var att = mnPeople(s.mnAttend), head = [['회 의 명', vOr(s.mnTitle)]];
+    if (String(s.mnOrg || '').trim()) head.push(['부서·단체', esc(s.mnOrg)]);
+    head.push(['일　　시', mnWhen(s)], ['장　　소', vOr(s.mnPlace)], ['참 석 자', att.length ? mnPeopleLine(s.mnAttend) + '　<span class="mn-cnt">(' + att.length + '명)</span>' : '&nbsp;']);
+    if (String(s.mnAbsent || '').trim()) head.push(['불 참 자', mnPeopleLine(s.mnAbsent)]);
+    head.push(['작 성 자', vOr(s.mnWriter)]);
+    var ag = '';
+    for (var i = 1; i <= mnAgN(s); i++) {
+      ag += '<div class="mn-ag"><div class="mn-ag-h">' + i + '. ' + (esc(s['mnA' + i + 'T']) || '안건 ' + i) + '</div><table class="mn-ag-t"><tbody>' +
+        '<tr><th>논의</th><td>' + (mnLines(s['mnA' + i + 'D']) || '&nbsp;') + '</td></tr>' +
+        '<tr><th>결정</th><td class="mn-dec">' + (mnLines(s['mnA' + i + 'R']) || '&nbsp;') + '</td></tr></tbody></table></div>';
+    }
+    var prev = String(s.mnPrev || '').trim() ? '<div class="lg-sec">지난 회의 할 일 점검</div><div class="mn-box">' + mnLines(s.mnPrev) + '</div>' : '';
+    var etc = String(s.mnEtc || '').trim() ? '<div class="lg-sec">그 밖의 이야기</div><div class="mn-box">' + mnLines(s.mnEtc) + '</div>' : '';
+    var next = String(s.mnNext || '').trim() ? '<div class="mn-next"><b>다음 회의</b>　' + esc(s.mnNext) + '</div>' : '';
+    return '<div class="lg-page lg-compact lg-pc lg-minutes mn-gen">' +
+      '<div class="lg-title">회 의 록</div>' +
+      '<table class="lg-terms"><tbody>' + lgRows(head) + '</tbody></table>' +
+      prev + '<div class="lg-sec">안건과 결정 사항</div>' + ag + mnTodos(s) + etc + next +
+      '<div class="mn-signs">' +
+        '<span>작성자　<b class="lg-sign">' + vOr(s.mnWriter) + '</b>　<span class="pc-mk">(서명)</span></span>' +
+        '<span>' + '확인' + '　<b class="lg-sign">' + vOr(s.mnChair) + '</b>　<span class="pc-mk">(서명)</span></span>' +
+      '</div></div>';
+  }
+  // 의사록 서명표: 이사회는 참석자(출석 이사·감사) 전부, 노사협의회는 근로자위원·사용자위원 두 줄, 그 밖은 의장 + 서명자 칸
+  function mnSignList(s) {
+    var b = mnBody(s), cp = mnPeople(s.mnChair)[0], chair = cp ? cp.n : '', list = [];   // 의장 칸에 "김대표(대표이사)"처럼 직함을 붙여도 이름으로 비교
+    var seen = {}, add = function (p, role) { var key = p.n + '|' + (p.r || ''); if (!p.n || seen[key] || (role !== '의장' && b !== 'board' && p.n === chair)) return; seen[key] = 1; list.push({ n: p.n, r: p.r || role }); };   // 동명이인은 직함이 다르면 따로
+    if (b === 'board') {
+      var att = mnPeople(s.mnAttend);
+      if (chair && !att.some(function (p) { return p.n === chair; })) add({ n: chair, r: cp.r }, '');
+      att.forEach(function (p) { add(p, ''); });
+      list.forEach(function (p) { if (p.n === chair && !/의장/.test(p.r)) p.r = (p.r ? p.r + ', ' : '') + '의장'; });
+    } else {
+      if (chair) add({ n: chair, r: '' }, '의장');
+      mnPeople(s.mnSigners).forEach(function (p) { add(p, b === 'gm' || b === 'assoc' ? '이사' : b === 'coop' ? '조합원' : b === 'bldg' ? '구분소유자' : ''); });
+    }
+    return list;
+  }
+  function mnSignTable(s) {
+    var b = mnBody(s), mk = MN_BODY[b].mk;
+    if (b === 'labor') {
+      var w = mnPeople(s.mnLW), e = mnPeople(s.mnLE), n = Math.max(w.length, e.length, 1), rows = '';
+      for (var i = 0; i < n; i++) {
+        var a = w[i], c = e[i];
+        rows += '<tr><td>' + (a ? esc(a.n) + (a.r ? ' <span class="mn-r">' + esc(a.r) + '</span>' : '') : '&nbsp;') + '</td><td class="mn-mk">' + (a ? mk : '') + '</td>' +
+          '<td>' + (c ? esc(c.n) + (c.r ? ' <span class="mn-r">' + esc(c.r) + '</span>' : '') : '&nbsp;') + '</td><td class="mn-mk">' + (c ? mk : '') + '</td></tr>';
+      }
+      return '<table class="mn-sign mn-sign2"><thead><tr><th colspan="2">근로자위원</th><th colspan="2">사용자위원</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    }
+    var L = mnSignList(s);
+    if (!L.length) L = [{ n: '', r: '의장' }];
+    var cells = L.map(function (p) { return '<td class="mn-role">' + (esc(p.r) || '&nbsp;') + '</td><td>' + (esc(p.n) || '&nbsp;') + '</td><td class="mn-mk">' + mk + '</td>'; });
+    var rows2 = '';
+    for (var j = 0; j < cells.length; j += 2) rows2 += '<tr>' + cells[j] + (cells[j + 1] || '<td class="mn-role"></td><td></td><td class="mn-mk"></td>') + '</tr>';
+    return '<table class="mn-sign"><tbody>' + rows2 + '</tbody></table>';
+  }
+  function mnResolution(s) {
+    var b = mnBody(s), B = MN_BODY[b], head = [];
+    if (String(s.mnOrg || '').trim()) head.push([b === 'gm' || b === 'board' ? '회 사 명' : '단 체 명', esc(s.mnOrg)]);
+    head.push(['회 의 명', vOr(s.mnTitle)], ['일　　시', mnWhen(s)], ['장　　소', vOr(s.mnPlace)], ['의　　장', vOr(s.mnChair)]);
+    if (b === 'labor') head.push(['출석 위원', (mnPeopleLine(s.mnLW) ? '근로자위원 ' + mnPeopleLine(s.mnLW) : '') + (mnPeopleLine(s.mnLE) ? (mnPeopleLine(s.mnLW) ? '<br>' : '') + '사용자위원 ' + mnPeopleLine(s.mnLE) : '') || '&nbsp;']);
+    else if (b === 'board') head.push(['출석 이사·감사', mnPeopleLine(s.mnAttend) || '&nbsp;']);
+    else if (String(s.mnAttend || '').trim()) head.push(['참 석 자', mnPeopleLine(s.mnAttend)]);
+    if (String(s.mnAbsent || '').trim()) head.push(['불 참 자', mnPeopleLine(s.mnAbsent)]);
+    var q = mnQuorum(s);
+    var open = '<div class="mn-open"><b>개회</b>　' + (q ? esc(q) + ' ' : '') + '의장이 ' + (q ? '성원을 확인하고 ' : '') + '개회를 선언하다' + (/^\d{1,2}:\d{2}$/.test(s.mnStart || '') ? ' (' + s.mnStart + ')' : '') + '.</div>';
+    var ag = '';
+    for (var i = 1; i <= mnAgN(s); i++) {
+      var v = mnVote(s, i), x = b === 'board' && String(s['mnA' + i + 'X'] || '').trim();
+      ag += '<div class="mn-ag"><div class="mn-ag-h">제' + i + '호 의안　' + (esc(s['mnA' + i + 'T']) || '&nbsp;') + '</div><table class="mn-ag-t"><tbody>' +
+        '<tr><th>경과</th><td>' + (mnLines(s['mnA' + i + 'D']) || '&nbsp;') + '</td></tr>' +
+        '<tr><th>결과</th><td class="mn-dec">' + (esc(v) || '&nbsp;') + '</td></tr>' +
+        (x ? '<tr><th>반대</th><td>' + mnLines(s['mnA' + i + 'X']) + '</td></tr>' : '') +
+        '</tbody></table></div>';
+    }
+    var etc = String(s.mnEtc || '').trim() ? '<div class="lg-sec">그 밖의 토의사항</div><div class="mn-box">' + mnLines(s.mnEtc) + '</div>' : '';
+    var close = '<div class="mn-open"><b>폐회</b>　의장은 이상으로 회의의 목적 사항을 모두 마쳤으므로 폐회를 선언하다' + (/^\d{1,2}:\d{2}$/.test(s.mnEnd || '') ? ' (' + s.mnEnd + ')' : '') + '.</div>';
+    var who = B.who || (mnSignList(s).length > 1 ? '의장과 아래 사람이 서명한다' : '의장이 서명한다');
+    return '<div class="lg-page lg-compact lg-pc lg-minutes mn-res">' +
+      '<div class="lg-title">' + B.t + '</div>' +
+      '<table class="lg-terms"><tbody>' + lgRows(head) + '</tbody></table>' +
+      open + '<div class="lg-sec">의안과 결과</div>' + ag + mnTodos(s) + etc + close +
+      '<div class="lg-decl">위 의사의 경과와 결과를 명확히 하기 위하여 이 ' + (b === 'labor' || b === 'etc' ? '회의록' : '의사록') + '을 작성하고 ' + who + '.</div>' +
+      '<div class="lg-date">' + (korDate(s.date) || '　　년　　월　　일') + '</div>' +
+      mnSignTable(s) + '</div>';
+  }
+  function renderMinutes(state, cfg) {
+    return (cfg.mnKind || 'general') === 'resolution' ? mnResolution(state) : mnGeneral(state);
+  }
   // 경위 문서 (시말서·경위서·사유서·진술서·반성문) - cfg 플래그로 칸을 켜고 끈다
   // cfg: showCause(원인) · showAction(조치·영향) · showPledge(재발 방지 다짐) · labels(칸 제목) · decl(맺음 문구)
   // 12/03 진술서 도구 "사실확인서" 종류. 범용 공식 서식이 없어(법원·법률구조공단·경찰, 12/3 조사) 칸 근거는
@@ -2698,6 +2862,7 @@
       if (tpp.length === 1) return wrap(tpp[0], opts);
       return '<div class="doc-pages">' + tpp.map(function (h) { return pageEl(h); }).join('') + '</div>';
     }
+    else if (cfg.variant === 'minutes') inner = renderMinutes(state, cfg);
     else if (cfg.variant === 'contentproof' && cfg.nzKind) {
       // 12/14 층간소음: 기록이 많으면 붙임 둘째 장. 썸네일은 첫 장만
       var nzp = renderNoiseProof(state, cfg, opts);
@@ -3198,6 +3363,7 @@
     npGuide: npGuide, npTitle: npTitle,
     pcAge: pcAge,   // 부모 동의서: 만 나이(입력칸 안내와 같은 값)
     NZ_TYPE: NZ_TYPE, NZ_DONE: NZ_DONE, NZ_ASK: NZ_ASK, NZ_ASK_SHORT: NZ_ASK_SHORT, NZ_BODY: NZ_BODY, nzDayNight: nzDayNight,   // 12/14 층간소음
+    mnNum: mnNum,     mnQuorumNums: function (s) { return { T: mnNum(s.mnTotal), P: mnNum(s.mnPresent) }; }, mnVoteSum: mnVoteSum, mnPeople: mnPeople, mnSignList: mnSignList,   // 회의록: 입력칸 경고
     tpWeekdays: tpWeekdays,   // 체험학습: 평일 수(입력칸 안내)
     lsFmTerm: lsFmTerm,   // 농지 임대차: 기간 "( )년" 계산(입력칸 안내와 같은 값)
     ptRecv: ptRecv,   // 탄원서: 받는 곳(시험용)   // 처벌불원서: 죄명 안내·파일 이름

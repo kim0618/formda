@@ -1684,7 +1684,80 @@
     '</ul></div>';
     return head + stu + trip + guard + body + end + (k === 'apply' ? tip : '');
   }
+  // 12/16 회의록(meeting-minutes): 종류 general(일반 회의록) / resolution(의사록, 회의 종류 칩으로 서명자·성원 단위가 바뀜)
+  // 근거 ~/notes/formda-minutes/법령조사_1216.md·서식조사_1216.md
+  function mnForm(cfg) {
+    var k = cfg.mnKind || 'general', res = k === 'resolution';
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
+    var warn = function (id) { return '<p class="field-help np-warnline" id="' + id + '" style="display:none"></p>'; };
+    var time = function (id, label) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" type="time" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
+    var num = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
+    var body = res ? '<div class="form-sec"><h2>어떤 회의인가요?</h2>' +
+      '<div class="aw-chips small">' + [['board', '이사회'], ['gm', '주주총회'], ['assoc', '사단법인 총회'], ['coop', '협동조합 총회'], ['bldg', '관리단집회'], ['labor', '노사협의회'], ['etc', '그 밖의 총회·위원회']].map(function (x) { return pick('mnBody', x[0], x[1]); }).join('') + '</div>' +
+      '<p class="field-help" id="mnBodyHelp"></p>' +
+    '</div>' : '';
+    var head = '<div class="form-sec"><h2>회의 정보</h2>' +
+      lf('mnTitle', '회의명', res ? '제5기 정기주주총회' : '1월 신제품 출시 준비 회의') +
+      lf('mnOrg', res ? '회사·단체 이름' : '부서·단체 (선택)', res ? '폼다 주식회사' : '마케팅팀') +
+      lf('date', '날짜', '', 'date') + '<div class="row2">' + time('mnStart', '시작 시각') + time('mnEnd', '끝난 시각') + '</div>' + warn('mnTimeWarn') +
+      lf('mnPlace', '장소', '본사 3층 회의실') +
+      '<div class="row2">' + lf('mnChair', res ? '의장' : '진행자 (확인 서명)', res ? '김대표' : '김팀장') + (res ? '' : lf('mnWriter', '작성자', '이주임')) + '</div>' +
+    '</div>';
+    var people = '<div class="form-sec"><h2>' + (res ? '출석' : '참석자') + '</h2>' +
+      (res
+        ? '<div id="mnAttBox">' + ta('mnAttend', '<span id="mnAttLabel">참석자</span> (쉼표로 구분, 직함은 괄호)', '김대표(대표이사), 이사람(사내이사), 최감사(감사)', 2) + '</div>' +
+          '<div id="mnLaborBox" style="display:none">' + ta('mnLW', '출석한 근로자위원 (쉼표로 구분)', '박근로, 정위원, 한위원', 2) + ta('mnLE', '출석한 사용자위원 (쉼표로 구분)', '김대표(대표이사), 오부장(인사부장)', 2) + '</div>' +
+          lf('mnAbsent', '불참자 (선택)', '박이사(출장)') +
+          '<div class="row3">' + num('mnTotal', '<span id="mnTotLabel">재적</span>', '3') + num('mnPresent', '<span id="mnPreLabel">출석</span>', '3') + '<div id="mnProxyBox">' + num('mnProxy', '<span id="mnPxLabel">그중 위임(대리)</span>', '0') + '</div></div>' +
+          warn('mnQWarn') +
+          '<p class="field-help" id="mnQHelp">숫자를 넣으면 "개회" 줄에 출석 현황 문장이 들어갑니다. 회의가 성립하는 출석 수(정족수)는 법령과 정관·규약이 정하니 직접 확인하세요.</p>'
+        : ta('mnAttend', '참석자 (쉼표로 구분)', '김팀장, 박대리, 이주임, 최사원', 2) + '<p class="field-help" id="mnAttCount"></p>' +
+          lf('mnAbsent', '불참자 (선택)', '정과장(출장)')) +
+    '</div>';
+    var prev = res ? '' : '<div class="form-sec"><h2>지난 회의 할 일 점검 (선택)</h2>' +
+      ta('mnPrev', '지난번에 정한 할 일이 어떻게 됐는지', '예) 랜딩 페이지 시안 공유: 완료&#10;협력사 단가 회신: 12/18로 연기', 2) +
+    '</div>';
+    var agN = '<div class="field"><label>안건 수</label><div class="aw-chips small">' + [1, 2, 3, 4, 5].map(function (n) { return pick('mnAgN', String(n), n + '개'); }).join('') + '</div></div>';
+    var ags = [1, 2, 3, 4, 5].map(function (i) {
+      return '<div class="mn-agf" id="mnAg' + i + '"' + (i > 1 ? ' style="display:none"' : '') + '><div class="kind-h">' + (res ? '제' + i + '호 의안' : '안건 ' + i) + '</div>' +
+        lf('mnA' + i + 'T', res ? '의안 제목' : '안건', res ? (i === 1 ? '본점 이전의 건' : '') : (i === 1 ? '출시일 확정' : '')) +
+        ta('mnA' + i + 'D', res ? '경과 (설명·질의 요지)' : '논의 내용 (누가 어떤 의견을 냈는지)', res ? '예) 의장이 이전 사유와 일정을 설명하고 찬반을 물음' : '예) 1/8 출시 의견과 1/15 출시 의견이 나옴', 3) +
+        (res
+          ? '<div class="field"><label>결과</label><div class="aw-chips small">' + pick('mnA' + i + 'S', 'pass', '가결') + pick('mnA' + i + 'S', 'unan', '전원 찬성 가결') + pick('mnA' + i + 'S', 'fail', '부결') + pick('mnA' + i + 'S', 'report', '보고 사항(표결 없음)') + '</div></div>' +
+            '<div class="row3 mn-votes">' + num('mnA' + i + 'Y', '찬성', '') + num('mnA' + i + 'N', '반대', '') + num('mnA' + i + 'B', '기권', '') + '</div>' + warn('mnVWarn' + i) + warn('mnRWarn' + i) +
+            '<div class="mn-xbox" style="display:none">' + ta('mnA' + i + 'X', '반대한 이사와 반대 이유', '예) 박이사: 차입 금리가 높아 다음 분기로 미루자는 의견', 2) + warn('mnXWarn' + i) + '</div>'
+          : ta('mnA' + i + 'R', '결정 사항', '예) 1월 15일 출시, 1월 8일부터 사전 예약', 2)) +
+      '</div>';
+    }).join('');
+    var agenda = '<div class="form-sec"><h2>' + (res ? '의안과 결과' : '안건과 결정') + '</h2>' + agN + ags +
+      (res ? '<p class="field-help" id="mnBoardHelp" style="display:none">이사회 의사록에는 반대한 사람과 반대 이유를 적어야 합니다(상법 제391조의3). 법령·정관을 어기거나 임무를 게을리한 일이 이사회 결의로 이루어져 이사의 손해배상 책임을 따질 때, 결의에 참가한 이사로서 이의를 했다는 기재가 의사록에 없으면 찬성한 것으로 추정됩니다(상법 제399조).</p>' : '') +
+    '</div>';
+    var todo = '<div class="form-sec"><h2>할 일 (선택)</h2>' +
+      '<p class="field-help">누가 언제까지 무엇을 할지 적으면 문서에 표로 들어갑니다. 할 일 칸을 비운 줄은 빠집니다.</p>' +
+      [1, 2, 3, 4, 5].map(function (i) {
+        return '<div class="row3 mn-todof">' + lf('mnT' + i + 'W', i === 1 ? '할 일' : '', i === 1 ? '사전 예약 페이지 오픈' : '') + lf('mnT' + i + 'P', i === 1 ? '담당' : '', i === 1 ? '박대리' : '') + lf('mnT' + i + 'D', i === 1 ? '기한' : '', i === 1 ? '1/7' : '') + '</div>';
+      }).join('') +
+    '</div>';
+    var end = '<div class="form-sec"><h2>' + (res ? '그 밖의 토의·서명' : '마무리') + '</h2>' +
+      ta('mnEtc', res ? '그 밖의 토의사항 (선택)' : '그 밖의 이야기 (선택)', '예) 연말 휴무 일정 공유', 2) +
+      (res
+        ? '<div id="mnSignBox">' + ta('mnSigners', '<span id="mnSignLabel">서명할 사람</span> (쉼표로 구분)', '이사람(사내이사), 박이사(사내이사)', 2) + '</div>' +
+          warn('mnSignWarn') +
+          '<p class="field-help" id="mnSignHelp"></p>'
+        : lf('mnNext', '다음 회의 (선택)', '12월 23일(화) 10:00, 같은 회의실')) +
+      '<p class="field-help">출력한 뒤 서명란에 직접 서명하거나 도장을 찍으세요.</p>' +
+    '</div>';
+    var tip = res ? '<div class="form-sec"><h2>등기에 낼 의사록이라면</h2><ul class="np-warn">' +
+      '<li>법인 등기(임원 변경, 본점 이전, 등기사항이 바뀌는 정관 변경 등)에 붙이는 총회·이사회 의사록은 원칙적으로 <b>공증인의 인증</b>을 받아야 합니다(공증인법 제66조의2).</li>' +
+      '<li>자본금 10억 원 미만 회사의 발기설립, 정관 변경이 없는 지점 설치·이전·폐지와 명의개서대리인 선임·변경, 법무부장관이 지정·고시한 비영리법인 등은 인증이 면제됩니다.</li>' +
+      '<li>폼다에서 만든 의사록은 공증을 대신하지 않습니다. 등기에 낼 의사록이면 공증사무소나 법무사에 먼저 확인하세요.</li>' +
+      '<li>적어야 할 사항과 서명할 사람은 회의 종류마다 다르고, 정관·규약이 더 정해 둘 수 있습니다.</li>' +
+    '</ul></div>' : '';
+    return body + head + people + prev + agenda + todo + end + tip;
+  }
   function legalForm(cfg) {
+    if (cfg.variant === 'minutes') return mnForm(cfg);
     if (cfg.variant === 'trip') return tpForm(cfg);
     if (cfg.variant === 'parentconsent') return pcForm(cfg);
     if (cfg.variant === 'lease') return leaseForm(cfg);

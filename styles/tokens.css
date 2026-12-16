@@ -2108,3 +2108,39 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
   .nz-row .q-row { flex-wrap: wrap; }
   .nz-row .q-head[type="date"], .nz-row .q-row:nth-child(2) .q-head:first-child { flex: 1 1 100%; }
 }
+
+/* 12/16 회의록·의사록(meeting-minutes) */
+.lg-minutes .lg-title { letter-spacing: 4px; font-size: 25px; margin: 0 0 14px; }
+.lg-minutes .lg-terms { margin-bottom: 10px; font-size: 13px; }
+.lg-minutes .lg-terms td { padding: 5px 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.lg-minutes .lg-terms .k { width: 17%; letter-spacing: 0; }
+.lg-minutes .lg-sec { margin: 10px 0 7px; }
+.lg-minutes .mn-cnt { color: #555; font-size: 12px; }
+.lg-minutes .mn-box { border: 1px solid #c6cad1; padding: 7px 12px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; margin-bottom: 6px; }
+.lg-minutes .mn-ag { margin-bottom: 8px; }
+.lg-minutes .mn-ag-h { font-size: 13.5px; font-weight: 700; color: #111; margin: 0 0 4px; overflow-wrap: anywhere; }
+.lg-minutes .mn-ag-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.lg-minutes .mn-ag-t th { width: 52px; background: #f5f6f8; border: 1px solid #c6cad1; font-weight: 600; color: #555; padding: 5px 6px; vertical-align: top; }
+.lg-minutes .mn-ag-t td { border: 1px solid #c6cad1; padding: 5px 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.lg-minutes .mn-ag-t td.mn-dec { font-weight: 600; color: #111; }
+.lg-minutes .mn-todo { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 6px; table-layout: fixed; }
+.lg-minutes .mn-todo th { background: #f5f6f8; border: 1px solid #c6cad1; font-weight: 600; color: #555; padding: 4px 8px; }
+.lg-minutes .mn-todo th:nth-child(2), .lg-minutes .mn-todo th:nth-child(3) { width: 18%; }
+.lg-minutes .mn-todo td { border: 1px solid #c6cad1; padding: 4px 10px; overflow-wrap: anywhere; }
+.lg-minutes .mn-todo td + td { text-align: center; }
+.lg-minutes .mn-next { font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+.lg-minutes .mn-signs { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px 28px; font-size: 14.5px; margin-top: 22px; }
+.lg-minutes .mn-open { font-size: 13px; line-height: 1.6; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.lg-minutes .lg-decl { margin: 14px 0 6px; font-size: 13.5px; line-height: 1.7; }
+.lg-minutes .lg-date { margin: 6px 0 12px; }
+.lg-minutes .mn-sign { width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: fixed; }
+.lg-minutes .mn-sign td, .lg-minutes .mn-sign th { border: 1px solid #c6cad1; padding: 8px 10px; height: 22px; overflow-wrap: anywhere; }
+.lg-minutes .mn-sign th { background: #f5f6f8; font-weight: 600; color: #555; height: auto; padding: 4px 10px; }
+.lg-minutes .mn-sign .mn-role { background: #f5f6f8; color: #555; width: 16%; font-size: 12.5px; text-align: center; }
+.lg-minutes .mn-sign .mn-mk { width: 15%; text-align: right; color: #555; font-size: 12.5px; }
+.lg-minutes .mn-sign2 td { width: auto; }
+.lg-minutes .mn-r { color: #555; font-size: 12px; }
+.mn-agf { border-top: 1px dashed #d5d8dd; padding-top: 10px; margin-top: 10px; }
+#mnAg1 { border-top: 0; margin-top: 0; padding-top: 0; }
+.mn-todof { margin-bottom: -6px; }
+.mn-todof .field label:empty { display: none; }

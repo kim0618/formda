@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="40" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">항목 제목 = 항목 이름 + 요지 한 줄</text>
+<text x="340" y="63" font-size="12" fill="#6b7280" text-anchor="middle">제목만 훑어도 무슨 일을 몇 년 했고, 무엇을 얼마나 줄였는지 보이게</text>
+<rect x="110" y="80" width="460" height="320" rx="6" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="340" y="116" font-size="19" font-weight="800" fill="#1a1a2e" text-anchor="middle" letter-spacing="6">자기소개서</text>
+<text x="340" y="140" font-size="12.5" fill="#4b5563" text-anchor="middle">정다은　|　○○식품 품질관리(경력)</text>
+<line x1="140" y1="154" x2="540" y2="154" stroke="#1a1a2e" stroke-width="1.2"/>
+<g font-size="13.5">
+<rect x="140" y="170" width="400" height="44" rx="6" fill="#eef2ff"/>
+<text x="158" y="197" font-weight="800" fill="#4f46e5">1.</text><text x="184" y="197" font-weight="700" fill="#1a1a2e">지금 하는 일 - 소스 공장 출하검사 3년</text>
+<rect x="140" y="222" width="400" height="44" rx="6" fill="#eef2ff"/>
+<text x="158" y="249" font-weight="800" fill="#4f46e5">2.</text><text x="184" y="249" font-weight="700" fill="#1a1a2e">줄인 것 - 이물 클레임 월 14건을 6건으로</text>
+<rect x="140" y="274" width="400" height="44" rx="6" fill="#eef2ff"/>
+<text x="158" y="301" font-weight="800" fill="#4f46e5">3.</text><text x="184" y="301" font-weight="700" fill="#1a1a2e">옮기려는 이유 - 냉동 라인 신설 공고를 보고</text>
+<rect x="140" y="326" width="400" height="44" rx="6" fill="#eef2ff"/>
+<text x="158" y="353" font-weight="800" fill="#4f46e5">4.</text><text x="184" y="353" font-weight="700" fill="#1a1a2e">입사 후 첫 석 달 - 냉동 제품 검사 기준서 정리</text>
+</g>
+<text x="340" y="390" font-size="11" fill="#9ca3af" text-anchor="middle">본문은 각 문항 아래 답변 칸에</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

@@ -15,7 +15,16 @@ await p.evaluate(() => {
   // 제휴 카드·광고는 블로그 그림에 넣지 않는다
   for (const e of document.querySelectorAll('.fd-aff, .fd-aff-card, .fd-aff-disc, .fd-pricing, .adsbygoogle, ins.kakao_ad_area, [class*=adfit], [id*=adfit]')) e.style.display = 'none';
 });
-const adText = await p.locator('div.editor').first().evaluate(e => (e.innerText.match(/광고|수수료|쿠폰/) || [''])[0]);
+// 입력 칸 값과 미리보기 문서 본문은 도구 예시 글이라 빼고 본다(12/15 자소서 예시 "메타 광고 운영"이 걸림)
+const adText = await p.locator('div.editor').first().evaluate(e => {
+  const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n, hit = '';
+  while ((n = w.nextNode()) && !hit) {
+    const el = n.parentElement;
+    if (el.closest('textarea, .doc-pages') || !el.getClientRects().length) continue;   // 예시 글·숨긴 요소 제외
+    hit = (n.textContent.match(/광고|수수료|쿠폰/) || [''])[0];
+  }
+  return hit;
+});
 if (adText) { console.error('캡처 영역에 광고 문구가 남음: ' + adText); process.exit(1); }
 const ed = p.locator('div.editor');
 if (!(await ed.count())) { console.error('div.editor 없음'); process.exit(1); }
