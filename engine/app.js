@@ -162,12 +162,12 @@
       }
       // 임대차계약서(12/09 재검증): 전세·월세 ↔ 무상은 계약 성격이 달라 계약 내용을 옮기지 않고 묶음별로 보관했다가 돌아오면 되살린다
       if (this.cfg.variant === 'lease') {
-        var lsG = function (kid) { return kid === 'free' || kid === 'farm' || kid === 'shop' ? kid : 'lease'; }, og = lsG(prevKindId), ng = lsG(kind.id), LSK = null;
+        var lsG = function (kid) { return kid === 'free' || kid === 'farm' || kid === 'shop' || kid === 'sub' ? kid : 'lease'; }, og = lsG(prevKindId), ng = lsG(kind.id), LSK = null;
         if (og !== ng) {
           LSK = ['lsType', 'lsPrevFrom', 'lsPrevTo', 'lsPrevDep', 'lsPrevRent', 'lsTax', 'lsTaxNote', 'lsSenior', 'lsSeniorNote', 'lsMidDate', 'lsAcct', 'lsRentDay',
             'lsRepair', 'lsRepairWhat', 'lsRepairBy', 'lsRepairByEtc', 'lsRepairFail', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden',
             'lsSp1', 'lsSp3', 'lsSp3Amt', 'lsSp4', 'lsSp5', 'lsSp5When', 'lsSp5Dur', 'lsSp6', 'lsSpecial', 'lsAnnex1', 'lsAnnex2', 'lsUse', 'lsRel', 'lsCost',
-            'lsMgType', 'lsMgTotal', 'lsMg1', 'lsMg2', 'lsMg3', 'lsMg4', 'lsMg5', 'lsMg6', 'lsMg7', 'lsMg8', 'lsMgVar'].concat(this.LS_FM).concat(this.LS_SH);   // 12/16 상가 칸도 묶음별   // 농지 칸·관리비(12/11 재검증: 무상·농지를 다녀오면 직접 고친 관리비가 예시로 돌아가던 문제)도 묶음별로 보관
+            'lsMgType', 'lsMgTotal', 'lsMg1', 'lsMg2', 'lsMg3', 'lsMg4', 'lsMg5', 'lsMg6', 'lsMg7', 'lsMg8', 'lsMgVar'].concat(this.LS_FM).concat(this.LS_SH).concat(this.LS_SB);   // 12/16 상가·전대차 칸도 묶음별   // 농지 칸·관리비(12/11 재검증: 무상·농지를 다녀오면 직접 고친 관리비가 예시로 돌아가던 문제)도 묶음별로 보관
           this._lsKeep = this._lsKeep || {};
           var lsv = {}; LSK.forEach(function (k) { lsv[k] = cur[k]; }); this._lsKeep[og] = lsv;
           this._lsKeepKind = this._lsKeepKind || {}; this._lsKeepKind[og] = prevKindId;
@@ -176,7 +176,7 @@
           var bkId = lsb && this._lsKeepKind[ng], bks = bkId && bkId !== kind.id ? this.resolveSample(this.kindSample(this.kindOf(bkId))) : null;
           if (bks) { var lsb2 = {}; LSK.forEach(function (k) { lsb2[k] = JSON.stringify(lsb[k]) === JSON.stringify(bks[k]) ? (cl ? lsb[k] : ss[k]) : lsb[k]; }); lsb = lsb2; }
           // 전체 비우기 뒤에는 예시 대신 빈 값(고르는 칸은 기본값)으로(12/09 배포 전 재검증)
-          var LSB = { lsType: 'new', lsRepair: 'none', lsRepairBy: 'bal', lsRepairFail: 'deduct', lsSp1: 'on', lsSp3: 'on', lsAnnex1: 'on', lsAnnex2: 'off', lsUse: 'home', lsCost: 'tn', lsFmPay: 'cash', lsMgType: 'fixed' };
+          var LSB = { lsType: 'new', lsRepair: 'none', lsRepairBy: 'bal', lsRepairFail: 'deduct', lsSp1: 'on', lsSp3: 'on', lsAnnex1: 'on', lsAnnex2: 'off', lsUse: 'home', lsCost: 'tn', lsFmPay: 'cash', lsMgType: 'fixed', lsSbType: 'home', lsSbPay: 'paid', lsSbWhole: '', lsSbAnnex: 'on' };
           LSK.forEach(function (k) { next[k] = lsb && lsb[k] !== undefined ? lsb[k] : cl ? (LSB[k] || '') : ss[k]; });
         } else {
           // 전세↔월세: 관리비는 칸 하나라도 바꿨으면 묶음째 옮긴다. 예시 그대로면 새 예시를 쓰되, 그 예시 표 때문에 한 장을 넘으면 아래에서 지금 값으로 되돌린다
@@ -197,7 +197,7 @@
         });
         // 임대인 이름을 바꿔 왔으면 새 예시의 입금계좌(예금주가 예시 이름)와 예시 특약을 붙이지 않는다
         var ss2 = this.sampleState;
-        if (next.lsLlName !== ss2.lsLlName) {
+        if (next.lsLlName !== ss2.lsLlName || (this.cfg.lsKind === 'sub' && next.lsTnName !== ss2.lsTnName)) {   // 전대차 입금계좌 예금주는 전대인(lsTn)
           if (next.lsAcct === ss2.lsAcct) next.lsAcct = '';
           if (next.lsSpecial === ss2.lsSpecial && (og === ng || !lsb)) next.lsSpecial = '';   // 처음 가는 묶음이면 특약도 예시값이다(12/11 재검증)
         }
@@ -647,9 +647,10 @@
       }
       // 12/09 임대차계약서 칸. 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
       if (this.cfg && this.cfg.variant === 'lease') {
-        ['lsLlName', 'lsLlId', 'lsLlAddr', 'lsLlTel', 'lsTnName', 'lsTnId', 'lsTnAddr', 'lsTnTel', 'lsAgName', 'lsAgId', 'lsAgAddr', 'lsAddr', 'lsLandType', 'lsLandArea', 'lsBldg', 'lsBldgArea', 'lsPart', 'lsPartArea', 'lsRel', 'lsPrevFrom', 'lsPrevTo', 'lsTaxNote', 'lsSeniorNote', 'lsMidDate', 'lsBalDate', 'lsRentDay', 'lsAcct', 'lsMgVar', 'lsMoveIn', 'lsEnd', 'lsRepairWhat', 'lsRepairByEtc', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden', 'lsSp1Date', 'lsSp5When', 'lsSp5Dur', 'lsSpecial', 'lsShBiz', 'lsShMgDirect'].concat(this.LS_FM.filter(function (k) { return k !== 'lsFmRent'; })).forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        ['lsLlName', 'lsLlId', 'lsLlAddr', 'lsLlTel', 'lsTnName', 'lsTnId', 'lsTnAddr', 'lsTnTel', 'lsAgName', 'lsAgId', 'lsAgAddr', 'lsAddr', 'lsLandType', 'lsLandArea', 'lsBldg', 'lsBldgArea', 'lsPart', 'lsPartArea', 'lsRel', 'lsPrevFrom', 'lsPrevTo', 'lsTaxNote', 'lsSeniorNote', 'lsMidDate', 'lsBalDate', 'lsRentDay', 'lsAcct', 'lsMgVar', 'lsMoveIn', 'lsEnd', 'lsRepairWhat', 'lsRepairByEtc', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden', 'lsSp1Date', 'lsSp5When', 'lsSp5Dur', 'lsSpecial', 'lsShBiz', 'lsShMgDirect', 'lsSbStName', 'lsSbStId', 'lsSbStAddr', 'lsSbStTel', 'lsSbOrigFrom', 'lsSbOrigTo'].concat(this.LS_FM.filter(function (k) { return k !== 'lsFmRent'; })).forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
         this.setMoney('lsFmRent', s.lsFmRent);
         for (var shi = 1; shi <= 14; shi++) this.setMoney('lsShMg' + shi, s['lsShMg' + shi]);
+        ['lsSbOrigDep', 'lsSbOrigRent', 'lsSbMg'].forEach(function (k) { this.setMoney(k, s[k]); }, this);
         ['lsDep', 'lsDown', 'lsMid', 'lsRent', 'lsPrevDep', 'lsPrevRent', 'lsMgTotal', 'lsMg1', 'lsMg2', 'lsMg3', 'lsMg4', 'lsMg5', 'lsMg6', 'lsMg7', 'lsMg8'].forEach(function (k) { this.setMoney(k, s[k]); }, this);
         var sa = document.getElementById('f-lsSp3Amt'); if (sa) sa.value = (s.lsSp3Amt === '' || s.lsSp3Amt == null) ? '' : Number(s.lsSp3Amt).toLocaleString('ko-KR');   // 0은 0으로 보인다(빈칸과 다름)
         this.syncPick();
@@ -967,6 +968,7 @@
             lsFmPay: 'cash', lsFmRent: 0, lsFmGoods: '', lsFmPayDay: '', lsFmFrom: '', lsFmTo: '',
             lsShBiz: '', lsShRegion: '', lsShVat: '', lsShMgDirect: '', lsShSp1: '', lsShSp2: '', lsShSp3: '', lsShSp4: '',
             lsShMg1: 0, lsShMg2: 0, lsShMg3: 0, lsShMg4: 0, lsShMg5: 0, lsShMg6: 0, lsShMg7: 0, lsShMg8: 0, lsShMg9: 0, lsShMg10: 0, lsShMg11: 0, lsShMg12: 0, lsShMg13: 0, lsShMg14: 0,
+            lsSbType: this.state.lsSbType || 'home', lsSbPay: this.state.lsSbPay || 'paid', lsSbPublic: '', lsSbConsent: '', lsSbWhole: '', lsSbAnnex: 'on', lsSbStName: '', lsSbStId: '', lsSbStAddr: '', lsSbStTel: '', lsSbOrigFrom: '', lsSbOrigTo: '', lsSbOrigDep: 0, lsSbOrigRent: 0, lsSbMg: 0,
           });
         } else if (this.cfg.variant === 'contentproof') {
           this._cpCleared = true; this._cpKeep = {};   // 비운 뒤 종류를 바꿔도 새 종류 예시(층간소음 기록 등)를 채우지 않는다
@@ -1439,6 +1441,55 @@
       if (!pw && mid && dre.test(st.lsMidDate || '') && dre.test(st.lsBalDate || '') && st.lsMidDate > st.lsBalDate) pw = '중도금 지급일이 잔금 지급일보다 늦습니다. 날짜를 확인하세요.';
       T('lsPeriodWarn', pw);
     },
+    // 12/16 전대차: 주택/상가·유상/무상에 맞춰 칸을 보이고, 동의 방식·공공임대·기간(원래 계약 안인지)·계약 전후 할 일을 안내
+    syncSub: function (st, T, show, N, won) {
+      var home = st.lsSbType !== 'shop', free = st.lsSbPay === 'free', cs = st.lsSbConsent || '';
+      show('lsSbPublicBox', home); show('lsSbBizBox', !home); show('lsSbVatBox', !home); show('lsSbMoneyBox', !free);
+      T('lsSbTypeHelp', home && free
+        ? '보증금을 주고받지 않는 무상 전대라 주택임대차보호법의 보증금 보호(대항력·우선변제)를 따질 일은 없습니다. 다만 빌린 집을 다른 사람이 쓰게 하는 것이므로 임대인 동의를 받아 두세요(민법 제629조).'
+        : home
+        ? '주택임대차보호법에는 전대차를 따로 다루는 조항이 없습니다. 대신 원래 임차인이 대항력을 갖춘 뒤 임대인 동의를 받아 전대하고 전차인이 곧바로 전입신고를 하면, 원래 임차인의 대항력이 이어지고 전차인은 원래 임차인의 우선변제권을 대신 행사할 수 있다는 판례가 있습니다(대법원 2010. 6. 10. 선고 2009다101275).'
+        : '상가건물 임대차보호법 중 전대차에도 적용되는 것은 계약갱신요구(제10조), 3기 차임 연체 해지(제10조의8), 차임 증감청구(제11조), 월차임 전환율 제한(제12조) 등입니다(제13조 제1항). 이 중 제11조·제12조는 환산보증금(보증금 + 월 차임 × 100)이 지역 기준 이하인 계약에만 적용됩니다(제2조 제1항·제3항). 대항력, 확정일자 우선변제, 권리금 회수기회 보호, 소액 최우선변제 조항은 여기에 없습니다. 임대인 동의를 받은 전차인은 원래 임차인의 갱신요구 기간 안에서 원래 임차인을 대신해 임대인에게 갱신을 요구할 수 있습니다(제13조 제2항).');
+      T('lsSbPublicHelp', home && st.lsSbPublic === 'on'
+        ? '<b>공공임대주택은 다른 사람에게 전대할 수 없습니다.</b> 근무·생업·질병치료 등으로 다른 지역으로 옮기는 등 시행령이 정한 경우에 공공주택사업자의 동의를 받은 때만 예외이고, 어기면 3년 이하의 징역 또는 3천만원 이하의 벌금 대상이며 입주 자격도 제한될 수 있습니다(공공주택 특별법 제49조의4, 제49조의8, 제57조의3, 시행령 제48조). 전세임대주택도 공공주택사업자가 빌려 입주자에게 전대한 주택이라 같은 규정이 적용됩니다. 계약 전에 LH·SH 등 사업자에게 먼저 문의하세요.' : '');
+      var CH = {
+        sign: '계약서 맨 아래에 임대인(동의) 서명 칸이 들어가고 계약서는 3통으로 만듭니다. 임대인이 직접 서명하거나 날인해야 합니다.',
+        paper: '셋째 장에 전대차 동의서를 붙입니다. 임대인에게 서명이나 날인을 받아 계약서와 함께 보관하세요.',
+        clause: '원래 계약서에 "임대인 동의 없이 전대할 수 있다"는 특약이 있어야 합니다. 상가 사업자등록을 할 때는 동의서 대신 그 특약이 있는 원래 임대차계약서 사본을 냅니다(부가가치세법 시행령 제11조 제3항, 법제처 찾기쉬운 생활법령정보 안내).',
+        none: '<b>임대인 동의 없이 전대하면 임대인이 원래 임대차계약을 해지할 수 있습니다(민법 제629조).</b> 그러면 전차인도 임대인에게 사용할 권리를 주장하기 어렵습니다. 동의를 먼저 받으세요. 동의를 받으면 이 칸을 바꾸세요.',
+      };
+      T('lsSbConsentHelp', CH[cs] || '고른 방식이 계약서의 [원임대차 계약의 표시] 칸에 체크됩니다.');
+      T('lsSbWholeHelp', st.lsSbWhole === 'part' ? '일부만 빌려주면 어느 부분인지 알 수 있게 적고, 도면을 붙이는 것이 좋습니다. 건물의 작은 부분만 다른 사람에게 쓰게 하는 경우에는 임대인 동의 규정(민법 제629조~제631조)이 적용되지 않는다는 조문도 있지만(제632조), 어디까지가 작은 부분인지 법에 정해진 기준이 없으니 동의를 받아 두는 것이 안전합니다.' : '');
+      var dep = N(st.lsDep), down = N(st.lsDown), mid = N(st.lsMid), bal = dep - down - mid, bh = '';
+      if (!free && dep) bh = bal < 0 ? '<b>계약금과 중도금을 더한 금액이 보증금보다 큽니다.</b> 금액을 확인하세요.'
+        : bal === 0 ? '계약금' + (mid ? '·중도금' : '') + '으로 보증금을 모두 치러 잔금 줄은 "없음"으로 들어갑니다. 이 경우 제6조의 계약금 해제(잔금 전 계약금 포기·배액 상환)는 쓰기 어렵습니다.'
+        : '잔금은 보증금에서 계약금' + (mid ? '·중도금' : '') + '을 뺀 <b>' + won(bal) + '</b>으로 자동으로 들어갑니다.';
+      T('lsBalHelp', bh);
+      var axh = home ? '임대인에게 받을 동의서입니다.' : '상가를 전차해 사업자등록을 할 때 전대차계약서 사본과 함께 임대인의 전차동의서를 냅니다(부가가치세법 시행령 제11조 제3항 표 제2호, 2025. 2. 28. 이후 신청분부터).';
+      if (cs === 'sign') axh += ' 계약서에 임대인이 이미 동의 서명을 하므로, 동의서는 ' + (home ? '따로 요구받을 때만' : '세무서가 계약서의 동의 서명으로 갈음해 주지 않을 때를 대비해') + ' 붙이세요.';
+      if (cs === 'clause') axh += ' 원래 계약에 동의 없이 전대할 수 있다는 특약이 있으면 ' + (home ? '동의서 없이도 됩니다. 빼도 됩니다.' : '사업자등록에는 동의서 대신 그 원래 계약서 사본을 내므로 빼도 됩니다.');
+      T('lsSbAnnexHelp', st.lsSbAnnex === 'off' ? '' : axh + ' 작성일과 서명은 임대인이 직접 적습니다.');
+      var dre = /^\d{4}-\d{2}-\d{2}$/, mi = st.lsMoveIn || '', en = st.lsEnd || '', of = st.lsSbOrigFrom || '', ot = st.lsSbOrigTo || '', pw = '';
+      if (dre.test(mi) && dre.test(en) && en <= mi) pw = '끝나는 날이 인도일과 같거나 앞입니다. 날짜를 확인하세요.';
+      else if (dre.test(en) && dre.test(ot) && en > ot) pw = '전대차 끝나는 날이 원래 임대차가 끝나는 날(' + ot.replace(/-/g, '. ') + '.)보다 늦습니다. 원래 임대차가 끝나면 임대인이 전차인에게 비워 달라고 할 수 있으니, 기간을 원래 계약 안으로 맞추거나 원래 계약을 먼저 연장하세요.';
+      else if (dre.test(mi) && dre.test(of) && mi < of) pw = '인도일이 원래 임대차 시작일보다 앞입니다. 날짜를 확인하세요.';
+      else if (dre.test(of) && dre.test(ot) && ot <= of) pw = '원래 임대차의 끝나는 날이 시작일과 같거나 앞입니다. 날짜를 확인하세요.';
+      if (!pw && !free && mid && dre.test(st.lsMidDate || '') && dre.test(st.lsBalDate || '') && st.lsMidDate > st.lsBalDate) pw = '중도금 지급일이 잔금 지급일보다 늦습니다. 날짜를 확인하세요.';
+      T('lsPeriodWarn', pw);
+      var li = function (b, t) { return '<li><b>' + b + '</b>: ' + t + '</li>'; };
+      T('lsSbAfter', (home ? [
+        li('계약 전', '원래 임대차계약서에 전대를 금지하는 특약이 있는지 보고, 등기사항증명서로 소유자를 확인하세요. 전차인은 전대인이 언제 전입신고를 했고 확정일자를 받았는지도 확인하세요. 전차인 보증금의 보호는 원래 임차인의 대항력·확정일자에 기대는 구조입니다.'),
+        li('인도받은 날', '전차인은 바로 전입신고를 하세요. 원래 임차인의 대항력을 이어 가려면 주민등록이 끊겼다고 볼 수 없을 만큼 짧은 기간 안에 전차인이 전입해야 합니다(대법원 2009다101275).'),
+        li('임대차 신고', '부동산 거래신고법은 신고 의무자를 임대차계약당사자(임대인과 임차인, 제2조 제3호의2·제6조의2)로 정할 뿐 전대차를 따로 정하지 않습니다. 보증금 6천만원 또는 월 차임 30만원을 넘으면 계약 전에 주민센터에 신고 대상인지 물어보세요.'),
+        li('간인', '계약서가 두 장 이상이므로 출력한 뒤 장마다 간인하세요.'),
+      ] : [
+        li('계약 전', '원래 임대차계약서에 전대를 금지하는 특약이 있는지 보고, 등기사항증명서로 소유자를 확인하세요. 업종에 맞는 건축물 용도인지 건축물대장(정부24)으로 확인하세요.'),
+        li('사업자등록', '전차인은 자기 명의로 사업자등록을 신청하고, 전대차계약서 사본과 임대인의 전차동의서(원래 계약에 동의가 필요 없다는 특약이 있으면 그 계약서 사본)를 냅니다(부가가치세법 시행령 제11조 제3항 표 제2호). 같은 표 제3호는 상가건물의 일부분만 임차한 경우 그 부분의 도면을 내게 하므로, 일부만 전차했다면 도면도 준비해 세무서에 확인하세요. 무상으로 쓰는 경우 어떤 서류를 내는지는 세무서에 확인하세요.'),
+        li('전부 전대하면', '원래 임차인이 그 상가에서 영업하지 않게 되면 원래 임차인 명의 사업자등록으로는 대항력·우선변제권이 유지되지 않고, 건물을 직접 쓰는 전차인이 자기 명의로 사업자등록을 해야 유지된다는 판례가 있습니다(대법원 2006. 1. 13. 선고 2005다64002).'),
+        li('간인', '계약서가 두 장 이상이므로 출력한 뒤 장마다 간인하세요.'),
+      ]).join(''));
+    },
+    LS_SB: ['lsSbType', 'lsSbPay', 'lsSbPublic', 'lsSbConsent', 'lsSbWhole', 'lsSbAnnex', 'lsSbStName', 'lsSbStId', 'lsSbStAddr', 'lsSbStTel', 'lsSbOrigFrom', 'lsSbOrigTo', 'lsSbOrigDep', 'lsSbOrigRent', 'lsSbMg'],
     LS_SH: ['lsShBiz', 'lsShRegion', 'lsShVat', 'lsShMgDirect', 'lsShSp1', 'lsShSp2', 'lsShSp3', 'lsShSp4', 'lsShMg1', 'lsShMg2', 'lsShMg3', 'lsShMg4', 'lsShMg5', 'lsShMg6', 'lsShMg7', 'lsShMg8', 'lsShMg9', 'lsShMg10', 'lsShMg11', 'lsShMg12', 'lsShMg13', 'lsShMg14'],
     // 12/11 농지 임대차 칸(묶음 보관·값 채우기에 같이 쓴다)
     LS_FM: ['lsFmWhy', 'lsFmAddr', 'lsFmLot', 'lsFmJimok', 'lsFmArea', 'lsFmPart', 'lsFmPartArea', 'lsFmTree', 'lsFmFac', 'lsFmHut', 'lsFmLong', 'lsFmPay', 'lsFmRent', 'lsFmGoods', 'lsFmPayDay', 'lsFmFrom', 'lsFmTo'],
@@ -1451,6 +1502,7 @@
       var won = function (n) { return n.toLocaleString('ko-KR') + '원'; };
       if (this.cfg.lsKind === 'farm') { this.syncFarm(st, T, show); return; }
       if (this.cfg.lsKind === 'shop') { this.syncShop(st, T, show, N, won); return; }
+      if (this.cfg.lsKind === 'sub') { this.syncSub(st, T, show, N, won); return; }
       if (this.cfg.lsKind === 'free') {   // 무상: 반환일이 사용 시작일보다 앞이면 경고(12/09 재검증)
         var fm = st.lsMoveIn, fe = st.lsEnd, ok = /^\d{4}-\d{2}-\d{2}$/;
         T('lsPeriodWarn', ok.test(fm || '') && ok.test(fe || '') && fe <= fm ? '반환일이 사용 시작일과 같거나 앞입니다. 날짜를 확인하세요.' : '');

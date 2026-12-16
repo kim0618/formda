@@ -1408,12 +1408,79 @@
         '<li>계약서가 두 장 이상이므로 출력한 뒤 <b>장마다 간인</b>하세요(표준계약서 맺음 문구).</li>' +
       '</ul></div>';
   }
+  // 12/16 전대차: 공공 표준서식이 없어 민법·상가법 조문으로 구성(doc-render lsSub*). 원래 임대인 = lsLl, 전대인(원래 임차인) = lsTn, 전차인 = lsSbSt
+  function lsSubForm(pick, money, ta) {
+    var party = function (p, h, eg, help) {
+      return '<div class="form-sec"><h2>' + h + '</h2>' +
+        '<div class="row2">' + lf(p + 'Name', '성명 (법인은 법인명)', eg[0]) + lf(p + 'Tel', '전화', '010-0000-0000') + '</div>' +
+        lf(p + 'Addr', '주소', eg[1]) +
+        (p === 'lsLl' ? '' : lf(p + 'Id', '주민등록번호 (선택)', '예: 800101-1******')) +
+        (help ? '<p class="field-help">' + help + '</p>' : '') +
+      '</div>';
+    };
+    return '<div class="form-sec"><h2>무엇을 다시 빌려주나요</h2>' +
+        '<div class="aw-chips small">' + pick('lsSbType', 'home', '주택 (집·방)') + pick('lsSbType', 'shop', '상가·사무실') + '</div>' +
+        '<div class="aw-chips small">' + pick('lsSbPay', 'paid', '보증금·월세 받음') + pick('lsSbPay', 'free', '무상 (돈 안 받음)') + '</div>' +
+        '<p class="field-help" id="lsSbTypeHelp"></p>' +
+        '<div id="lsSbPublicBox"><div class="aw-chips small">' + pick('lsSbPublic', 'on', '공공임대주택·전세임대 (LH·SH 등)') + '</div>' +
+          '<p class="field-help" id="lsSbPublicHelp"></p></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>임대인(소유자)의 동의</h2>' +
+        '<div class="aw-chips small np-chips">' + pick('lsSbConsent', 'sign', '이 계약서에 임대인이 함께 서명') + pick('lsSbConsent', 'paper', '전대차 동의서(별지)에 서명받음') +
+          pick('lsSbConsent', 'clause', '원래 계약에 "동의 없이 전대 가능" 특약 있음') + pick('lsSbConsent', 'none', '아직 동의받지 못함') + '</div>' +
+        '<p class="field-help" id="lsSbConsentHelp"></p>' +
+      '</div>' +
+      party('lsTn', '전대인 (지금 빌려 쓰는 임차인)', ['이창업', '경기도 ○○시 새봄로 7']) +
+      party('lsSbSt', '전차인 (새로 빌려 쓸 사람)', ['정나눔', '서울특별시 ○○구 나눔로 3']) +
+      party('lsLl', '원래 임대인 (소유자)', ['박건물', '서울특별시 ○○구 하늘로 12'], '등기사항증명서의 소유자와 같은지 확인하세요. 공동 소유이면 동의를 누가 해야 하는지도 확인하세요(공유물의 관리는 지분의 과반수로 정합니다, 민법 제265조).') +
+      '<div class="form-sec"><h2>원래 임대차 계약</h2>' +
+        '<div class="row2">' + lf('lsSbOrigFrom', '원래 계약 시작일', '', 'date') + lf('lsSbOrigTo', '원래 계약 끝나는 날', '', 'date') + '</div>' +
+        '<div class="row2">' + money('lsSbOrigDep', '원래 보증금 (원)', '50,000,000') + money('lsSbOrigRent', '원래 월 차임 (원)', '2,500,000') + '</div>' +
+        '<p class="field-help">전대인이 임대인과 맺은 계약입니다. 원래 계약서를 보고 적으세요. 전대차는 이 계약 위에 서 있어서, 원래 계약이 끝나거나 해지되면 임대인이 전차인에게 비워 달라고 할 수 있습니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>전대할 부동산</h2>' +
+        lf('lsAddr', '소재지', '예: 서울특별시 ○○구 새봄로 45') +
+        '<div class="row2">' + lf('lsBldg', '건물 구조·용도', '예: 철근콘크리트조 / 제2종 근린생활시설') + lf('lsBldgArea', '건물 면적 (㎡)', '예: 1,240.5') + '</div>' +
+        '<div class="field"><label>전대 범위</label><div class="aw-chips small">' + pick('lsSbWhole', 'all', '빌린 부분 전부') + pick('lsSbWhole', 'part', '일부 (방·공간 하나 등)') + '</div></div>' +
+        '<div class="row2">' + lf('lsPart', '전대할 부분', '예: 5층 501호 중 창가 쪽 사무실 1실') + lf('lsPartArea', '그 부분 면적 (㎡)', '예: 18.5') + '</div>' +
+        '<p class="field-help" id="lsSbWholeHelp"></p>' +
+        '<div id="lsSbBizBox">' + lf('lsShBiz', '전차인의 업종', '예: 디자인 사무실, 카페(휴게음식점)') + '</div>' +
+      '</div>' +
+      '<div class="form-sec" id="lsSbMoneyBox"><h2>보증금·월세</h2>' +
+        money('lsDep', '보증금 (원, 없으면 비움)', '10,000,000') +
+        '<div class="row2">' + money('lsDown', '계약금 (원)', '') + money('lsMid', '중도금 (원, 없으면 비움)', '') + '</div>' +
+        '<div class="row2">' + lf('lsMidDate', '중도금 지급일', '', 'date') + lf('lsBalDate', '잔금 지급일', '', 'date') + '</div>' +
+        '<p class="field-help" id="lsBalHelp"></p>' +
+        '<div class="row2">' + money('lsRent', '월 차임 (원)', '700,000') + lf('lsRentDay', '매월 지급일', '예: 10') + '</div>' +
+        '<div id="lsSbVatBox"><div class="field"><label>월세의 부가가치세</label><div class="aw-chips small">' + pick('lsShVat', 'excl', '불포함 (부가세 별도)') + pick('lsShVat', 'incl', '포함') + '</div></div>' +
+          '<p class="field-help">상가 월세는 부가가치세 과세 대상이라, 포함인지 별도인지 정해 두어야 나중에 다툼이 없습니다. 고르지 않으면 계약서의 두 칸을 모두 비워 둡니다. 세금계산서를 발급할 수 있는지는 전대인의 사업자등록 여부와 유형에 따라 다르니 세무서에 확인하세요.</p></div>' +
+        lf('lsAcct', '입금계좌 (전대인 명의)', '예: 폼다은행 123-456-789012 (예금주 이창업)') +
+      '</div>' +
+      '<div class="form-sec"><h2>관리비·사용료</h2>' +
+        '<div class="field"><label>관리비와 수도·전기·가스 사용료는 누가 내나요</label><div class="aw-chips small">' + pick('lsCost', 'tn', '전차인') + pick('lsCost', 'll', '전대인') + '</div></div>' +
+        money('lsSbMg', '관리비 월 금액 (원, 선택)', '100,000') +
+        '<p class="field-help">일부만 전대하면 관리비를 면적이나 사람 수로 나누는 경우가 많습니다. 나누는 방법은 특약에 적으세요.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>기간</h2>' +
+        '<div class="row2">' + lf('lsMoveIn', '넘겨받는 날 (인도일)', '', 'date') + lf('lsEnd', '전대차 끝나는 날', '', 'date') + '</div>' +
+        '<p class="field-help np-warnline" id="lsPeriodWarn" style="display:none"></p>' +
+        '<p class="field-help">전대차 기간은 원래 임대차가 끝나는 날을 넘기지 않게 정하세요.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>특약·별지·작성일</h2>' +
+        ta('lsSpecial', '특약 (선택)', '한 줄에 하나씩. 예) 관리비는 면적 비율대로 전차인이 30%를 낸다.', 3) +
+        '<div class="field"><label>별지 전대차 동의서 (임대인 서명용 셋째 장)</label><div class="aw-chips small">' + pick('lsSbAnnex', 'on', '붙이기') + pick('lsSbAnnex', 'off', '빼기') + '</div></div>' +
+        '<p class="field-help" id="lsSbAnnexHelp"></p>' +
+        lf('date', '계약일', '', 'date') +
+      '</div>' +
+      '<div class="form-sec"><h2>계약 전후에 꼭 하세요</h2><ul class="np-warn" id="lsSbAfter"></ul></div>';
+  }
   function leaseForm(cfg) {
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
     var money = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + (ph || '') + '" oninput="Formda.app.onMoney(\'' + id + '\', this)"></div>'; };
     var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
     if (cfg.lsKind === 'farm') return lsFarmForm(pick, money, ta);
     if (cfg.lsKind === 'shop') return lsShopForm(pick, money, ta);
+    if (cfg.lsKind === 'sub') return lsSubForm(pick, money, ta);
     var free = cfg.lsKind === 'free', wolse = cfg.lsKind === 'wolse';
     var L = free ? ['대주 (빌려주는 사람, 소유자)', '차주 (빌려 쓰는 사람)'] : ['임대인 (집주인)', '임차인 (세입자)'];
     var party = function (p, h, eg) {

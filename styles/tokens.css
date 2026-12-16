@@ -2153,3 +2153,5 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 #mnAg1 { border-top: 0; margin-top: 0; padding-top: 0; }
 .mn-todof { margin-bottom: -6px; }
 .mn-todof .field label:empty { display: none; }
+/* 12/16 전대차 동의서: 당사자 칸에 "(소유자)"·"(전대인)"이 한 줄에 들어가게 */
+.ls-sb-who { width: 76px; }

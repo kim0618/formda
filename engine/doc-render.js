@@ -2704,6 +2704,124 @@
       '<div class="ls-src">농림축산식품부 농지 임대차 계약서 양식(2022. 8. 10. 게시)을 바탕으로 작성' + (bk ? '' : ' · 직거래로 중개인 칸 생략') + '</div>' +
     '</div>';
   }
+  // ===== 12/16 전대차: 공공 표준서식 없음(법무부·국토부·서울시·생활법령·국세청 확인, ~/notes/formda-sublease/조사요약_1216.md). 민법 제629조~제631조·제640조,
+  // 상가건물 임대차보호법 제13조(제10조의8 3기 연체 해지 적용), 주택 판례(대법원 2009다101275), 상가 판례(2005다64002)로 폼다가 구성.
+  // 당사자 칸: 원임대인(소유자) = lsLl, 전대인(원래 임차인) = lsTn, 전차인 = lsSbSt. 전세·월세에서 오면 임대인→원임대인, 임차인→전대인으로 그대로 이어진다
+  function lsSubBits(s) {
+    var home = s.lsSbType !== 'shop', free = s.lsSbPay === 'free', cs = s.lsSbConsent || '';
+    var biz = String(s.lsShBiz || '').trim();
+    return { home: home, free: free, cs: cs, use: home ? '주거' : (biz ? esc(biz) + ' 영업' : '영업'), useCell: home ? '주거' : '업종: ' + vOr(biz) };
+  }
+  function lsSubProp(s, b) {
+    var part = s.lsSbWhole === 'part';
+    return '<table class="ls-tbl"><colgroup><col class="ls-c1"><col><col class="ls-c3"><col class="ls-c4"></colgroup><tbody>' +
+      '<tr><th>소 재 지</th><td colspan="3">' + vOr(s.lsAddr) + '</td></tr>' +
+      '<tr><th>건　　물</th><td>구조‧용도 ' + vOr(s.lsBldg) + '</td><th>면적</th><td>' + lsArea(s.lsBldgArea) + '</td></tr>' +
+      '<tr><th>전대할 부분</th><td>' + vOr(s.lsPart) + '</td><th>면적</th><td>' + lsArea(s.lsPartArea) + '</td></tr>' +
+      '<tr><th>전대 범위</th><td colspan="3">' + lsCk(s.lsSbWhole === 'all') + ' 임차한 부분 전부　' + lsCk(part) + ' 일부</td></tr>' +
+      '<tr><th>사용 목적</th><td colspan="3">' + b.useCell + '</td></tr>' +
+    '</tbody></table>';
+  }
+  function lsSubOrig(s, b) {
+    var od = lsN(s.lsSbOrigDep), orr = lsN(s.lsSbOrigRent);
+    return '<table class="ls-tbl"><colgroup><col class="ls-c1"><col><col class="ls-c1"><col></colgroup><tbody>' +
+      '<tr><th>임 대 인</th><td>' + vOr(s.lsLlName) + ' (소유자)</td><th>임 차 인</th><td>' + vOr(s.lsTnName) + ' (전대인)</td></tr>' +
+      '<tr><th>임대차기간</th><td colspan="3">' + lsDate(s.lsSbOrigFrom) + ' ~ ' + lsDate(s.lsSbOrigTo) + '</td></tr>' +
+      '<tr><th>보 증 금</th><td>' + (od ? '금 ' + comma(od) + '원' : '　') + '</td><th>차　　임</th><td>' + (orr ? '월 ' + comma(orr) + '원' : '월　　　　원') + '</td></tr>' +
+      '<tr><th>임대인 동의</th><td colspan="3">' + lsCk(b.cs === 'sign') + ' 이 계약서에 임대인이 동의 서명　' + lsCk(b.cs === 'paper') + ' 임대인의 전대차 동의서 첨부<br>' +
+        lsCk(b.cs === 'clause') + ' 원임대차계약의 특약에 따라 임대인의 동의 없이 전대할 수 있음</td></tr>' +
+    '</tbody></table>';
+  }
+  function lsSubPage1(s, cfg) {
+    var b = lsSubBits(s), dep = lsN(s.lsDep), down = lsN(s.lsDown), mid = lsN(s.lsMid), bal = lsBal(s), rent = lsN(s.lsRent), mg = lsN(s.lsSbMg);
+    var who = function (k) { return esc(s[k]) || '　　　　'; };
+    var cost = (s.lsCost === 'll' ? '전대인' : '전차인') + '이 부담한다' + (mg ? '(관리비 월 ' + comma(mg) + '원)' : '') + '.';
+    var rows = [];
+    if (!b.free) {
+      rows.push(['보 증 금', dep ? lsWon(dep) : '없음']);
+      if (dep) {
+        rows.push(['계 약 금', lsWon(down) + '은 계약시에 지불하고 영수함. 영수자 (　　　　　　인)']);
+        if (mid) rows.push(['중 도 금', lsWon(mid) + '은 ' + lsDate(s.lsMidDate) + '에 지불하며']);
+        if (down + mid === dep) rows.push(['잔　　금', '없음(보증금 전액을 계약금' + (mid ? '·중도금' : '') + '으로 지불)']);
+        else if (down + mid > dep) rows.push(['잔　　금', '(계약금·중도금 합계가 보증금보다 큽니다. 금액을 확인하세요)']);
+        else rows.push(['잔　　금', lsWon(bal) + '은 ' + lsDate(s.lsBalDate) + '에 지불한다']);
+      }
+      rows.push(['차　　임', (rent ? '월 금 ' + calc.korAmount(rent) + '원정(₩' + comma(rent) + ')' : '월 금　　　　　　원정') +
+        (b.home ? '' : '<span class="ls-nw">(부가가치세 ' + lsCk(s.lsShVat === 'excl') + ' 불포함 ' + lsCk(s.lsShVat === 'incl') + ' 포함)</span>') +
+        '은 매월 ' + (String(s.lsRentDay || '').trim() ? esc(String(s.lsRentDay).trim().replace(/^매\s*(월|달)\s*/, '').replace(/\s*일$/, '')) : '　') + '일에 지불한다' +
+        '(입금계좌: ' + (String(s.lsAcct || '').trim() ? esc(s.lsAcct) : '　　　　　　　　　　') + ')']);
+    }
+    rows.push(['관리비·사용료', '관리비와 수도·전기·가스 등 사용료는 ' + cost]);
+    var ok = b.cs === 'sign' || b.cs === 'paper' || b.cs === 'clause';   // 동의를 아직 못 받았거나 고르지 않았으면 받은 것처럼 쓰지 않는다(12/16 재검증)
+    var src = b.cs === 'clause' ? '원임대차계약의 특약에 따라 ' : ok ? '임대인의 동의를 받아 ' : '';
+    return '<div class="lg-page ls-page ls-free ls-sub">' +
+      '<div class="ls-title">' + (b.free ? '무상 ' : '') + '전대차 계약서</div>' +
+      '<div class="ls-sub ls-ctr">(임차인이 빌린 ' + (b.home ? '주택' : '상가건물') + '을 다시 빌려주는 계약)</div>' +
+      '<div class="ls-lead">전대인 ' + who('lsTnName') + '(이하 "전대인")과 전차인 ' + who('lsSbStName') + '(이하 "전차인")은 전대인이 임대인 ' + who('lsLlName') + '(이하 "임대인")에게서 빌려 쓰고 있는 아래 부동산에 관하여 다음과 같이 ' + (b.free ? '무상 ' : '') + '전대차 계약을 맺는다.</div>' +
+      '<div class="ls-h">[전대할 부동산의 표시]</div>' + lsSubProp(s, b) +
+      '<div class="ls-h">[원임대차 계약의 표시]</div>' + lsSubOrig(s, b) +
+      '<div class="ls-h">[계약내용]</div>' +
+      '<p class="ls-cl"><b>제1조(목적)</b> 전대인은 ' + src + '위 전대할 부분을 전차인에게 ' + b.use + ' 용도로 사용·수익하게 하고, 전차인은 ' +
+        (b.free ? '보증금이나 차임을 지급하지 않고 이를 사용한 뒤 반환하기로 한다.' : '그 대가로 아래 보증금과 차임을 지급하기로 한다.') + (ok ? '' : ' 전대인은 전차인에게 인도하기 전까지 임대인의 동의를 받아 전차인에게 알린다.') + '</p>' +
+      '<p class="ls-cl"><b>제2조(' + (b.free ? '비용' : '보증금과 차임') + ')</b> ' + (b.free ? '이 계약은 무상 전대차로, 전차인은 전대인에게 보증금이나 차임을 지급하지 않는다.' : '전대인과 전차인은 합의에 의하여 보증금과 차임을 아래와 같이 지불하기로 한다.') + '</p>' +
+      '<table class="ls-tbl ls-money"><colgroup><col class="ls-c1"><col></colgroup><tbody>' + rows.map(function (r) { return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</tbody></table>' +
+    '</div>';
+  }
+  function lsSubPage2(s, cfg) {
+    var b = lsSubBits(s), n = 2, lines = lsSpecialLines(s), sign = b.cs === 'sign', ok = sign || b.cs === 'paper' || b.cs === 'clause', dep = lsN(s.lsDep);
+    var cl = function (h, t) { return '<p class="ls-cl"><b>제' + (++n) + '조(' + h + ')</b> ' + t + '</p>'; };
+    var body =
+      cl('기간', '전대인은 위 전대할 부분을 사용·수익할 수 있는 상태로 ' + lsDate(s.lsMoveIn) + '까지 전차인에게 인도하고, 전대차기간은 인도일부터 ' + lsDate(s.lsEnd) + '까지로 한다. 원임대차가 기간 만료나 해지로 먼저 끝나면 임대인이 전차인에게 반환을 요구할 수 있으므로, 전대인은 원임대차가 끝나거나 해지될 사유가 생기면 즉시 전차인에게 알린다.') +
+      cl('사용·관리', '① 전차인은 제1조의 용도로만 사용하고, 전대인과 임대인의 동의 없이 구조를 바꾸거나, 다시 전대하거나, 전차권을 양도하지 못한다.<br>② 전차인은 원임대차계약에서 정한 목적물의 사용·관리에 관한 사항을 지킨다.<br>③ 전대인은 원임대차의 차임을 연체하는 등 원임대차가 해지될 사유를 만들지 아니한다.') +
+      cl('임대인과의 관계', (ok ? '' : '임대인의 동의를 받은 경우, ') + '전차인은 임대인에 대하여 직접 의무를 부담한다' + (b.free ? '' : '. 이 경우 전차인은 전대인에 대한 차임의 지급으로써 임대인에게 대항하지 못한다') + '(민법 제630조 제1항). 임대인과 전대인이 합의하여 원임대차를 끝내더라도 전차인의 권리는 소멸하지 아니하고(민법 제631조), 원임대차가 해지의 통고로 끝나는 경우 임대인은 전차인에게 그 사유를 통지하지 아니하면 해지로써 전차인에게 대항하지 못한다(민법 제638조).') +
+      (b.free || !dep ? '' : cl('계약의 해제', '전차인이 전대인에게 중도금(중도금이 없을 때는 잔금)을 지급하기 전까지, 전대인은 계약금의 배액을 상환하고, 전차인은 계약금을 포기하고 이 계약을 해제할 수 있다.')) +
+      cl('계약의 해지', '전대인은 전차인이 ' + (b.free ? '' : (b.home ? '2기' : '3기') + '의 차임액에 달하도록 차임을 연체하거나 ') + '제4조 제1항을 위반한 경우 이 계약을 해지할 수 있다.') +
+      cl('계약의 종료', '전대차가 끝나면 전차인은 전대할 부분을 원래의 상태로 복구하여 전대인에게 반환' + (b.free ? '한다' : '하고, 이와 동시에 전대인은 보증금을 전차인에게 반환한다') + '. 다만, 시설물의 노후화나 통상 생길 수 있는 파손 등은 원상복구 의무에 포함되지 아니한다. 전차인은 관리비와 사용료를 정산한다.') +
+      (b.home ? cl('전입신고', '전차인은 주택을 인도받은 날 주민등록(전입신고)을 마치고, 전대차기간 동안 유지한다.')
+        : cl('사업자등록', '전차인은 상가건물을 인도받은 뒤 지체 없이 전차인 명의로 사업자등록을 신청한다. 전대인은 이에 필요한 전대차계약서 사본과 임대인의 동의 서류를 전차인에게 내어 준다.')) +
+      (lines.length ? cl('특약', lines.length === 1 ? esc(lines[0]) : lines.map(function (l, i) { return (i + 1) + '. ' + esc(l); }).join('<br>')) : '');
+    var row = function (lbl, p, note) {   // 전대인·전차인은 주민등록번호 줄도(입력 칸이 있음, 12/16 재검증). 원임대인(동의)은 입력 칸이 없어 뺀다
+      var id = p !== 'lsLl';
+      return '<tr><th rowspan="' + (id ? 3 : 2) + '" class="ls-who">' + lbl + '</th><th>주　　소</th><td colspan="3">' + vOr(s[p + 'Addr']) + '</td><td rowspan="' + (id ? 3 : 2) + '" class="ls-sg">서명 또는<br>날인 ㊞</td></tr>' +
+        (id ? '<tr><th>주민등록번호</th><td colspan="3">' + vOr(s[p + 'Id']) + '</td></tr>' : '') +
+        '<tr><th>성　　명</th><td>' + vOr(s[p + 'Name']) + (note || '') + '</td><th>전　화</th><td>' + vOr(s[p + 'Tel']) + '</td></tr>';
+    };
+    return '<div class="lg-page ls-page ls-free ls-sub">' + body +
+      '<p class="ls-close">이 계약을 증명하기 위하여 계약서 ' + (sign ? '3통을 작성하여 전대인·전차인과 임대인(동의)이' : '2통을 작성하여 전대인과 전차인이') + ' 서명 또는 날인하고 장마다 간인한 후 각 1통씩 보관한다.</p>' +
+      '<div class="ls-date">' + lsDate(s.date) + '</div>' +
+      '<table class="ls-tbl ls-sign"><colgroup><col class="ls-c-who"><col class="ls-c-k"><col><col class="ls-c-k2"><col><col class="ls-c-sg"></colgroup><tbody>' +
+        row('전대인', 'lsTn') + row('전차인', 'lsSbSt') +
+        (sign ? row('임대인<br>(동의)', 'lsLl', '<div class="ls-ths">위 전대에 동의합니다.</div>') : '') +
+      '</tbody></table>' +
+      '<div class="ls-src">민법 제629조~제631조·제638조' + (b.home ? '' : '·상가건물 임대차보호법 제13조') + '를 바탕으로 폼다가 구성한 계약서(전대차 표준계약서는 정부가 정하지 않았습니다)</div>' +
+    '</div>';
+  }
+  // 별지: 임대인의 전대차 동의서(상가 사업자등록 서류, 부가가치세법 시행령 제11조 제3항 표 제2호). 작성일은 임대인이 서명하는 날이라 비워 둔다
+  function lsSubAnnex(s) {
+    var b = lsSubBits(s), dep = lsN(s.lsDep), rent = lsN(s.lsRent);
+    var cond = b.free ? '무상(보증금·차임 없음)' : '보증금 ' + (dep ? comma(dep) + '원' : '없음') + ', 차임 월 ' + (rent ? comma(rent) + '원' : '　　　　원');
+    var nm = function (k) { return esc(s[k]) || '＿＿＿＿＿'; };
+    return '<div class="lg-page ls-page ls-annex ls-sub">' +
+      '<div class="ls-ax-t2">별지)</div><div class="ls-title ls-t2">전대차 동의서</div>' +
+      '<table class="ls-tbl"><colgroup><col class="ls-sb-who"><col class="ls-c-k"><col></colgroup><tbody>' +
+        '<tr><th rowspan="3" class="ls-who">임대인<br>(소유자)</th><th>성　　명</th><td>' + vOr(s.lsLlName) + '</td></tr>' +
+        '<tr><th>주　　소</th><td>' + vOr(s.lsLlAddr) + '</td></tr>' +
+        '<tr><th>연 락 처</th><td>' + vOr(s.lsLlTel) + '</td></tr>' +
+        '<tr><th rowspan="2" class="ls-who">임차인<br>(전대인)</th><th>성　　명</th><td>' + vOr(s.lsTnName) + '</td></tr>' +
+        '<tr><th>주　　소</th><td>' + vOr(s.lsTnAddr) + '</td></tr>' +
+        '<tr><th rowspan="2" class="ls-who">전차인</th><th>성　　명</th><td>' + vOr(s.lsSbStName) + '</td></tr>' +
+        '<tr><th>주　　소</th><td>' + vOr(s.lsSbStAddr) + '</td></tr>' +
+        '<tr><th colspan="2">목적물 소재지</th><td>' + vOr(s.lsAddr) + '</td></tr>' +
+        '<tr><th colspan="2">전대할 부분</th><td>' + vOr(s.lsPart) + (String(s.lsPartArea || '').trim() ? ' (' + lsArea(s.lsPartArea) + ')' : '') + '　' + lsCk(s.lsSbWhole === 'all') + ' 전부 ' + lsCk(s.lsSbWhole === 'part') + ' 일부</td></tr>' +
+        '<tr><th colspan="2">사용 목적</th><td>' + b.useCell + '</td></tr>' +
+        '<tr><th colspan="2">원임대차 기간</th><td>' + lsDate(s.lsSbOrigFrom) + ' ~ ' + lsDate(s.lsSbOrigTo) + '</td></tr>' +
+        '<tr><th colspan="2">전대차 기간</th><td>' + lsDate(s.lsMoveIn) + ' ~ ' + lsDate(s.lsEnd) + '</td></tr>' +
+        '<tr><th colspan="2">전대 조건</th><td>' + cond + '</td></tr>' +
+      '</tbody></table>' +
+      '<p class="ls-cl ls-a2lead">본인은 위 부동산의 임대인(소유자)으로서, 임차인 ' + nm('lsTnName') + '이(가) 위 부동산 중 전대할 부분을 전차인 ' + nm('lsSbStName') + '에게 위 기간과 조건으로 전대하는 것에 동의합니다.</p>' +
+      '<div class="ls-a2sign">작성일자 :　　　　년　　월　　일<br>임대인(소유자) :　' + (esc(s.lsLlName) || '　　　　　　') + '　(서명 또는 날인)</div>' +
+    '</div>';
+  }
   // ===== 12/16 상가건물 임대차 표준계약서(법무부 2026. 5. 12. 개정, 공공누리 제1유형, 원본 ~/notes/formda-realestate/shop.pdf, 별지 ~/notes/formda-shoplease/web/shop_p4_byulji.txt) =====
   // 조항·특약·유의사항·별지 문구 그대로. 폼다가 바꾼 곳: ① 직거래면 제11조(중개보수)·제12조(확인설명서 교부)·개업공인중개사 칸을 빼고 맺음 문장에서 개업공인중개사를 뺌,
   // ② 입력값에 맞춰 칸을 줄임: 중도금 0이면 중도금 행, 보증금·월세 없으면 그 행을 "없음"으로, 관리비는 고른 방식(정액/정액 아님/없음)과 직접 납부 공과금(적은 경우)만,
@@ -2838,6 +2956,12 @@
       var shp = [lsShPage1(state, cfg), lsShPage2(state, cfg), lsShPage3(state, cfg)];
       if (state.lsAnnex1 !== 'off') shp.push(lsShAnnex());
       return shp;
+    }
+    if (cfg.lsKind === 'sub') {
+      if (opts && opts.single) return [lsSubPage1(state, cfg)];
+      var sbp = [lsSubPage1(state, cfg), lsSubPage2(state, cfg)];
+      if (state.lsSbAnnex !== 'off') sbp.push(lsSubAnnex(state));
+      return sbp;
     }
     if (cfg.lsKind === 'free') return [lsFree(state, cfg)];
     if (opts && opts.single) return [lsPage1(state, cfg)];
