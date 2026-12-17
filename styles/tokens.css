@@ -2155,3 +2155,28 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .mn-todof .field label:empty { display: none; }
 /* 12/16 전대차 동의서: 당사자 칸에 "(소유자)"·"(전대인)"이 한 줄에 들어가게 */
 .ls-sb-who { width: 76px; }
+/* 12/17 인수증(영수증 도구 tkKind) */
+.tk-tbl .k { width: auto; }
+.tk-dept { color: #555; font-size: 11.5px; }
+.rc-items.tk-items { margin-bottom: 14px; }
+.rc-items.tk-items td { height: 24px; padding: 5px 8px; }
+.kp-tbl.tk-tbl td, .kp-tbl.tk-tbl th { padding: 6px 10px; }
+.rc-items.tk-items .tk-sum td { background: #f5f6f8; border-color: #c6cad1; }
+.tk-confirm { letter-spacing: 1px; line-height: 1.6; }
+.tk-issue { border: 1px solid #c6cad1; padding: 8px 10px; font-size: 12.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; max-height: 92px; overflow: hidden; margin-bottom: 8px; }
+.tk-issue b { margin-right: 8px; }
+.tk-hidden { font-size: 12px; color: #444; margin: 0 0 8px; line-height: 1.6; }
+.tk-sign .k { width: auto; }
+@media (max-width: 980px) {
+  .items.items-tk, .items.items-tk tbody { display: block; }
+  .items.items-tk colgroup, .items.items-tk thead { display: none; }
+  .items.items-tk tr { display: grid; grid-template-columns: minmax(0, 1fr) 56px 56px 30px; gap: 6px;
+    align-items: end; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+  .items.items-tk td { padding: 0; }
+  .items.items-tk td:first-child { grid-column: 1 / -1; }
+  .items.items-tk td[data-label="단가"] { grid-column: 1 / 4; grid-row: 3; }
+  .items.items-tk input { padding: 9px 8px; }
+  .items.items-tk td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; color: var(--gray); margin: 0 0 3px 2px; }
+}
+/* 12/17 표 금액 칸: 조 단위 긴 숫자는 글자를 줄이고, 그래도 넘치면 줄을 바꾼다(잘림 방지) */
+.rc-items td.n-sm { font-size: 9.5px; letter-spacing: -0.3px; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }

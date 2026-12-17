@@ -11,6 +11,7 @@
 
   function businessInvoiceForm(cfg) {
     if (cfg.kpKind) return keepForm(cfg);
+    if (cfg.tkKind) return takeForm(cfg);
     var dep = !!cfg.depKind;   // 12/09 입금표: 입금일·입금 방법, 내역·금액 행, 외상 잔액
     var depPick = function (val) { return '<button type="button" data-pick="depMethod" data-v="' + val + '" onclick="Formda.app.pickVal(\'depMethod\', \'' + val + '\')">' + val + '</button>'; };
     var vatBlock = cfg.showVat
@@ -196,6 +197,83 @@
         '<div class="field"><label>특약 (선택)</label><textarea id="f-note" rows="2" placeholder="예: 보관 중 분실·도난은 보관인이 책임진다" oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
         '<p class="field-help np-guide">빌려주는 돈이라면 <a href="/tools/loan.html">차용증</a>을 쓰세요. 제목이 현금보관증인 문서에 "차용금액"이라고 적은 사건에서 법원이 빌려준 돈(소비대차)으로 본 예가 있습니다(인천지방법원 2020가합58426, 항소심 서울고등법원 2022나14934, 대법원 2024다254387로 확정). 공증을 받으려면 공증사무소에 어떤 방식이 되는지 먼저 확인하세요.</p>' +
       '</div>';
+  }
+
+  // 12/17 인수증(영수증 도구 종류): 넘긴 쪽·받은 쪽, 인수일·장소, 넘겨받은 것(물품·서류·차량), 검수 결과. 사업자 칸·문서번호 없음
+  function takeForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    return '' +
+      '<div class="form-sec"><h2>무엇을 넘겨받았나요</h2>' +
+        '<div class="field"><div class="aw-chips small">' + pick('tkWhat', 'goods', '물품') + pick('tkWhat', 'docs', '서류') + pick('tkWhat', 'car', '차량') + '</div>' +
+          '<p class="field-help" id="tkWhatHelp"></p></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>넘긴 쪽 (인계자)</h2>' +
+        lf('tkFromName', '상호 또는 성명', '예: 폼다상사 (배송 담당 박배송)') +
+        '<div class="row2">' + lf('tkFromTel', '연락처', '02-0000-0000') + '<div class="field"></div></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>받은 쪽 (인수자)</h2>' +
+        lf('tkToName', '상호 또는 성명', '예: 폼다테크 주식회사') +
+        '<div class="row2">' + lf('tkToDept', '소속·직위·이름 (선택)', '예: 총무팀 대리 김인수') + lf('tkToTel', '연락처', '010-0000-0000') + '</div>' +
+        sealField(cfg, '인수자 도장·서명 이미지 (선택)') +
+      '</div>' +
+      '<div class="form-sec"><h2>언제·어디서</h2>' +
+        '<div class="row2"><div class="field"><label>인수일</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
+          lf('tkPlace', '인수 장소', '예: 본사 3층 창고') + '</div>' +
+        lf('tkRef', '관련 계약·주문 (선택)', '예: 사무용품 주문 (주문번호 2026-0042)') +
+      '</div>' +
+      '<div class="form-sec" id="tkCarBox"><h2>차량 정보</h2>' +
+        '<div class="row2">' + lf('tkCarNo', '차량번호', '12가 3456') + lf('tkCarModel', '차종·연식', '예: 쏘나타 (2022년식)') + '</div>' +
+        '<div class="row2">' + lf('tkCarKm', '주행거리', '예: 48,200 km') + lf('tkCarFuel', '연료 잔량', '예: 절반 정도') + '</div>' +
+        '<p class="field-help">받을 때 긁힘·찍힘이 있으면 아래 검수 결과의 "확인한 문제"에 위치와 함께 적고, 사진을 찍어 두세요. 중고차를 사고팔 때 소유권을 옮기는 이전등록은 이 인수증과 별도로 해야 합니다(자동차관리법 제12조).</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2 id="tkItemsH">넘겨받은 물품</h2>' +
+        '<table class="items items-tk" id="tkTable"><tbody id="rows"></tbody></table>' +
+        '<button class="addrow" id="addRowBtn" type="button" onclick="Formda.app.addRow()">+ 항목 추가</button>' +
+        '<p class="field-help" id="rowLimit" style="display:none">무료는 한 페이지 분량까지 작성할 수 있어요. 항목이 더 많으면 인수증을 한 장 더 만들어 주세요.</p>' +
+        '<div class="field" style="margin-top:14px"><label>금액</label><div class="aw-chips small">' + pick('tkPrice', 'on', '단가·금액 칸 넣기') + '</div>' +
+          '<p class="field-help">물건값을 따로 정산할 때만 켭니다. 인수증은 받았다는 확인이라 금액이 없어도 됩니다.</p></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>검수 결과</h2>' +
+        '<div class="field"><div class="aw-chips small">' + pick('tkCheck', 'ok', '이상 없음') + pick('tkCheck', 'issue', '문제 있음 (부족·파손 등)') + '</div></div>' +
+        '<div class="field" id="tkIssueBox"><label>확인한 문제</label><textarea id="f-tkIssue" rows="2" placeholder="예: 사무용 의자 1개 등받이 긁힘, 토너 1개 부족" oninput="Formda.app.onField(\'tkIssue\', this.value)"></textarea></div>' +
+        '<div class="field" id="tkHiddenBox"><div class="aw-chips small">' + pick('tkHidden', 'on', '숨은 하자 유보 문구 넣기') + '</div></div>' +
+        '<p class="field-help" id="tkCheckHelp"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>서명·비고</h2>' +
+        '<div class="field"><label>인계자 확인란</label><div class="aw-chips small">' + pick('tkFromSign', 'on', '넘긴 쪽 서명 칸도 넣기') + '</div>' +
+          '<p class="field-help">받은 쪽만 서명해 넘긴 쪽에 주는 것이 보통입니다. 두 쪽이 한 장씩 나눠 가지려면 넘긴 쪽 서명 칸도 넣으세요.</p></div>' +
+        '<div class="field"><label>비고 (선택)</label><textarea id="f-note" rows="2" placeholder="예: 남은 물품 2박스는 다음 주 화요일에 받기로 함" oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
+        '<p class="field-help np-guide">물건을 넘겨준 쪽(공급자)이 만들어 받은 쪽 확인을 받는 문서라면 <a href="/tools/statement.html">거래명세서</a>를, 돈을 받았다는 확인이면 이 도구의 영수증을 쓰세요.</p>' +
+      '</div>';
+  }
+  // 인수증 품목 표 머리: 넘겨받은 것(물품·서류·차량)과 단가 칸 여부에 따라 바뀐다
+  function takeLabels(st) {
+    var w = st.tkWhat || 'goods';
+    return { n: w === 'docs' ? '서류 이름' : w === 'car' ? '함께 받은 것' : '품명', s: w === 'docs' ? '원본·사본' : w === 'car' ? '비고' : '규격', priced: st.tkPrice === 'on' };
+  }
+  function takeHead(st) {
+    var L = takeLabels(st || {});
+    return L.priced
+      ? '<colgroup><col style="width:28%"><col style="width:22%"><col style="width:11%"><col style="width:11%"><col style="width:18%"><col style="width:30px"></colgroup>' +
+        '<thead><tr><th>' + L.n + '</th><th>' + L.s + '</th><th>수량</th><th>단위</th><th>단가</th><th></th></tr></thead>'
+      : '<colgroup><col style="width:38%"><col style="width:28%"><col style="width:13%"><col style="width:13%"><col style="width:30px"></colgroup>' +
+        '<thead><tr><th>' + L.n + '</th><th>' + L.s + '</th><th>수량</th><th>단위</th><th></th></tr></thead>';
+  }
+  // 인수증 품목 행: 품명·규격·수량·단위(·단가)
+  function takeRows(items) {
+    var calc = root.Formda.calc, st = (root.Formda.app && root.Formda.app.state) || {};
+    var L = takeLabels(st), priced = L.priced, nph = L.n, sph = L.s;
+    return items.map(function (it, i) {
+      var priceVal = it.price ? it.price.toLocaleString('ko-KR') : '';
+      return '<tr>' +
+        '<td data-label="' + nph + '"><input value="' + calc.esc(it.name) + '" placeholder="' + nph + '" oninput="Formda.app.onName(' + i + ', this.value)"></td>' +
+        '<td data-label="' + sph + '"><input value="' + calc.esc(it.spec || '') + '" placeholder="' + sph + '" oninput="Formda.app.onSpec(' + i + ', this.value)"></td>' +
+        '<td data-label="수량"><input inputmode="numeric" value="' + (it.qty || '') + '" placeholder="수량" oninput="Formda.app.onQty(' + i + ', this)"></td>' +
+        '<td data-label="단위"><input value="' + calc.esc(it.unit || '') + '" placeholder="개" maxlength="6" oninput="Formda.app.onItemF(' + i + ', \'unit\', this.value)"></td>' +
+        (priced ? '<td data-label="단가"><input inputmode="numeric" value="' + priceVal + '" placeholder="단가" oninput="Formda.app.onPrice(' + i + ', this)"></td>' : '') +
+        '<td style="text-align:center"><button class="del" type="button" onclick="Formda.app.delRow(' + i + ')">×</button></td>' +
+        '</tr>';
+    }).join('');
   }
 
   // 품목 입력행 (수량/단가 콤마·자릿수 제한은 app 핸들러에서)
@@ -2590,6 +2668,8 @@
     'handover': handoverForm,
     expenseRows: expenseRows,
     depositRows: depositRows,
+    takeRows: takeRows,
+    takeHead: takeHead,
     handoverRows: handoverRows,
     payslipEarnRows: payslipEarnRows,
     payslipDeductRows: payslipDeductRows,

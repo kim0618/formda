@@ -221,6 +221,8 @@
   }
 
   // 영수증 레이아웃: 금액이 주인공인 슬립형 (제목 → 받는분 → 큰 금액 → 영수확인 → 내역 → 공급자)
+  // 긴 금액(조 단위)이 좁은 칸에서 잘리지 않게 글자를 줄이고, 그래도 넘치면 줄을 바꾼다(12/17)
+  function numTd(v, span) { return '<td class="r' + (String(v).replace(/<[^>]+>/g, '').length > (span ? 22 : 11) ? ' n-sm' : '') + '"' + (span ? ' colspan="' + span + '"' : '') + '>' + v + '</td>'; }
   function renderReceipt(state, cfg, opts) {
     var t = calc.totals(state.items, state.vat, !!cfg.taxColumns);
     var minRows = opts.single ? 5 : (cfg.maxItems || 8);
@@ -233,8 +235,8 @@
       rows += '<tr><td class="l">' + (esc(it.name) || '') + '</td>' +
         '<td class="l">' + (esc(it.spec) || '') + '</td>' +
         '<td class="c">' + (it.qty || '') + '</td>' +
-        '<td class="r">' + (it.price ? comma(it.price) : '') + '</td>' +
-        '<td class="r">' + (line ? comma(line) : '') + '</td></tr>';
+        numTd(it.price ? comma(it.price) : '') +
+        numTd(line ? comma(line) : '') + '</tr>';
     }
     var inner =
       '<div class="rc-title">' + esc(cfg.docTitle) + '</div>' +
@@ -344,6 +346,67 @@
           '</tbody></table>' +
           (s.kpOwnSign === 'on' ? '<div class="kp-ownsign">위 내용을 확인하고 위 금액을 맡겼습니다.　맡긴 사람　<b>' + vOr(s.kpOwnName) + '</b>　(서명 또는 인)</div>' : '') +
           '<div class="kp-to">' + (s.kpOwnName ? esc(s.kpOwnName) + ' 귀하' : '') + '</div>' +
+        '</div>' +
+      '</div>';
+    return wrap(inner, opts);
+  }
+
+  // ===== 12/17 인수증 (영수증 도구 tkKind) =====
+  // 법정 서식 없음. 받은 쪽이 써서 넘긴 쪽에 주는 확인(민법 474 변제자의 영수증청구권, 물건 인도도 변제).
+  // 검수 결과 문구는 상법 69(상인간 매매: 받으면 지체없이 검사, 바로 알 수 없는 하자는 6월 안에 통지)를 바탕으로 폼다가 구성
+  function renderTake(state, cfg, opts) {
+    var s = state, w = s.tkWhat === 'docs' || s.tkWhat === 'car' ? s.tkWhat : 'goods';
+    var title = w === 'docs' ? '서 류 인 수 증' : w === 'car' ? '차 량 인 수 증' : '인 수 증';
+    var noun = w === 'docs' ? '위 서류를' : w === 'car' ? '위 차량과 물품을' : '위 물품을';
+    var priced = s.tkPrice === 'on', items = s.items || [];
+    var nameH = w === 'docs' ? '서　류' : w === 'car' ? '함께 받은 것' : '품　명', specH = w === 'docs' ? '원본·사본' : w === 'car' ? '비　고' : '규　격';
+    var minRows = opts.single ? 3 : (w === 'car' ? 4 : w === 'docs' ? 6 : 8);
+    var n = Math.max(items.length, minRows), rows = '', total = 0, cols = priced ? 7 : 5;
+    for (var k = 0; k < n; k++) {
+      var it = items[k];
+      if (!it) { rows += '<tr class="qt-er">' + new Array(cols + 1).join('<td></td>') + '</tr>'; continue; }
+      var line = (it.name || it.spec) ? (Number(it.qty) || 0) * (Number(it.price) || 0) : 0; total += line;
+      var has = !!(it.name || it.spec);   // 품명·규격이 없는 행은 수량·단위·단가도 비운다(비운 직후 수량 1·단위만 남지 않게)
+      rows += '<tr><td class="c">' + (k + 1) + '</td><td class="l">' + (esc(it.name) || '') + '</td><td class="l">' + (esc(it.spec) || '') + '</td>' +
+        '<td class="r">' + (has && it.qty ? comma(it.qty) : '') + '</td><td class="c">' + (has ? esc(it.unit) || '' : '') + '</td>' +
+        (priced ? numTd(has && it.price ? comma(it.price) : '') + numTd(has && line ? comma(line) : '') : '') + '</tr>';
+    }
+    if (priced) rows += '<tr class="tk-sum"><td colspan="5" class="c">합　계</td>' + numTd(total ? '<b>' + comma(total) + '</b>' : '', 2) + '</tr>';   // 합계는 단가·금액 두 칸에 걸쳐 조 단위도 한 줄로
+    var colg = priced
+      ? '<col style="width:6%"><col style="width:28%"><col style="width:20%"><col style="width:9%"><col style="width:8%"><col style="width:13%"><col style="width:16%">'
+      : '<col style="width:7%"><col style="width:38%"><col style="width:29%"><col style="width:13%"><col style="width:13%">';
+    var head = '<th>No</th><th>' + nameH + '</th><th>' + specH + '</th><th>수　량</th><th>단　위</th>' + (priced ? '<th>단　가</th><th>금　액</th>' : '');
+    var side = function (t, rs) { return '<th class="kp-side"' + (rs > 1 ? ' rowspan="' + rs + '"' : '') + '>' + t + '</th>'; };
+    var kv = function (k1, v1, k2, v2) { return '<td class="k">' + k1 + '</td><td class="v">' + v1 + '</td><td class="k">' + k2 + '</td><td class="v">' + v2 + '</td>'; };
+    var toV = vOr(s.tkToName) + (s.tkToDept ? '<br><span class="tk-dept">' + esc(s.tkToDept) + '</span>' : '');
+    var chk = s.tkCheck === 'ok' ? noun + ' 이상 없이 인수하였음을 확인합니다.' : s.tkCheck === 'issue' ? noun + ' 인수하였음을 확인합니다. 인수할 때 확인한 문제는 아래와 같습니다.' : noun + ' 정히 인수하였음을 확인합니다.';
+    var issue = s.tkCheck === 'issue' ? '<div class="tk-issue"><b>확인한 문제</b> ' + (esc(s.tkIssue) || '&nbsp;') + '</div>' : '';
+    var hidden = s.tkHidden === 'on' && s.tkCheck === 'ok' ?   // 유보 문구는 "이상 없이"를 확인할 때만 뜻이 있다
+      '<p class="tk-hidden">인수할 때 겉으로 보아 알 수 없었던 하자나 부족은 이 인수증으로 이상이 없음을 확인한 것으로 보지 않습니다.</p>' : '';
+    var inner =
+      '<div class="kp-page">' +
+        '<div class="rc-title">' + title + '</div>' +
+        '<table class="kp-tbl tk-tbl"><colgroup><col style="width:11%"><col style="width:13%"><col style="width:33%"><col style="width:12%"><col style="width:31%"></colgroup><tbody>' +
+          '<tr>' + side('넘긴 쪽<br>(인계자)') + kv('상호·성명', vOr(s.tkFromName), '연락처', vOr(s.tkFromTel)) + '</tr>' +
+          '<tr>' + side('받은 쪽<br>(인수자)') + kv('상호·성명', toV, '연락처', vOr(s.tkToTel)) + '</tr>' +
+          '<tr>' + side('인　수', s.tkRef ? 2 : 1) + kv('인수일', korDate(s.date) || '&nbsp;', '장　소', vOr(s.tkPlace)) + '</tr>' +
+          (s.tkRef ? '<tr><td class="k">계약·주문</td><td class="v" colspan="3">' + esc(s.tkRef) + '</td></tr>' : '') +
+          (w === 'car'
+            ? '<tr>' + side('차　량', 2) + kv('차량번호', vOr(s.tkCarNo), '차종·연식', vOr(s.tkCarModel)) + '</tr>' +
+              '<tr>' + kv('주행거리', vOr(s.tkCarKm), '연료 잔량', vOr(s.tkCarFuel)) + '</tr>'
+            : '') +
+        '</tbody></table>' +
+        '<table class="rc-items tk-items"><colgroup>' + colg + '</colgroup><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div class="rc-confirm kp-confirm tk-confirm">' + chk + '</div>' +
+        issue + hidden +
+        (s.note ? '<div class="kp-note"><b>비고</b> ' + esc(s.note) + '</div>' : '') +
+        '<div class="kp-foot">' +
+          '<div class="kp-date">' + korDate(s.date) + '</div>' +
+          '<table class="kp-sign tk-sign"><colgroup><col style="width:11%"><col style="width:13%"><col style="width:76%"></colgroup><tbody>' +
+            '<tr>' + side('인수자') + '<td class="k">상호·성명</td><td class="v"><span>' + vOr(s.tkToName) + (s.tkToDept ? '　' + esc(s.tkToDept) : '') + '</span><span class="kp-sig">(서명 또는 인)</span>' + (s.sealImg ? '<img class="qt-seal-img" src="' + s.sealImg + '" alt="도장">' : '') + '</td></tr>' +
+            (s.tkFromSign === 'on' ? '<tr>' + side('인계자') + '<td class="k">상호·성명</td><td class="v"><span>' + vOr(s.tkFromName) + '</span><span class="kp-sig">(서명 또는 인)</span></td></tr>' : '') +
+          '</tbody></table>' +
+          '<div class="kp-to">' + (s.tkFromName ? esc(s.tkFromName) + ' 귀하' : '') + '</div>' +
         '</div>' +
       '</div>';
     return wrap(inner, opts);
@@ -3607,6 +3670,7 @@
   function businessInvoice(state, cfg, opts) {
     opts = opts || {};
     if (cfg.kpKind) return renderKeep(state, cfg, opts);
+    if (cfg.tkKind) return renderTake(state, cfg, opts);
     if (cfg.depKind) return renderDeposit(state, cfg, opts);
     if (cfg.layout === 'receipt') return renderReceipt(state, cfg, opts);
     return renderDefault(state, cfg, opts);

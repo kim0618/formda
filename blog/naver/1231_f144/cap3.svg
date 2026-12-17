@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">윤서진씨 차용증의 날짜 흐름</text>
+<text x="340" y="68" font-size="12" fill="#6b7280" text-anchor="middle">빌린 날과 작성일자, 확정일자가 각각 다른 날입니다</text>
+<line x1="70" y1="200" x2="610" y2="200" stroke="#c7d2fe" stroke-width="4"/>
+<circle cx="70" cy="200" r="11" fill="#4f46e5"/>
+<text x="70" y="160" font-size="14" font-weight="800" fill="#1a1a2e" text-anchor="middle">10월 14일</text>
+<rect x="12" y="232" width="116" height="74" rx="8" fill="#fff" stroke="#4f46e5" stroke-width="1.3"/>
+<text x="70" y="262" font-size="13" font-weight="700" fill="#1a1a2e" text-anchor="middle">600만원 이체</text>
+<text x="70" y="288" font-size="12.5" fill="#4f46e5" text-anchor="middle" font-weight="700">빌린 날</text>
+<circle cx="205" cy="200" r="11" fill="#dc2626"/>
+<text x="205" y="160" font-size="14" font-weight="800" fill="#1a1a2e" text-anchor="middle">12월 20일</text>
+<rect x="147" y="232" width="116" height="74" rx="8" fill="#fff" stroke="#dc2626" stroke-width="1.3"/>
+<text x="205" y="262" font-size="13" font-weight="700" fill="#1a1a2e" text-anchor="middle">첫 장 서명</text>
+<text x="205" y="288" font-size="12.5" fill="#dc2626" text-anchor="middle" font-weight="700">찢어서 버림</text>
+<circle cx="340" cy="200" r="11" fill="#0f766e"/>
+<text x="340" y="160" font-size="14" font-weight="800" fill="#1a1a2e" text-anchor="middle">12월 27일</text>
+<rect x="282" y="232" width="116" height="74" rx="8" fill="#fff" stroke="#0f766e" stroke-width="1.3"/>
+<text x="340" y="262" font-size="13" font-weight="700" fill="#1a1a2e" text-anchor="middle">다시 쓴 차용증</text>
+<text x="340" y="288" font-size="12.5" fill="#0f766e" text-anchor="middle" font-weight="700">작성일자</text>
+<circle cx="475" cy="200" r="11" fill="#4338ca"/>
+<text x="475" y="160" font-size="14" font-weight="800" fill="#1a1a2e" text-anchor="middle">12월 29일</text>
+<rect x="417" y="232" width="116" height="74" rx="8" fill="#fff" stroke="#4338ca" stroke-width="1.3"/>
+<text x="475" y="262" font-size="13" font-weight="700" fill="#1a1a2e" text-anchor="middle">공증사무소</text>
+<text x="475" y="288" font-size="12.5" fill="#4338ca" text-anchor="middle" font-weight="700">확정일자</text>
+<circle cx="610" cy="200" r="11" fill="#6b7280"/>
+<text x="610" y="160" font-size="14" font-weight="800" fill="#1a1a2e" text-anchor="middle">2027년 3월 31일</text>
+<rect x="552" y="232" width="116" height="74" rx="8" fill="#fff" stroke="#6b7280" stroke-width="1.3"/>
+<text x="610" y="262" font-size="13" font-weight="700" fill="#1a1a2e" text-anchor="middle">갚기로 한 날</text>
+<text x="610" y="288" font-size="12.5" fill="#6b7280" text-anchor="middle" font-weight="700">변제기일</text>
+<rect x="70" y="340" width="540" height="46" rx="8" fill="#eef2ff"/>
+<text x="340" y="369" font-size="14" fill="#4338ca" text-anchor="middle" font-weight="700">빌린 날과 작성일자가 두 달 넘게 떨어져 있어도 어색한 문서가 아닙니다</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

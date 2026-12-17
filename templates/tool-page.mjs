@@ -39,6 +39,7 @@ const AFF_ICON = {
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/>',
   award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 13.9 7 22l5-3 5 3-1.5-8.1"/>',
   house: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  book: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/>',
   scale: '<path d="M12 3v18M7 21h10"/><path d="M4 7h16"/><path d="m4 7-2.5 6a3 3 0 0 0 5 0z"/><path d="m20 7-2.5 6a3 3 0 0 0 5 0z"/>',
 };
 // 도구 slug → 제휴. 링크는 텐핑에서 페이지별로 발급('소문 URL 추가하기'), 받기 전에는 표시만 확인용.
@@ -71,6 +72,9 @@ const AFF = {
   'lease-contract': { ...MOVE, href: 'https://cidnqhhq.adpt.kr' },
   // 개인회생파산 제일법무사 wLjf(CPA 40,000원, 35세 이상·채무 2천만 원 이상, 무직자·기초수급자 불가).
   // 금지어: 무료·국가·지원·정부. 지불각서 = 갚기로 약속하는 채무자가 쓰는 문서(차용증은 가족 간 대여가 많아 제외)
+  // 텐핑 엘리하이(초등 인강, 38,500원, 상담 후 유료 결제, 예비초~초등 학부모 대상, 12/17 발급 cpa\\task_1217.md).
+  // 광고주 필수: 체험 기간 '10일' 명시, 광고성 내용·수수료 문구. 금지: 할인가, 마감임박, 엘리하이 키즈와 혼용
+  'field-trip': { icon: 'book', title: '초등 인강 10일 무료체험', desc: '엘리하이 · 예비초~초등 학부모 대상', disc: '※ 광고성 내용을 포함하며, 결제 시 폼다가 텐핑을 통해 수수료를 받을 수 있습니다.', href: 'https://poery.me/t8hhqzqt8m' },
   'payment-pledge': { icon: 'scale', title: '갚기 어려운 빚, 개인회생 상담', desc: '제일법무사 · 채무 2천만 원 이상', disc: '※ 신청 시 폼다가 애드팟을 통해 수수료를 받습니다.', href: 'https://kednqhsd.adpt.kr' },
 };
 export function affHTML(tool) {
