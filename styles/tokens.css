@@ -2180,3 +2180,19 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 }
 /* 12/17 표 금액 칸: 조 단위 긴 숫자는 글자를 줄이고, 그래도 넘치면 줄을 바꾼다(잘림 방지) */
 .rc-items td.n-sm { font-size: 9.5px; letter-spacing: -0.3px; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+/* 12/17 납품확인서·납품서(거래명세서 도구 nbKind) */
+.nb-lead { font-size: 13px; margin: 0 0 8px; }
+/* 12/17 재검증: 품명·규격(검수 기준) 칸은 말줄임 대신 줄을 바꾼다(인수증 표 포함). 길어져 한 장을 넘으면 넘침 검사가 막는다 */
+.rc-items.tk-items td.l { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+/* 납품서 + 단가 + 일부 문제 + 비고까지 켜도 행 10개가 한 장에 들어가게 간격을 줄인다(빈 줄과 채운 줄 높이도 같게) */
+.nb-page .rc-title { padding-bottom: 10px; margin-bottom: 10px; }
+.nb-page .qt-meta { margin-bottom: 8px; }
+.kp-tbl.tk-tbl.nb-tbl td, .kp-tbl.tk-tbl.nb-tbl th { padding: 4px 10px; }
+.nb-page .rc-items.tk-items td { height: 25px; padding: 3px 8px; line-height: 1.35; }
+.nb-page .rc-items.tk-items th { padding: 6px 5px; }
+.nb-page .rc-items.tk-items { margin-bottom: 10px; }
+.nb-page .kp-foot { padding-top: 8px; }
+.nb-page .kp-confirm { margin: 6px 0 8px; }
+.nb-page .kp-date { margin-bottom: 8px; }
+.nb-page .kp-sign td, .nb-page .kp-sign th { padding: 6px 10px; }
+.nb-page .kp-to { margin-top: 8px; }

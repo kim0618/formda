@@ -5,13 +5,14 @@
   root.Formda = root.Formda || {};
 
   function field(id, ph) {
-    return '<div class="field"><input id="f-' + id + '" placeholder="' + ph + '" ' +
+    return '<div class="field"><input id="f-' + id + '" placeholder="' + phq(ph) + '" ' +
       'oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>';
   }
 
   function businessInvoiceForm(cfg) {
     if (cfg.kpKind) return keepForm(cfg);
     if (cfg.tkKind) return takeForm(cfg);
+    if (cfg.nbKind) return deliveryForm(cfg);
     var dep = !!cfg.depKind;   // 12/09 입금표: 입금일·입금 방법, 내역·금액 행, 외상 잔액
     var depPick = function (val) { return '<button type="button" data-pick="depMethod" data-v="' + val + '" onclick="Formda.app.pickVal(\'depMethod\', \'' + val + '\')">' + val + '</button>'; };
     var vatBlock = cfg.showVat
@@ -199,6 +200,62 @@
       '</div>';
   }
 
+  // 12/17 납품확인서(거래명세서 도구 종류): 공급자가 만들어 납품받은 쪽 확인 서명을 받는 문서. 납품서로 이름 바꾸기, 물품·용역, 검수 결과
+  function deliveryForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    return '' +
+      '<div class="form-sec"><h2>문서</h2>' +
+        '<div class="field"><label>문서 이름</label><div class="aw-chips small">' + pick('nbTitle', 'confirm', '납품확인서') + pick('nbTitle', 'slip', '납품서') + '</div>' +
+          '<p class="field-help" id="nbTitleHelp"></p></div>' +
+        '<div class="row2"><div class="field"><label>번호 (선택)</label><input id="f-no" oninput="Formda.app.onField(\'no\', this.value)"></div><div class="field"></div></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>납품한 쪽 (공급자)</h2>' +
+        field('from', '상호') +
+        '<div class="row2">' + field('fromReg', '사업자등록번호') + field('fromCeo', '대표자') + '</div>' +
+        '<div class="row2">' + field('fromTel', '연락처') + '<div class="field"></div></div>' +
+        field('fromAddr', '주소') +
+        '<div class="profile-bar">' +
+          '<button type="button" class="mini-btn" onclick="Formda.app.saveProfile()">＋ 내 회사 정보 저장</button>' +
+          '<button type="button" class="mini-btn" id="profileLoadBtn" style="display:none" onclick="Formda.app.loadProfile()">불러오기</button>' +
+          '<button type="button" class="profile-clear" id="profileClearBtn" style="display:none" onclick="Formda.app.clearProfile()">지우기</button>' +
+          '<span class="profile-status" id="profileStatus"></span>' +
+        '</div>' +
+        sealField(cfg, '공급자 도장·서명 이미지 (선택)') +
+      '</div>' +
+      '<div class="form-sec"><h2>납품받은 쪽</h2>' +
+        field('to', '상호 또는 성명') +
+        '<div class="row2">' + field('toReg', '사업자등록번호 (선택)') + field('toTel', '연락처') + '</div>' +
+        field('toAddr', '주소 (선택)') +
+        lf('nbToWho', '확인하는 사람 (소속·직위·이름)', '예: 구매팀 과장 이검수') +
+      '</div>' +
+      '<div class="form-sec"><h2>언제·어디에</h2>' +
+        '<div class="row2"><div class="field"><label>납품일</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
+          lf('nbPlace', '납품 장소', '예: 본사 2층 자재창고') + '</div>' +
+        lf('nbRef', '관련 계약·발주 (선택)', '예: 발주서 2026-0315') +
+        '<p class="field-help">국가기관에 납품했다면 기관은 계약 이행을 마쳤다는 통지를 받은 날부터 14일 안에 검사를 마쳐야 합니다(국가계약법 시행령 제55조). 지방자치단체·공기업은 따로 정한 규정을 따르니, 기관이 요구하는 서식이 있는지 먼저 확인하세요.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2 id="nbItemsH">납품한 물품</h2>' +
+        '<div class="field"><div class="aw-chips small">' + pick('nbWhat', 'goods', '물품') + pick('nbWhat', 'service', '용역 결과물 (외주 작업 등)') + '</div>' +
+          '<p class="field-help" id="nbWhatHelp"></p></div>' +
+        '<table class="items items-tk" id="nbTable"><tbody id="rows"></tbody></table>' +
+        '<button class="addrow" id="addRowBtn" type="button" onclick="Formda.app.addRow()">+ 항목 추가</button>' +
+        '<p class="field-help" id="rowLimit" style="display:none">무료는 한 페이지 분량까지 작성할 수 있어요. 항목이 더 많으면 한 장 더 만들어 주세요.</p>' +
+        '<div class="field" style="margin-top:14px"><label>금액</label><div class="aw-chips small">' + pick('nbPrice', 'on', '단가·금액 칸 넣기') + '</div>' +
+          '<div id="nbVatBox" style="margin-top:8px"><div class="aw-chips small">' + pick('nbVat', 'excl', '부가세 별도') + pick('nbVat', 'incl', '부가세 포함') + pick('nbVat', 'none', '부가세 없음') + '</div></div>' +
+          '<p class="field-help">금액까지 맞춰 보려면 켭니다. 공급가액·세액을 나눠 적는 정산 문서가 필요하면 이 도구의 거래명세서를 쓰세요.</p></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>검수 결과</h2>' +
+        '<div class="field"><div class="aw-chips small">' + pick('nbCheck', 'pass', '검수 합격') + pick('nbCheck', 'part', '일부 문제 있음') + pick('nbCheck', 'before', '검수 전 (받았다는 확인만)') + '</div></div>' +
+        '<div class="row2"><div class="field"><label>확인한 날 (비우면 납품일)</label><input id="f-nbChkDate" type="date" oninput="Formda.app.onField(\'nbChkDate\', this.value)"></div><div class="field"></div></div>' +
+        '<div class="field" id="nbIssueBox"><label>문제 내용</label><textarea id="f-nbIssue" rows="2" placeholder="예: 토너 2개 포장 파손, 교환 후 다시 검수" oninput="Formda.app.onField(\'nbIssue\', this.value)"></textarea></div>' +
+        '<p class="field-help" id="nbCheckHelp"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>비고</h2>' +
+        '<div class="field"><textarea id="f-note" rows="2" placeholder="예: 남은 수량 20박스는 12월 24일 추가 납품" oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
+        '<p class="field-help np-guide">받은 쪽이 직접 써서 주는 확인서가 필요하면 <a href="/tools/receipt.html?kind=take">인수증</a>을 쓰세요.</p>' +
+      '</div>';
+  }
+
   // 12/17 인수증(영수증 도구 종류): 넘긴 쪽·받은 쪽, 인수일·장소, 넘겨받은 것(물품·서류·차량), 검수 결과. 사업자 칸·문서번호 없음
   function takeForm(cfg) {
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
@@ -251,30 +308,37 @@
     var w = st.tkWhat || 'goods';
     return { n: w === 'docs' ? '서류 이름' : w === 'car' ? '함께 받은 것' : '품명', s: w === 'docs' ? '원본·사본' : w === 'car' ? '비고' : '규격', priced: st.tkPrice === 'on' };
   }
-  function takeHead(st) {
-    var L = takeLabels(st || {});
+  // 품명·규격·수량·단위(·단가) 표: 인수증(tk)·납품확인서(nb)가 같이 쓴다. L = { n: 품명 머리, s: 규격 머리, priced, u: 단위 예시 }
+  function unitHead(L) {
     return L.priced
       ? '<colgroup><col style="width:28%"><col style="width:22%"><col style="width:11%"><col style="width:11%"><col style="width:18%"><col style="width:30px"></colgroup>' +
         '<thead><tr><th>' + L.n + '</th><th>' + L.s + '</th><th>수량</th><th>단위</th><th>단가</th><th></th></tr></thead>'
       : '<colgroup><col style="width:38%"><col style="width:28%"><col style="width:13%"><col style="width:13%"><col style="width:30px"></colgroup>' +
         '<thead><tr><th>' + L.n + '</th><th>' + L.s + '</th><th>수량</th><th>단위</th><th></th></tr></thead>';
   }
-  // 인수증 품목 행: 품명·규격·수량·단위(·단가)
-  function takeRows(items) {
-    var calc = root.Formda.calc, st = (root.Formda.app && root.Formda.app.state) || {};
-    var L = takeLabels(st), priced = L.priced, nph = L.n, sph = L.s;
+  function unitRows(items, L) {
+    var calc = root.Formda.calc;
     return items.map(function (it, i) {
       var priceVal = it.price ? it.price.toLocaleString('ko-KR') : '';
       return '<tr>' +
-        '<td data-label="' + nph + '"><input value="' + calc.esc(it.name) + '" placeholder="' + nph + '" oninput="Formda.app.onName(' + i + ', this.value)"></td>' +
-        '<td data-label="' + sph + '"><input value="' + calc.esc(it.spec || '') + '" placeholder="' + sph + '" oninput="Formda.app.onSpec(' + i + ', this.value)"></td>' +
+        '<td data-label="' + L.n + '"><input value="' + calc.esc(it.name) + '" placeholder="' + L.n + '" oninput="Formda.app.onName(' + i + ', this.value)"></td>' +
+        '<td data-label="' + L.s + '"><input value="' + calc.esc(it.spec || '') + '" placeholder="' + L.s + '" oninput="Formda.app.onSpec(' + i + ', this.value)"></td>' +
         '<td data-label="수량"><input inputmode="numeric" value="' + (it.qty || '') + '" placeholder="수량" oninput="Formda.app.onQty(' + i + ', this)"></td>' +
-        '<td data-label="단위"><input value="' + calc.esc(it.unit || '') + '" placeholder="개" maxlength="6" oninput="Formda.app.onItemF(' + i + ', \'unit\', this.value)"></td>' +
-        (priced ? '<td data-label="단가"><input inputmode="numeric" value="' + priceVal + '" placeholder="단가" oninput="Formda.app.onPrice(' + i + ', this)"></td>' : '') +
+        '<td data-label="단위"><input value="' + calc.esc(it.unit || '') + '" placeholder="' + (L.u || '개') + '" maxlength="6" oninput="Formda.app.onItemF(' + i + ', \'unit\', this.value)"></td>' +
+        (L.priced ? '<td data-label="단가"><input inputmode="numeric" value="' + priceVal + '" placeholder="단가" oninput="Formda.app.onPrice(' + i + ', this)"></td>' : '') +
         '<td style="text-align:center"><button class="del" type="button" onclick="Formda.app.delRow(' + i + ')">×</button></td>' +
         '</tr>';
     }).join('');
   }
+  function takeHead(st) { return unitHead(takeLabels(st || {})); }
+  function takeRows(items) { return unitRows(items, takeLabels((root.Formda.app && root.Formda.app.state) || {})); }
+  // 12/17 납품확인서 품목 표 머리: 물품·용역, 단가 칸
+  function nbLabels(st) {
+    var sv = st.nbWhat === 'service';
+    return { n: sv ? '과업·결과물' : '품명', s: sv ? '내용·검수 기준' : '규격', priced: st.nbPrice === 'on', u: sv ? '건' : '개' };
+  }
+  function nbHead(st) { return unitHead(nbLabels(st || {})); }
+  function nbRows(items) { return unitRows(items, nbLabels((root.Formda.app && root.Formda.app.state) || {})); }
 
   // 품목 입력행 (수량/단가 콤마·자릿수 제한은 app 핸들러에서)
   function itemRows(items) {
@@ -295,9 +359,11 @@
   }
 
   // ===== 증명·증서 (certificate) 가족 =====
+  // placeholder 속성값 안의 큰따옴표가 속성을 끊지 않게(12/17 경위서 원인 칸 '"확인 중"' 잘림)
+  function phq(t) { return String(t == null ? '' : t).replace(/"/g, '&quot;'); }
   function lf(id, label, ph, type) {
     return '<div class="field"><label>' + label + '</label><input id="f-' + id + '"' +
-      (type ? ' type="' + type + '"' : '') + (ph ? ' placeholder="' + ph + '"' : '') +
+      (type ? ' type="' + type + '"' : '') + (ph ? ' placeholder="' + phq(ph) + '"' : '') +
       ' oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>';
   }
   // 상장 테두리 썸네일 줄: 종류 선택 바로 아래(입력 칸 위)에 한 줄. 편집 화면이 창 높이 고정이라 미리보기 아래에 두면 미리보기가 1/3 줄어듦(11/26 측정)
@@ -314,7 +380,7 @@
       return '<button type="button" data-aw="' + key + '" data-v="' + val + '" onclick="Formda.app.onAw(\'' + key + '\', \'' + val + '\')">' + label + '</button>';
     };
     var num = function (key, label, ph) {
-      return '<div class="field"><label>' + label + '</label><input id="f-' + key + '" type="number" step="0.5" inputmode="decimal" placeholder="' + ph + '" oninput="Formda.app.onAwNum(\'' + key + '\', this.value)"></div>';
+      return '<div class="field"><label>' + label + '</label><input id="f-' + key + '" type="number" step="0.5" inputmode="decimal" placeholder="' + phq(ph) + '" oninput="Formda.app.onAwNum(\'' + key + '\', this.value)"></div>';
     };
     return '<div class="form-sec"><h2>모양 설정</h2>' +
       '<div class="aw-paper" id="awPaper" style="display:none">' +
@@ -495,7 +561,7 @@
     var corp = st.prCorp === 'on' && mk !== 'fam' && mk !== 'inh', reg = mk === 're' && st.reMode === 'reg';
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
     var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
-    var ta = function (id, label, ph, rows, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
+    var ta = function (id, label, ph, rows, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
     if (mk === 'fam') {
       return '' +
         '<div class="form-sec"><h2>누가 떼러 가나요?</h2>' +
@@ -615,7 +681,7 @@
         return '<button type="button" data-aw="' + key + '" data-v="' + val + '" onclick="Formda.app.onAw(\'' + key + '\', \'' + val + '\')">' + label + '</button>';
       };
       var num = function (key, label, ph) {
-        return '<div class="field"><label>' + label + '</label><input id="f-' + key + '" type="number" step="0.5" inputmode="decimal" placeholder="' + ph + '" oninput="Formda.app.onAwNum(\'' + key + '\', this.value)"></div>';
+        return '<div class="field"><label>' + label + '</label><input id="f-' + key + '" type="number" step="0.5" inputmode="decimal" placeholder="' + phq(ph) + '" oninput="Formda.app.onAwNum(\'' + key + '\', this.value)"></div>';
       };
       var gradeChips = (cfg.grades || []).map(function (g) { return '<button type="button" onclick="Formda.app.awGrade(\'' + g + '\')">' + g + '</button>'; }).join('');
       var phrases = (cfg.phrases || []).map(function (ph, k) { return '<button type="button" onclick="Formda.app.awPhrase(' + k + ')">' + esc(ph.label) + '</button>'; }).join('');
@@ -811,7 +877,7 @@
   }
   function nzLogRows(items) {
     var calc = root.Formda.calc;
-    var inp = function (i, f, v, ph, type, cls) { return '<input class="q-head' + (cls ? ' ' + cls : '') + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + calc.esc(v || '') + '" placeholder="' + ph + '" aria-label="' + ph + '" oninput="Formda.app.onNz(' + i + ', \'' + f + '\', this.value)">'; };
+    var inp = function (i, f, v, ph, type, cls) { return '<input class="q-head' + (cls ? ' ' + cls : '') + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + calc.esc(v || '') + '" placeholder="' + phq(ph) + '" aria-label="' + phq(ph) + '" oninput="Formda.app.onNz(' + i + ', \'' + f + '\', this.value)">'; };
     return items.map(function (it, i) {
       return '<div class="q-block nz-row">' +
         '<div class="q-row">' + inp(i, 'd', it.d, '날짜', 'date') + inp(i, 't1', it.t1, '시작', 'time', 'nz-t') + inp(i, 't2', it.t2, '끝', 'time', 'nz-t') + '</div>' +
@@ -965,7 +1031,7 @@
   }
   function enExpRows(items) {
     var calc = root.Formda.calc;
-    var inp = function (i, f, v, ph, type) { return '<input class="q-head"' + (type ? ' type="' + type + '"' : '') + ' value="' + calc.esc(v || '') + '" placeholder="' + ph + '" aria-label="' + ph + '" oninput="Formda.app.onEnRow(\'enExp\', ' + i + ', \'' + f + '\', this.value)">'; };
+    var inp = function (i, f, v, ph, type) { return '<input class="q-head"' + (type ? ' type="' + type + '"' : '') + ' value="' + calc.esc(v || '') + '" placeholder="' + phq(ph) + '" aria-label="' + phq(ph) + '" oninput="Formda.app.onEnRow(\'enExp\', ' + i + ', \'' + f + '\', this.value)">'; };
     return items.map(function (it, i) {
       return '<div class="q-block">' +
         '<div class="q-row">' + inp(i, 'company', it.company, '회사 (예: Formda Inc.)') + inp(i, 'loc', it.loc, '도시, 나라 (예: Seoul, South Korea)') + '</div>' +
@@ -978,7 +1044,7 @@
   }
   function enEduRows(items) {
     var calc = root.Formda.calc;
-    var inp = function (i, f, v, ph, type) { return '<input class="q-head"' + (type ? ' type="' + type + '"' : '') + ' value="' + calc.esc(v || '') + '" placeholder="' + ph + '" aria-label="' + ph + '" oninput="Formda.app.onEnRow(\'enEdu\', ' + i + ', \'' + f + '\', this.value)">'; };
+    var inp = function (i, f, v, ph, type) { return '<input class="q-head"' + (type ? ' type="' + type + '"' : '') + ' value="' + calc.esc(v || '') + '" placeholder="' + phq(ph) + '" aria-label="' + phq(ph) + '" oninput="Formda.app.onEnRow(\'enEdu\', ' + i + ', \'' + f + '\', this.value)">'; };
     return items.map(function (it, i) {
       return '<div class="q-block">' +
         '<div class="q-row">' + inp(i, 'school', it.school, '학교 (예: Formda University)') + inp(i, 'loc', it.loc, '도시, 나라') + '</div>' +
@@ -1089,7 +1155,7 @@
         '<td><select id="f-dvP' + n + 'To" onchange="Formda.app.onField(\'dvP' + n + 'To\', this.value)"><option value="A">갑</option><option value="B">을</option></select></td>' +
         '<td><input id="f-dvP' + n + 'Due" type="date" oninput="Formda.app.onField(\'dvP' + n + 'Due\', this.value)"></td></tr>';
     };
-    var money = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + ph + '" oninput="Formda.app.onMoney(\'' + id + '\', this)"></div>'; };
+    var money = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + phq(ph) + '" oninput="Formda.app.onMoney(\'' + id + '\', this)"></div>'; };
     var who = function (key) { return '<div class="aw-chips small">' + pick(key, 'A', '갑(남편)이 줌') + pick(key, 'B', '을(아내)이 줌') + '</div>'; };
     return '' +
       party('pr', '남편 (갑)', ['김민수', '1984-03-15', '840315-1******']) +
@@ -1141,7 +1207,7 @@
   // 12/03 처벌불원서·고소취하서(고소취소장). 칸 구성 = 경찰 고소취소장·법원 고소취하서 + 미성년 법정대리인 확인·대리 제출
   function nonprosForm(cfg) {
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
-    var ta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
+    var ta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
     var wd = cfg.npKind === 'withdraw', vcT = wd ? '고소인 (작성자)' : '피해자 (작성자)';
     var crimes = ['폭행', '협박', '명예훼손', '모욕', '교통사고', '임금체불', '상해', '사기'];
     return '' +
@@ -1246,7 +1312,7 @@
       '<div class="form-sec"><h2>탄원 내용</h2>' +
         '<p class="field-help pt-gap">질문에 답하듯 탄원인이 <b>직접 보고 겪은 일</b>을 적으세요. 빈 칸은 문서에서 빠집니다. 인터넷 예문을 옮긴 글은 진정성을 인정받기 어려워 폼다는 예문을 넣지 않습니다. 본문은 한 장(약 1,000자)에 들어가도록 되어 있습니다.</p>' +
         paras.map(function (p) {
-          return '<div class="field"><label>' + p[1] + '</label><textarea id="f-' + p[0] + '" rows="3" placeholder="' + p[2] + '" oninput="Formda.app.onField(\'' + p[0] + '\', this.value)"></textarea>' +
+          return '<div class="field"><label>' + p[1] + '</label><textarea id="f-' + p[0] + '" rows="3" placeholder="' + phq(p[2]) + '" oninput="Formda.app.onField(\'' + p[0] + '\', this.value)"></textarea>' +
             (p[0] === 'ptP4' && !strict ? '<p class="field-help">2026년 7월 1일 이후 기소된 사건부터 양형기준은 <b>공탁</b>을 피해자 의견과 공탁금 회수 가능성 등을 따져 실질적인 피해 회복일 때만 감경 인자로 봅니다. 공탁만 했다면 그렇다고 사실대로 적으세요.</p>' : '') +
             (p[0] === 'ptP2' && strict ? '<p class="field-help" id="ptVictimHelp"></p>' : '') +
           '</div>';
@@ -1555,7 +1621,7 @@
   function leaseForm(cfg) {
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
     var money = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + (ph || '') + '" oninput="Formda.app.onMoney(\'' + id + '\', this)"></div>'; };
-    var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
+    var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
     if (cfg.lsKind === 'farm') return lsFarmForm(pick, money, ta);
     if (cfg.lsKind === 'shop') return lsShopForm(pick, money, ta);
     if (cfg.lsKind === 'sub') return lsSubForm(pick, money, ta);
@@ -1696,7 +1762,7 @@
   // 12/11 고소장. 칸 = 경찰 고소장 표준서식 1~8항 + 별지. 죄명 칩은 고소취지 죄명을 채우고 경찰 간이고소장(사기·폭행·모욕명예훼손)의 확인 질문을 안내로 보여 준다
   function complaintForm(cfg) {
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
-    var ta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
+    var ta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
     var crimes = ['사기', '폭행', '모욕', '명예훼손', '협박', '횡령'];
     var evRow = function (pre, i, l2) {
       var g = pre === 'cpD' ? '증거서류 ' : '증거물 ', aria = function (h, k) { return h.replace('<input id="f-' + k + '"', '<input aria-label="' + g + i + ' ' + (k.slice(-1) === 'N' ? '증거' : l2) + '" id="f-' + k + '"'); };
@@ -1781,7 +1847,7 @@
   function pcForm(cfg) {
     var k = cfg.pcKind || 'alba';
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
-    var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
+    var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
     var warn = function (id) { return '<p class="field-help np-warnline" id="' + id + '" style="display:none"></p>'; };
     var who = k === 'alba' ? '연소근로자' : '청소년';
     var child = '<div class="form-sec"><h2>' + (k === 'alba' ? '일하는 자녀 (연소근로자)' : '자녀 (청소년)') + '</h2>' +
@@ -1846,7 +1912,7 @@
   function tpForm(cfg) {
     var k = cfg.tpKind || 'apply';
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
-    var ta = function (id, label, ph, rows, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help"' + (help.id ? ' id="' + help.id + '"' : '') + '>' + (help.t || '') + '</p>' : '') + '</div>'; };
+    var ta = function (id, label, ph, rows, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help"' + (help.id ? ' id="' + help.id + '"' : '') + '>' + (help.t || '') + '</p>' : '') + '</div>'; };
     var warn = function (id) { return '<p class="field-help np-warnline" id="' + id + '" style="display:none"></p>'; };
     var head = '<div class="form-sec"><h2>문서 제목</h2>' +
       '<div class="aw-chips small">' + pick('tpName', 'out', '교외체험학습') + pick('tpName', 'field', '현장체험학습') + '</div>' +
@@ -1927,10 +1993,10 @@
   function mnForm(cfg) {
     var k = cfg.mnKind || 'general', res = k === 'resolution';
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
-    var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
+    var ta = function (id, label, ph, rows) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + (rows || 2) + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea></div>'; };
     var warn = function (id) { return '<p class="field-help np-warnline" id="' + id + '" style="display:none"></p>'; };
     var time = function (id, label) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" type="time" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
-    var num = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
+    var num = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
     var body = res ? '<div class="form-sec"><h2>어떤 회의인가요?</h2>' +
       '<div class="aw-chips small">' + [['board', '이사회'], ['gm', '주주총회'], ['assoc', '사단법인 총회'], ['coop', '협동조합 총회'], ['bldg', '관리단집회'], ['labor', '노사협의회'], ['etc', '그 밖의 총회·위원회']].map(function (x) { return pick('mnBody', x[0], x[1]); }).join('') + '</div>' +
       '<p class="field-help" id="mnBodyHelp"></p>' +
@@ -2091,7 +2157,7 @@
         '</div>');
     }
     if (cfg.variant === 'incident' && cfg.factKind) {
-      var fta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + ph + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
+      var fta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
       var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
       return '' +
         '<div class="form-sec"><h2>확인자 (작성자)</h2>' +
@@ -2127,7 +2193,7 @@
       var acc = !!cfg.accKind;
       var apick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
       function ta(id, label, rows, ph, help) {
-        return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + ph +
+        return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + phq(ph) +
           '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>';
       }
       return '' +
@@ -2197,7 +2263,7 @@
           '<div class="field"><label>특이사항 (선택)</label>' +
             '<textarea id="f-special" rows="2" placeholder="예: 비상연락처, 의료행위 동의 여부 등" oninput="Formda.app.onField(\'special\', this.value)"></textarea></div>' +
           lf('date', '작성일자', '', 'date') +
-          '<p class="field-help">미국·캐나다·필리핀·베트남·남아공 등 일부 국가는 <b>영문 공증 동의서</b>와 번역·공증된 가족관계증명서를 별도로 요구합니다. 이 도구는 한국어 참고용 양식이므로, 방문국 요구사항은 해당 국가 주한대사관이나 항공사에 여행 최소 2~3주 전 확인하세요.</p>' +
+          '<p class="field-help">나라에 따라 부모 동의서를 요구하거나 권하고, 공증까지 요구하는 곳도 있습니다. 예를 들어 필리핀은 부모와 함께 오지 않고 필리핀에 있는 부모에게 가는 것도 아닌 만 15세 미만 외국 아동에게 <b>공증된 동의서</b>를 요구하고, 미국은 영문으로 쓰고 공증받은 동의서를 권합니다. 이 도구는 한국어 참고용 양식이므로, 방문국 요구사항은 해당 국가 주한대사관이나 항공사에 여행 최소 2~3주 전 확인하세요.</p>' +
         '</div>';
     }
     return '' +
@@ -2670,6 +2736,8 @@
     depositRows: depositRows,
     takeRows: takeRows,
     takeHead: takeHead,
+    nbHead: nbHead,
+    nbRows: nbRows,
     handoverRows: handoverRows,
     payslipEarnRows: payslipEarnRows,
     payslipDeductRows: payslipDeductRows,

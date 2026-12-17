@@ -1,0 +1,9 @@
+  { post: 't032', claim: '해외여행동의서: 친권자 칸은 한 사람 몫(서명 줄 하나), 성명 칸에 "윤재석·최은정"을 넣으면 서명 줄에 두 이름이 같이 찍히고 (인)은 하나, 동의 문구 칸에 쓴 문장이 기본 문장("위 본인은…")을 대신한다', slug: 'travel-consent',
+    js: `set('parentName','윤재석·최은정'); set('relation','부·모'); set('content','위 두 사람은 미성년자인 자녀의 친권자로서 동의합니다.'); await sleep(300); const t=doc();
+return document.querySelectorAll('#doc .lg-signline').length===1 && t.includes('친권자　윤재석·최은정') && (t.match(/\\(인\\)/g)||[]).length===1 && t.includes('위 두 사람은 미성년자인 자녀의 친권자로서 동의합니다.') && !t.includes('위 본인은');` },
+  { post: 't032', claim: '해외여행동의서: 여권 사본 등 첨부 파일 칸이 없고(파일 칸은 도장·서명 이미지뿐) 특이사항 칸에 쓴 글이 문서 특이사항에 찍히며, 여권번호 칸을 비우면 문서의 그 줄이 빈칸으로 남는다', slug: 'travel-consent',
+    js: `const files=[...document.querySelectorAll('#formPanel input[type=file]')]; set('special','첨부: 친권자(모) 서명이 있는 여권 사본 1부.'); set('parentPassport',''); set('childPassport',''); set('compPassport',''); await sleep(300); const t=doc();
+return files.length===1 && files[0].id==='f-seal' && t.includes('특이사항\\n첨부: 친권자(모) 서명이 있는 여권 사본 1부.') && (t.match(/여권번호\\(선택\\)\\t\\s*\\n/g)||[]).length===3;` },
+  { post: 't032', claim: '해외여행동의서: 제목과 칸 이름이 한국어로만 나온다(영문 병기 없음)', slug: 'travel-consent',
+    js: `set('parentName','정유나'); set('childName','서지호'); set('compName','서민혁'); set('destination','캐나다 밴쿠버'); set('purpose',''); set('lodging',''); set('special',''); set('parentPassport',''); set('childPassport',''); set('compPassport',''); set('parentAddr','서울'); set('parentTel','010'); set('compTel','010'); await sleep(300);
+return doc().startsWith('미성년자 해외여행동의서') && !/[A-Za-z]/.test(doc());` },

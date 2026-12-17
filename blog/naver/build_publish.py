@@ -170,6 +170,15 @@ const cal = await fl.locator('body').evaluate(b => {{
   return c.length ? c[0].className + ' | ' + c[0].innerText.replace(/\\s+/g, ' ').slice(0, 300) : 'NO-CAL';
 }});
 console.log('달력', cal);
+// 12/17 f145: 다음 달 날짜(1/1)를 12월 달력에서 찾다 실패 → 목표 연·월이 보일 때까지 "다음 달"을 누른다
+const wantYM = '{y}년 {int(m)}월';
+for (let i = 0; i < 12; i++) {{
+  const head = await fl.locator('[class*=datepicker]').first().evaluate(e => e.innerText.replace(/\\s+/g, ' '));
+  if (head.includes(wantYM)) break;
+  await fl.locator('[class*=datepicker] [class*=next]').first().click();
+  await p.waitForTimeout(400);
+}}
+console.log('달력 월', (await fl.locator('[class*=datepicker]').first().innerText()).replace(/\\s+/g, ' ').slice(0, 40));
 const day = String({int(dd)});
 const dayBtn = fl.locator('[class*=datepicker] td:not([class*=other]) a, [class*=datepicker] td:not([class*=other]) button').filter({{hasText: new RegExp('^' + day + '$')}});
 console.log('날짜 후보', await dayBtn.count());
@@ -198,7 +207,8 @@ if (qCls.some(c => !c.includes('quotation_line'))) errs.push('인용구 모양 '
 if (cnt('se-oglink')) errs.push('링크카드 남음 ' + cnt('se-oglink'));
 if (!st.cat.includes(META.category)) errs.push('카테고리 ' + st.cat);
 if (!st.pre) errs.push('예약 미선택');
-if (st.date.replace(/\\s/g, '') !== WANT.date.replace(/\\s/g, '')) errs.push('날짜 ' + st.date);
+const ymd = x => (x.match(/\\d+/g) || []).map(Number).join('-');
+if (ymd(st.date) !== ymd(WANT.date)) errs.push('날짜 ' + st.date);
 if (st.hour !== WANT.hour || st.minute !== WANT.minute) errs.push('시각 ' + st.hour + ':' + st.minute);
 for (const t of META.tags) if (!st.tags.join(' ').includes(t)) errs.push('태그 없음 ' + t);
 for (const probe of [META.title, '■ 자주 묻는 것들', '■ 참고한 곳']) if (!bodyText.includes(probe)) errs.push('본문 확인 실패 ' + probe);

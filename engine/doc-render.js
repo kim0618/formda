@@ -412,6 +412,67 @@
     return wrap(inner, opts);
   }
 
+  // ===== 12/17 납품확인서·납품서 (거래명세서 도구 nbKind) =====
+  // 민간 법정 서식 없음. 공급자가 만들어 납품받은 쪽 확인 서명을 받는다. 검수 결과 구분은 하도급법 8조②(검사 전이라도 수령증명서)·9조②(10일 안 검사 통지)를 바탕으로 폼다가 구성
+  function renderDelivery(state, cfg, opts) {
+    var s = state, slip = s.nbTitle === 'slip', sv = s.nbWhat === 'service';
+    var title = slip ? '납 품 서' : '납 품 확 인 서';
+    var noun = sv ? '위 용역 결과물을' : '위 물품을';
+    var priced = s.nbPrice === 'on', items = s.items || [];
+    var nameH = sv ? '과업·결과물' : '품　명', specH = sv ? '내용·검수 기준' : '규　격';
+    var minRows = opts.single ? 3 : 8;
+    var n = Math.max(items.length, minRows), rows = '', total = 0, cols = priced ? 7 : 5;
+    for (var k = 0; k < n; k++) {
+      var it = items[k];
+      if (!it) { rows += '<tr class="qt-er">' + new Array(cols + 1).join('<td></td>') + '</tr>'; continue; }
+      var has = !!(it.name || it.spec);
+      var line = has ? (Number(it.qty) || 0) * (Number(it.price) || 0) : 0; total += line;
+      rows += '<tr><td class="c">' + (k + 1) + '</td><td class="l">' + (esc(it.name) || '') + '</td><td class="l">' + (esc(it.spec) || '') + '</td>' +
+        '<td class="r">' + (has && it.qty ? comma(it.qty) : '') + '</td><td class="c">' + (has ? esc(it.unit) || '' : '') + '</td>' +
+        (priced ? numTd(has && it.price ? comma(it.price) : '') + numTd(has && line ? comma(line) : '') : '') + '</tr>';
+    }
+    if (priced) rows += '<tr class="tk-sum"><td colspan="5" class="c">합　계' + (s.nbVat === 'incl' ? ' (부가세 포함)' : s.nbVat === 'excl' ? ' (부가세 별도)' : s.nbVat === 'none' ? ' (부가세 없음)' : '') + '</td>' + numTd(total ? '<b>' + comma(total) + '</b>' : '', 2) + '</tr>';
+    var colg = priced
+      ? '<col style="width:6%"><col style="width:28%"><col style="width:20%"><col style="width:9%"><col style="width:8%"><col style="width:13%"><col style="width:16%">'
+      : '<col style="width:7%"><col style="width:38%"><col style="width:29%"><col style="width:13%"><col style="width:13%">';
+    var head = '<th>No</th><th>' + nameH + '</th><th>' + specH + '</th><th>수　량</th><th>단　위</th>' + (priced ? '<th>단　가</th><th>금　액</th>' : '');
+    var side = function (t, rs) { return '<th class="kp-side"' + (rs > 1 ? ' rowspan="' + rs + '"' : '') + '>' + t + '</th>'; };
+    var kv = function (k1, v1, k2, v2) { return '<td class="k">' + k1 + '</td><td class="v">' + v1 + '</td><td class="k">' + k2 + '</td><td class="v">' + v2 + '</td>'; };
+    var chk = s.nbCheck === 'pass' ? noun + ' 납품받아 검수한 결과 합격임을 확인합니다.'
+      : s.nbCheck === 'part' ? noun + ' 납품받아 검수하였으며, 아래 문제를 제외한 나머지는 합격임을 확인합니다.'
+      : s.nbCheck === 'before' ? noun + ' 납품받았음을 확인합니다. 검수 결과는 따로 알립니다.'
+      : noun + ' 납품받았음을 확인합니다.';
+    var issue = s.nbCheck === 'part' ? '<div class="tk-issue nb-issue"><b>문제 내용</b> ' + (esc(s.nbIssue) || '&nbsp;') + '</div>' : '';
+    var inner =
+      '<div class="kp-page nb-page">' +
+        '<div class="rc-title">' + title + '</div>' +
+        '<div class="qt-meta"><span>' + (s.no ? 'No. ' + esc(s.no) : '') + '</span><span></span></div>' +
+        '<table class="kp-tbl tk-tbl nb-tbl"><colgroup><col style="width:11%"><col style="width:13%"><col style="width:33%"><col style="width:12%"><col style="width:31%"></colgroup><tbody>' +
+          '<tr>' + side('납품한 쪽<br>(공급자)', 3) + kv('상　호', vOr(s.from), '등록번호', vOr(s.fromReg)) + '</tr>' +
+          '<tr>' + kv('대표자', vOr(s.fromCeo), '연락처', vOr(s.fromTel)) + '</tr>' +
+          '<tr><td class="k">주　소</td><td class="v" colspan="3">' + vOr(s.fromAddr) + '</td></tr>' +
+          '<tr>' + side('납품<br>받은 쪽', s.toAddr ? 2 : 1) + kv('상호·성명', vOr(s.to), s.toReg && s.toTel ? '등록번호<br>연락처' : s.toReg ? '등록번호' : '연락처', s.toReg ? vOr(s.toReg) + (s.toTel ? '<br>' + esc(s.toTel) : '') : vOr(s.toTel)) + '</tr>' +
+          (s.toAddr ? '<tr><td class="k">주　소</td><td class="v" colspan="3">' + esc(s.toAddr) + '</td></tr>' : '') +
+          '<tr>' + side('납　품', s.nbRef ? 2 : 1) + kv('납품일', korDate(s.date) || '&nbsp;', '장　소', vOr(s.nbPlace)) + '</tr>' +
+          (s.nbRef ? '<tr><td class="k">계약·발주</td><td class="v" colspan="3">' + esc(s.nbRef) + '</td></tr>' : '') +
+        '</tbody></table>' +
+        (slip ? '<div class="nb-lead">아래와 같이 납품합니다.</div>' : '') +
+        '<table class="rc-items tk-items"><colgroup>' + colg + '</colgroup><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+        (s.note ? '<div class="kp-note"><b>비고</b> ' + esc(s.note) + '</div>' : '') +
+        '<div class="kp-foot">' +
+          '<div class="rc-confirm kp-confirm tk-confirm">' + chk + '</div>' +
+          issue +
+          '<div class="kp-date">' + korDate(s.nbChkDate || s.date) + '</div>' +
+          '<table class="kp-sign tk-sign"><colgroup><col style="width:14%"><col style="width:13%"><col style="width:73%"></colgroup><tbody>' +
+            '<tr>' + side('납품받은 쪽<br>확인') + '<td class="k">상호·확인자</td><td class="v"><span>' + vOr(s.to) + (s.nbToWho ? '　' + esc(s.nbToWho) : '') + '</span><span class="kp-sig">(서명 또는 인)</span></td></tr>' +
+            '<tr>' + side('납품한 쪽') + '<td class="k">상호·대표자</td><td class="v"><span>' + vOr(s.from) + (s.fromCeo ? '　대표 ' + esc(s.fromCeo) : '') + '</span><span class="kp-sig">(인)</span>' + (s.sealImg ? '<img class="qt-seal-img" src="' + s.sealImg + '" alt="도장">' : '') + '</td></tr>' +
+          '</tbody></table>' +
+          (slip ? '<div class="kp-to">' + (s.to ? esc(s.to) + ' 귀중' : '') + '</div>' : '') +
+        '</div>' +
+      '</div>';
+    return wrap(inner, opts);
+  }
+
   // ===== 증명·증서 (certificate) 가족 =====
   function korDate(s) {
     if (!s) return '';
@@ -1197,9 +1258,10 @@
       cl.push(['변제기일과 방법', '① 채무자는 ' + (noRate || ipMonthly ? '원금을' : '원금과 이자를') + ' ' + due + '까지 채권자에게 갚는다.' +
         (String(s.repayMethod || '').trim() ? '<br>② 갚는 방법: ' + esc(s.repayMethod) : '')]);
     }
-    if (String(s.delayRate || '').trim()) cl.push(['지연손해금', sc
-      ? '채무자가 각 회차 상환일에 갚지 않으면 그다음 날부터 다 갚는 날까지 밀린 금액에 연 ' + esc(s.delayRate) + '%의 지연손해금을 더하여 지급한다. 기한의 이익을 잃은 때에는 남은 원금 전부에 대하여 같다.'
-      : '채무자가 변제기일까지 갚지 않으면 그다음 날부터 다 갚는 날까지 남은 원금에 연 ' + esc(s.delayRate) + '%의 지연손해금을 더하여 지급한다.']);
+    var dlr = String(s.delayRate || '').trim().replace(/^연\s*/, '').replace(/\s*[%％]+$/, ''); // 12/17 '12%' 입력 시 %% 방지
+    if (dlr) cl.push(['지연손해금', sc
+      ? '채무자가 각 회차 상환일에 갚지 않으면 그다음 날부터 다 갚는 날까지 밀린 금액에 연 ' + esc(dlr) + '%의 지연손해금을 더하여 지급한다. 기한의 이익을 잃은 때에는 남은 원금 전부에 대하여 같다.'
+      : '채무자가 변제기일까지 갚지 않으면 그다음 날부터 다 갚는 날까지 남은 원금에 연 ' + esc(dlr) + '%의 지연손해금을 더하여 지급한다.']);
     if (s.accel !== false && s.accel !== 'off') {
       var items = [];
       var monthlyInt = !noRate && (sc || String(s.intPay || 'end') !== 'maturity');
@@ -1375,9 +1437,13 @@
     var terms = [];
     if (s.debtReason) terms.push(['채무 발생 원인', vOr(s.debtReason)]);
     terms.push(['지 불 기 일', lgDate(s.dueDate)], ['지 불 방 법', vOr(s.repayMethod)]);
-    if (s.delayRate) terms.push(['지연손해금', '연 ' + esc(s.delayRate) + ' %']);
+    // 12/17 공백만 넣거나 '12%'처럼 %를 붙여도 표·본문이 같은 값으로 찍히게 한 번 정리
+    var dr = String(s.delayRate || '').trim().replace(/^연\s*/, '').replace(/\s*[%％]+$/, '');
+    if (dr) terms.push(['지연손해금', '연 ' + esc(dr) + ' %']);
     var reason = s.debtReason ? esc(s.debtReason) + '에 관하여 ' : '';
-    var defBody = '위 채무자는 ' + reason + '위 금액을 채권자에게 아래에 정한 기일과 방법에 따라 틀림없이 지불할 것을 확약합니다. 만약 이를 이행하지 아니할 경우 지연손해금을 가산하여 지불하며, 채권자의 강제집행에 대하여 이의를 제기하지 아니할 것을 확약합니다.';
+    // 12/17 율을 비우면 막연한 "지연손해금"이 아니라 법정이율(민법 제397조·제379조, 상사는 상법 제54조)임을 밝힌다
+    var delayTxt = dr ? '연 ' + esc(dr) + '%의 지연손해금' : '법정이율에 따른 지연손해금';
+    var defBody = '위 채무자는 ' + reason + '위 금액을 채권자에게 아래에 정한 기일과 방법에 따라 틀림없이 지불할 것을 확약합니다. 만약 이를 이행하지 아니할 경우 ' + delayTxt + '을 가산하여 지불하며, 채권자의 강제집행에 대하여 이의를 제기하지 아니할 것을 확약합니다.';
     return '<div class="lg-page">' +
       '<div class="lg-title">' + esc(cfg.docTitle) + '</div>' +
       '<div class="lg-parties">' + creditor + debtor + '</div>' +
@@ -3671,6 +3737,7 @@
     opts = opts || {};
     if (cfg.kpKind) return renderKeep(state, cfg, opts);
     if (cfg.tkKind) return renderTake(state, cfg, opts);
+    if (cfg.nbKind) return renderDelivery(state, cfg, opts);
     if (cfg.depKind) return renderDeposit(state, cfg, opts);
     if (cfg.layout === 'receipt') return renderReceipt(state, cfg, opts);
     return renderDefault(state, cfg, opts);

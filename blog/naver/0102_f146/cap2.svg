@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="40" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">한지우씨 계약서의 그 밖의 특약</text>
+<text x="340" y="62" font-size="12" fill="#6b7280" text-anchor="middle">인쇄된 여섯 줄 아래에 넣은 네 줄</text>
+<rect x="30" y="74" width="620" height="84" rx="8" fill="#fff" stroke="#c7d2fe"/>
+<text x="46" y="96" font-size="12.5" font-weight="800" fill="#4f46e5">1. 중도 해지</text>
+<text x="46" y="116" font-size="12" fill="#1a1a2e">임차인은 계약 기간 중에도 해지를 통고할 수 있고, 해지는 임대인이 통고를 받은 날부터</text>
+<text x="46" y="134" font-size="12" fill="#1a1a2e">1개월이 지나면 효력이 생긴다. 이 경우 새 임차인을 들이는 중개보수 중 임대인 몫은</text>
+<text x="46" y="152" font-size="12" fill="#1a1a2e">임차인이 부담한다.</text>
+<rect x="30" y="166" width="620" height="64" rx="8" fill="#fff" stroke="#c7d2fe"/>
+<text x="46" y="188" font-size="12.5" font-weight="800" fill="#4f46e5">2. 반려동물</text>
+<text x="46" y="206" font-size="12" fill="#1a1a2e">임대인은 임차인이 고양이 1마리를 기르는 것에 동의한다. 고양이로 생긴 벽지·방충망</text>
+<text x="46" y="222" font-size="12" fill="#1a1a2e">손상은 퇴실할 때 임차인이 복구한다.</text>
+<rect x="30" y="238" width="620" height="64" rx="8" fill="#fff" stroke="#c7d2fe"/>
+<text x="46" y="260" font-size="12.5" font-weight="800" fill="#4f46e5">3. 관리비</text>
+<text x="46" y="278" font-size="12" fill="#1a1a2e">관리비 월 50,000원에는 수도료와 인터넷사용료가 포함된다. 전기료와 가스사용료는</text>
+<text x="46" y="294" font-size="12" fill="#1a1a2e">임차인이 계량기 기준으로 따로 낸다.</text>
+<rect x="30" y="310" width="620" height="64" rx="8" fill="#fff" stroke="#c7d2fe"/>
+<text x="46" y="332" font-size="12.5" font-weight="800" fill="#4f46e5">4. 원상복구 기준</text>
+<text x="46" y="350" font-size="12" fill="#1a1a2e">임대인과 임차인은 인도일에 집 상태 사진을 함께 찍어 문자로 주고받고, 퇴실할 때</text>
+<text x="46" y="366" font-size="12" fill="#1a1a2e">원상복구는 이 사진을 기준으로 한다.</text>
+<text x="340" y="402" font-size="12.5" fill="#4b5563" text-anchor="middle">초안의 "반려동물 사육 금지" 줄은 지우고 넣었습니다</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

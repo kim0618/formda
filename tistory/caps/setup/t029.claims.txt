@@ -1,0 +1,14 @@
+  { post: 't029', claim: '증명사진 규격은 9개(반명함·증명 3×4, 여권·주민등록증·운전면허·아기 여권·수능 원서 3.5×4.5, 미국비자 2×2in, 일본비자 3.5×4.5, 중국비자 온라인)이고 처음 열면 반명함·증명 3×4가 골라져 있다', slug: 'id-photo',
+    js: `const r=[...document.querySelectorAll('input[name=idpsize]')]; const L=r.map(e=>e.parentElement.innerText.trim()); return r.length===9 && r[0].checked && JSON.stringify(L)===JSON.stringify(['반명함·증명 3×4','여권 3.5×4.5','주민등록증 3.5×4.5','운전면허 3.5×4.5','아기 여권 3.5×4.5','수능 원서 3.5×4.5','미국비자 2×2in','일본비자 3.5×4.5','중국비자 온라인']);` },
+  { post: 't029', claim: '사진 저장: 3×4=354×472 증명사진_30x40.jpg·인화 9장, 여권 413×531 증명사진_35x45.jpg·8장, 주민등록증 413×531 주민등록증사진.jpg·8장, 수능 원서 413×531 수능원서사진.jpg·8장, 3×4 인화용은 4×6 한 장(1200×1800)', slug: 'id-photo',
+    js: `const cv=document.createElement('canvas'); cv.width=1400; cv.height=1800; const c=cv.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,1400,1800); c.fillStyle='#8a8f99'; c.beginPath(); c.ellipse(700,835,345,665,0,0,7); c.fill();
+      const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92)); const inp=document.querySelector('#idpFile'); const dt=new DataTransfer(); dt.items.add(new File([blob],'t.jpg',{type:'image/jpeg'})); inp.files=dt.files; inp.dispatchEvent(new Event('change',{bubbles:true})); await sleep(800);
+      let got=null; HTMLAnchorElement.prototype.click=function(){ if(this.download) got={href:this.href,name:this.download}; };
+      const dim=async(u)=>{ const im=new Image(); im.src=u; await im.decode(); return im.naturalWidth+'x'+im.naturalHeight; };
+      const out=[]; for (const v of ['0','1','2','5']) { const r=document.querySelector('input[name=idpsize][value="'+v+'"]'); r.checked=true; r.dispatchEvent(new Event('change',{bubbles:true})); await sleep(200);
+        got=null; document.querySelector('#idpSave').click(); await sleep(300); const a=got; const sheetLabel=document.querySelector('#idpSheet').innerText.trim(); let sh='';
+        if (v==='0') { got=null; document.querySelector('#idpSheet').click(); await sleep(400); sh=await dim(got.href); }
+        out.push([a.name, await dim(a.href), sheetLabel, sh].join('|')); await sleep(1300); }
+      return JSON.stringify(out)===JSON.stringify(['증명사진_30x40.jpg|354x472|인화용 저장 (4×6, 9장)|1200x1800','증명사진_35x45.jpg|413x531|인화용 저장 (4×6, 8장)|','주민등록증사진.jpg|413x531|인화용 저장 (4×6, 8장)|','수능원서사진.jpg|413x531|인화용 저장 (4×6, 8장)|']);` },
+  { post: 't029', claim: '도구 안내: 배경은 원본 그대로, 여권 규격은 정수리~턱 3.2~3.6cm 초록 안내선', slug: 'id-photo',
+    js: `const h=[...document.querySelectorAll('.tt-hint')].map(e=>e.innerText).join(' '); const r=document.querySelector('input[name=idpsize][value="1"]'); r.checked=true; r.dispatchEvent(new Event('change',{bubbles:true})); await sleep(200); const n=document.querySelector('#idpNote').innerText; return h.includes('배경은 원본 그대로') && /3\\.2~3\\.6cm/.test(n) && n.includes('초록 안내선');` },

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="42" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">월세 계약서 양식의 특약사항 칸</text>
+<text x="340" y="66" font-size="12" fill="#6b7280" text-anchor="middle">법무부 주택임대차표준계약서(2023년 10월 개정판)</text>
+<rect x="40" y="80" width="600" height="216" rx="10" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+<rect x="40" y="80" width="600" height="38" rx="10" fill="#4f46e5"/><rect x="40" y="104" width="600" height="14" fill="#4f46e5"/>
+<text x="60" y="105" font-size="15" font-weight="800" fill="#fff">인쇄된 여섯 줄 · 보증금과 권리관계를 지키는 문장</text>
+<text x="62" y="144" font-size="13.5" fill="#1a1a2e">1. 전입신고·확정일자 다음 날까지 담보권 설정 금지</text>
+<text x="62" y="168" font-size="13.5" fill="#1a1a2e">2. 어기면 해제·해지와 손해배상</text>
+<text x="62" y="192" font-size="13.5" fill="#1a1a2e">3. 알리지 않은 선순위 임대차·미납 세금이 나오면 계약금 돌려받고 해제</text>
+<text x="62" y="216" font-size="13.5" fill="#1a1a2e">4. 분쟁조정위원회 조정 먼저 신청 (동의·미동의)</text>
+<text x="62" y="240" font-size="13.5" fill="#1a1a2e">5. 철거·재건축 계획 (없음·있음)</text>
+<text x="62" y="264" font-size="13.5" fill="#1a1a2e">6. 상세주소 부여 신청 동의 여부</text>
+<rect x="40" y="306" width="600" height="98" rx="10" fill="#fff" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="60" y="332" font-size="15" font-weight="800" fill="#0f766e">빈 줄 (폼다: 그 밖의 특약 (선택))</text>
+<text x="62" y="358" font-size="13.5" fill="#1a1a2e">중간에 나갈 때, 반려동물, 관리비, 퇴실 때 벽 상태</text>
+<text x="62" y="384" font-size="13" fill="#4b5563">월세 계약에서 직접 적는 자리 · 한 줄에 하나씩</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

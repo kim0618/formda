@@ -66,6 +66,8 @@
     },
 
     // 12/09 사고경위서 종류에만 있는 칸
+    // 12/17 납품확인서(거래명세서 도구) 종류에만 있는 칸
+    NB_KEYS: ['nbTitle', 'nbWhat', 'nbToWho', 'nbPlace', 'nbRef', 'nbPrice', 'nbVat', 'nbCheck', 'nbIssue', 'nbChkDate'],
     // 12/17 인수증 종류에만 있는 칸
     TK_KEYS: ['tkWhat', 'tkFromName', 'tkFromTel', 'tkToName', 'tkToDept', 'tkToTel', 'tkPlace', 'tkRef', 'tkCarNo', 'tkCarModel', 'tkCarKm', 'tkCarFuel', 'tkPrice', 'tkCheck', 'tkIssue', 'tkHidden', 'tkFromSign'],
     AC_KEYS: ['acType', 'acCar1', 'acCar2', 'acIns', 'acR1', 'acN1', 'acC1', 'acH1', 'acR2', 'acN2', 'acC2', 'acH2', 'acR3', 'acN3', 'acC3', 'acH3', 'acDmg', 'acPrev', 'acChk', 'acChkName'],
@@ -160,6 +162,20 @@
       this._rcKeep = this._rcKeep || {};
       if (kpSwitch && rcOg === 'keep') { var kk = {}; Object.keys(oldSample).concat(['sealImg']).forEach(function (k) { if (k !== 'date') kk[k] = cur[k]; }); this._rcKeep.keep = kk; }
       if (kpSwitch && rcOg === 'take') { var tk = {}; this.TK_KEYS.concat(['items', 'note', 'sealImg']).forEach(function (k) { tk[k] = JSON.parse(JSON.stringify(cur[k] === undefined ? null : cur[k])); }); this._rcKeep.take = tk; }
+      // 12/17 거래명세서 ↔ 납품확인서: 품목·비고·정산·납품확인서 칸은 종류마다 보관했다가 돌아오면 되살린다(두 문서의 품목 뜻이 달라 옮기지 않음)
+      if (this.slug === 'statement' && prevKindId !== kind.id) {
+        var STK = ['items', 'note', 'vat', 'prevBalance', 'paidAmount'].concat(this.NB_KEYS);
+        this._stKeep = this._stKeep || {};
+        var stv = {}; STK.forEach(function (k) { stv[k] = JSON.parse(JSON.stringify(cur[k] === undefined ? null : cur[k])); }); this._stKeep[prevKindId] = stv;
+        var stb = this._stKeep[kind.id];
+        if (stb) STK.forEach(function (k) { if (stb[k] !== null) next[k] = stb[k]; });
+        // 전체 비운 뒤: 공통 칸은 지금 값(빈칸) 그대로, 처음 가는 종류의 품목·비고·정산·납품 칸도 빈 값으로(고르는 칸은 지금 고른 그대로)
+        if (this._stCleared) {
+          Object.keys(this.sampleState).forEach(function (k) { if (STK.indexOf(k) < 0 && k !== 'sealImg') next[k] = cur[k] !== undefined ? cur[k] : (typeof this.sampleState[k] === 'number' ? 0 : ''); }, this);
+          if (!stb) { next.items = [{ name: '', spec: '', qty: 1, price: 0 }]; next.note = ''; next.prevBalance = ''; next.paidAmount = ''; next.vat = cur.vat || '0.1';
+            this.NB_KEYS.forEach(function (k) { next[k] = cur[k] !== undefined ? cur[k] : ''; }); }
+        }
+      }
       if (kpSwitch && rcNg !== 'biz' && this._rcKeep[rcNg]) { var rk = this._rcKeep[rcNg]; Object.keys(rk).forEach(function (k) { if (rk[k] !== undefined && rk[k] !== null) next[k] = rk[k]; }); }
       // 12/09 사고경위서에만 있는 칸(유형·차량·관련자·피해·재발 방지·확인자)은 경위서에 다녀와도 그대로 되살린다(비운 칸이 예시로 돌아오지 않게)
       var acBack = false;
@@ -756,6 +772,11 @@
         var pbl = document.getElementById('f-prevBalance'); if (pbl && this.cfg.depKind) pbl.value = (s.prevBalance === '' || s.prevBalance == null) ? '' : Number(s.prevBalance).toLocaleString('ko-KR');   // 입금 전 잔액 0은 0으로 보인다
         this.syncPick();
       }
+      // 12/17 납품확인서 칸
+      if (this.docType === 'business-invoice' && this.cfg && this.cfg.nbKind) {
+        ['nbToWho', 'nbPlace', 'nbRef', 'nbIssue', 'nbChkDate'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        this.syncPick();
+      }
       // 12/17 인수증 칸
       if (this.docType === 'business-invoice' && this.cfg && this.cfg.tkKind) {
         ['tkFromName', 'tkFromTel', 'tkToName', 'tkToDept', 'tkToTel', 'tkPlace', 'tkRef', 'tkCarNo', 'tkCarModel', 'tkCarKm', 'tkCarFuel', 'tkIssue'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
@@ -796,6 +817,7 @@
       this._tpCleared = false; this._tpKeep = {};   // 체험학습도 같다
       this._mnCleared = false; this._mnUser = false; this._mnKeep = {};   // 회의록도 같다
       this._cpCleared = false; this._cpKeep = {};   // 내용증명 일반·층간소음도 같다
+      this._stCleared = false; this._stKeep = {};   // 거래명세서·납품확인서도 같다(12/17 재검증: 예시를 불렀는데 다른 종류에서 옛 품목이 되살아나던 문제)
       [1, 2, 3, 4].forEach(function (i) { var f = document.getElementById('f-tpPhF' + i); if (f) f.value = ''; });
       this._acKeep = null;   // 사고경위서에 적어 둔 칸도 버린다(예시를 다시 불렀는데 다른 종류에서 옛 값이 되살아나지 않게)
       // 상장 계열: 지금 고른 종류의 예시로 채우되, 사용자가 고른 모양(테두리·서체·방향)은 유지
@@ -1031,6 +1053,7 @@
         }
         return;
       }
+      if (this.slug === 'statement') { this._stCleared = true; this._stKeep = {}; }   // 12/17 재검증: 비운 뒤 거래명세서↔납품확인서를 오가도 예시를 다시 채우지 않는다
       this.applyState({
         date: this.today(), no: '', from: '', fromReg: '', fromCeo: '', fromBiz: '', fromTel: '', fromAddr: '',
         to: '', toReg: '', toCeo: '', toTel: '', toAddr: '', validity: '',
@@ -1045,6 +1068,9 @@
         tkWhat: this.state.tkWhat || 'goods', tkFromName: '', tkFromTel: '', tkToName: '', tkToDept: '', tkToTel: '', tkPlace: '', tkRef: '',
         tkCarNo: '', tkCarModel: '', tkCarKm: '', tkCarFuel: '', tkPrice: this.state.tkPrice || '', tkCheck: this.state.tkCheck || '', tkIssue: '',
         tkHidden: this.state.tkHidden || '', tkFromSign: this.state.tkFromSign || '',
+        // 12/17 납품확인서: 글 칸은 비우고, 고르는 칸(문서 이름·물품/용역·금액 칸·부가세·검수 결과)은 지금 고른 그대로
+        nbTitle: this.state.nbTitle || 'confirm', nbWhat: this.state.nbWhat || 'goods', nbToWho: '', nbPlace: '', nbRef: '',
+        nbPrice: this.state.nbPrice || '', nbVat: this.state.nbVat || '', nbCheck: this.state.nbCheck || '', nbIssue: '', nbChkDate: '',
       });
     },
 
@@ -1061,6 +1087,8 @@
       if (F.track) F.track('save_profile', { doc_type: this.slug || this.docType });
       var s = this.state, p = {};
       this.PROFILE_FIELDS.forEach(function (k) { p[k] = s[k] || ''; });
+      // 12/17 재검증: 납품확인서에는 업태/종목 칸이 없다. 그 화면에서 저장하면 전에 저장한 업태를 지우지 않고 그대로 둔다
+      if (this.cfg && this.cfg.nbKind && !s.fromBiz) { var op = this.loadProfileRaw(); p.fromBiz = (op && op.fromBiz) || ''; }
       var textOk = this.store(this.PROFILE_KEY, JSON.stringify(p));
       // 도장 이미지는 용량이 커 쿼터를 초과할 수 있으므로 별도 키에 저장한다.
       // 이미지 저장이 실패해도 텍스트 회사정보 저장은 유지되도록 분리.
@@ -1096,7 +1124,7 @@
       if (load) load.style.display = has ? '' : 'none';
       if (clr) clr.style.display = has ? '' : 'none';
     },
-    docnoKey: function () { return 'formda_docno_' + this.slug; },
+    docnoKey: function () { return 'formda_docno_' + this.slug + (this.cfg && this.cfg.nbKind ? '_delivery' : ''); },   // 12/17 납품확인서 번호는 거래명세서와 따로 잇는다
     nextDocNo: function (s) { return String(s).replace(/(\d+)(\D*)$/, function (_, d, tail) { return String(Number(d) + 1).padStart(d.length, '0') + tail; }); },
     applyNextDocNo: function () {
       if (this.cfg && (this.cfg.kpKind || this.cfg.tkKind)) return;   // 현금보관증·인수증은 번호를 쓰지 않는다(영수증·입금표 번호를 이어 붙이지 않음)
@@ -1128,7 +1156,7 @@
     pickVal: function (id, v) {
       this.markInput();
       if (this._reqWarned) for (var rq in this._reqWarned) { if (rq.split('|').indexOf(id) >= 0) { delete this._reqWarned[rq]; var rqe = document.getElementById('f-' + rq.split('|')[0]); if (rqe) rqe.classList.remove('need'); } }   // 칩으로 필수 칸(고소장 죄명 등)을 채우면 빨간 표시를 지운다
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'tkPrice' || id === 'tkCheck' || id === 'tkHidden' || id === 'tkFromSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || /^cp[DO][1-5]S$/.test(id) || /^mnA[1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'tkPrice' || id === 'tkCheck' || id === 'nbPrice' || id === 'nbVat' || id === 'tkHidden' || id === 'tkFromSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || /^cp[DO][1-5]S$/.test(id) || /^mnA[1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
       var prev = this.state[id], ov0 = this.overflowPages();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -1148,6 +1176,25 @@
         if (!on && at === '법인인감증명서 1부') this.state.attach = ex.attach || '';
       }
       if (id === 'prCorp' || id === 'reMode') this.applyState(this.state);   // 입력칸 구성이 바뀌는 선택(위임장)
+      // 12/17 납품확인서: 물품·용역을 바꾸면 품목이 예시 그대로일 때만 새 예시로(장소·계약도 예시 그대로면 함께), 단가 칸을 켜고 끄면 표를 다시 그린다
+      if (this.cfg && this.cfg.nbKind && (id === 'nbWhat' || id === 'nbPrice') && this.state[id] !== prev) {
+        if (id === 'nbWhat') {
+          var nex = this.cfg.nbEx || {}, nCur = JSON.stringify((this.state.items || []).map(function (r) { return [r.name || '', r.spec || '', Number(r.qty) || 0, r.unit || '', Number(r.price) || 0]; }));
+          var nIsEx = Object.keys(nex).some(function (g) { return JSON.stringify(nex[g].map(function (r) { return [r.name, r.spec, r.qty, r.unit, r.price || 0]; })) === nCur; });
+          var nov = this.overflowPages(), nKeep = JSON.parse(JSON.stringify(this.state));
+          if (nIsEx && nex[this.state.nbWhat]) {
+            this.state.items = JSON.parse(JSON.stringify(nex[this.state.nbWhat]));
+            var nxf = this.cfg.nbExF || {}, nnow = new Date(), nst = this.state;
+            ['nbPlace', 'nbRef'].forEach(function (f) {
+              var exV = Object.keys(nxf).map(function (g) { return F.calc.sampleText(nxf[g][f] || '', nnow); });
+              if (nxf[nst.nbWhat] && exV.indexOf(String(nst[f] || '')) >= 0) { nst[f] = F.calc.sampleText(nxf[nst.nbWhat][f] || '', nnow); this.setVal(f, nst[f]); }
+            }, this);
+          }
+          this.renderDoc();
+          if (this.overflowing() && this.overflowGrew(nov)) { this.state = nKeep; this.applyState(nKeep); }
+        }
+        this.drawRows();
+      }
       // 12/17 인수증: 넘겨받은 것을 바꾸면 품목이 다른 종류의 예시 그대로일 때만 새 종류 예시로 바꾸고, 표 머리를 다시 그린다. 단가 칸을 켜고 끄면 표를 다시 그린다
       if (this.cfg && this.cfg.tkKind && (id === 'tkWhat' || id === 'tkPrice') && this.state[id] !== prev) {
         if (id === 'tkWhat') {
@@ -1704,6 +1751,21 @@
         var kpNoUse = String(st.kpTerms || '').split('|').indexOf('nouse') >= 0;
         if (krh) krh.textContent = st.kpRetType === 'demand' || !st.kpRetDate ? '돌려줄 날을 정하지 않으면 맡긴 사람은 언제든 돌려 달라고 할 수 있습니다(민법 ' + (kpNoUse ? '제699조' : '제702조') + '). 문서에는 "맡긴 사람이 돌려 달라고 하면 즉시"로 들어갑니다.' : kpNoUse ? '날짜를 정해도 맡긴 사람은 그 전에 언제든 돌려 달라고 할 수 있습니다(민법 제698조).' : '아래 약속에서 "동의 없이 쓰지 않음"을 빼면 빌린 돈과 비슷하게 다뤄져(민법 제702조) 정한 날 전에는 돌려 달라기 어려울 수 있습니다.';
       }
+      // 12/17 납품확인서: 문제 칸·부가세 칸 열고 닫기, 안내
+      var nib = document.getElementById('nbIssueBox');
+      if (nib && this.cfg && this.cfg.nbKind) {
+        nib.style.display = st.nbCheck === 'part' ? '' : 'none';
+        var nvb = document.getElementById('nbVatBox'); if (nvb) nvb.style.display = st.nbPrice === 'on' ? '' : 'none';
+        var nsv = st.nbWhat === 'service';
+        var nih = document.getElementById('nbItemsH'); if (nih) nih.textContent = nsv ? '납품한 용역 결과물' : '납품한 물품';
+        var nwh = document.getElementById('nbWhatHelp'); if (nwh) nwh.textContent = nsv ? '외주 작업 결과물을 넘길 때 고릅니다. 내용·검수 기준 칸에 계약서나 과업지시서의 검수 기준을 그대로 옮겨 적으면 나중에 "다 했다·덜 했다" 다툼을 줄입니다.' : '납품한 물건의 이름·규격·수량을 발주서와 같은 이름으로 적습니다.';
+        var nth = document.getElementById('nbTitleHelp'); if (nth) nth.textContent = st.nbTitle === 'slip' ? '납품서는 물건과 함께 보내는 문서입니다. 받는 쪽 확인란에 서명을 받아 돌려받으면 납품확인서처럼 쓸 수 있습니다.' : '납품확인서는 납품한 쪽이 만들어 받은 쪽에 확인 서명을 받는 문서입니다. 받은 쪽이 직접 써 주는 문서는 인수증입니다.';
+        var nch = document.getElementById('nbCheckHelp');
+        if (nch) nch.innerHTML = (st.nbCheck === 'before' ? '검수 전이라도 받았다는 확인부터 받아 둘 수 있습니다. ' : st.nbCheck === 'part' ? '문제가 있는 품목과 수량, 어떻게 처리하기로 했는지(교환·재납품 등)를 적으면 문서에 그대로 들어갑니다. ' : '') +
+          (nsv
+            ? '하도급 거래에서 디자인·소프트웨어 같은 결과물을 맡겼다면 원사업자는 받으면 검사 전이라도 즉시 수령증명서를 내줘야 하고(하도급법 제8조 제2항), 정당한 사유 없이 받은 날부터 10일 안에 검사 결과를 서면으로 알리지 않으면 합격한 것으로 봅니다(제9조 제2항). 청소·경비처럼 역무를 맡긴 경우에는 이 두 조항이 적용되지 않습니다. 하도급대금은 용역 수행을 마친 날부터 60일 안에 줘야 해서(제13조 제1항) 마친 날을 정확히 적어 두세요.'
+            : '하도급 거래라면 원사업자는 물품을 받으면 검사 전이라도 즉시 수령증명서를 내줘야 하고(하도급법 제8조 제2항), 정당한 사유 없이 받은 날부터 10일 안에 검사 결과를 서면으로 알리지 않으면 합격한 것으로 봅니다(제9조 제2항). 하도급대금은 받은 날부터 60일 안에 줘야 해서(제13조 제1항) 납품일을 정확히 적어 두세요.');
+      }
       // 12/17 인수증: 차량 칸·확인한 문제·유보 문구 열고 닫기, 안내
       var tcb = document.getElementById('tkCarBox');
       if (tcb && this.cfg && this.cfg.tkKind) {
@@ -1892,6 +1954,8 @@
       // 12/17 인수증: 넘겨받은 것·단가 칸에 따라 표 머리도 다시 그린다
       var tkt = this.cfg && this.cfg.tkKind && document.getElementById('tkTable');
       if (tkt) { tkt.innerHTML = F.formEngine.takeHead(this.state) + '<tbody id="rows">' + F.formEngine.takeRows(this.state.items) + '</tbody>'; host = null; }
+      var nbt = this.cfg && this.cfg.nbKind && document.getElementById('nbTable');
+      if (nbt) { nbt.innerHTML = F.formEngine.nbHead(this.state) + '<tbody id="rows">' + F.formEngine.nbRows(this.state.items) + '</tbody>'; host = null; }
       if (host) {
         host.innerHTML = (this.docType === 'business-invoice' && this.cfg && this.cfg.depKind)
           ? F.formEngine.depositRows(this.state.items)   // 입금표: 내역·비고·금액
@@ -2445,19 +2509,21 @@
       if (sizer) sizer.innerHTML = '<div class="doc-pages">' + html + '</div>';
     },
 
-    onName: function (i, v) {
-      this.state.items[i].name = v;
-      this.renderDoc();
-    },
+    onName: function (i, v) { this.itemText(i, 'name', v); },
 
-    onSpec: function (i, v) {
-      this.state.items[i].spec = v;
-      this.renderDoc();
-    },
+    onSpec: function (i, v) { this.itemText(i, 'spec', v); },
     // 12/17 인수증 단위처럼 품목 행의 글 칸
-    onItemF: function (i, f, v) {
-      this.state.items[i][f] = v;
+    onItemF: function (i, f, v) { this.itemText(i, f, v); },
+    // 12/17 재검증: 인수증·납품확인서 표는 품명·규격이 줄을 바꿔 길어진다. 한 장을 넘기면 입력을 되돌린다
+    itemText: function (i, f, v) {
+      var it = this.state.items[i], prev = it[f], guard = this.cfg && (this.cfg.tkKind || this.cfg.nbKind), ov0 = guard ? this.overflowPages() : null;
+      it[f] = v;
       this.renderDoc();
+      if (guard && this.overflowing() && this.overflowGrew(ov0)) {
+        it[f] = prev; this.renderDoc();
+        var el = document.activeElement; if (el && el.tagName === 'INPUT') el.value = prev == null ? '' : prev;
+        this.toast('문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.');
+      }
     },
 
     onQty: function (i, el) {
@@ -2654,6 +2720,7 @@
         var who = n ? Math.min(n, 60) + '명' : String(this.state.name || '').trim().replace(/\s+/g, '');
         base = title + (who ? '_' + who : '');
       }
+      if (this.cfg.nbKind && this.state.nbTitle === 'slip') base = '납품서';   // 12/17 납품확인서 종류에서 이름을 납품서로 고른 경우
       base = base.replace(/[\\\/:*?"<>|]/g, '').trim() || this.cfg.fileName;
       if (this.cfg.tkKind) { var tkn = String(this.state.tkFromName || '').replace(/\s+\([^)]*\)\s*$/, '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return (this.state.tkWhat === 'docs' ? '서류인수증' : this.state.tkWhat === 'car' ? '차량인수증' : base) + (tkn ? '_' + tkn : ''); }   // 12/17 인수증: 번호 없음, 넘긴 쪽 이름(괄호 담당자 뺌)
       if (this.cfg.kpKind) { var kon = String(this.state.kpOwnName || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return base + (kon ? '_' + kon : ''); }   // 현금보관증: 번호 칸 없음, 맡긴 사람 이름
