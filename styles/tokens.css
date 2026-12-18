@@ -1879,6 +1879,17 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .lg-petition .pt-who .k { width: 16%; }
 .lg-petition .pt-who td { padding: 6px 12px; }
 #ptToHelp, #ptRoleHelp, #ptCaseHelp { margin-bottom: 12px; }
+/* 12/18 반성문: 탄원서 틀 + 받는 사람 첫 줄, 본문을 비우면 손으로 쓸 줄 칸 */
+.lg-reflection .rf-hi, .lg-reflection .rf-dear { font-size: 14.5px; font-weight: 600; margin: 18px 4px 0; }
+.lg-reflection .rf-body { margin-top: 12px; }
+.rf-lines { margin: 14px 4px 10px; }
+.rf-ln { height: 34px; border-bottom: 1px solid #c4c8cf; }
+.rf-gen .lg-title { margin-bottom: 26px; }
+.rf-gen .rf-dear { margin-top: 0; }
+.rf-gen .rf-lines .rf-ln { height: 36px; }
+.rf-parent { margin-top: 10px; }
+.rf-blank { display: inline-block; width: 120px; border-bottom: 1px solid #555; height: 18px; vertical-align: -4px; margin-right: 6px; }
+#rfToHelp, #rfCaseHelp, #rfAdmitHelp { margin-bottom: 12px; }
 .np-warnline { color: #b45309; font-weight: 600; }
 .pt-gap { margin-bottom: 14px; }
 /* 12/09 사고경위서 종류: 유형 체크·관련자 표·확인자 서명란 */
@@ -2196,3 +2207,4 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .nb-page .kp-date { margin-bottom: 8px; }
 .nb-page .kp-sign td, .nb-page .kp-sign th { padding: 6px 10px; }
 .nb-page .kp-to { margin-top: 8px; }
+.rf-att span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }   /* 12/18 반성문 첨부: 번호와 항목을 한 덩어리로(긴 항목은 안에서 줄바꿈) */

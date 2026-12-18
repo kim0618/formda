@@ -226,7 +226,7 @@ const SAVE_FAQ = [
 // 민감 문서(법률·노무) 안내: 법률 자문이 아님을 명시해 분쟁 리스크를 차단한다.
 // 법률형(차용증·합의서·내용증명·지불각서·위임장·프리랜서계약서) vs 노무형(근로계약서)로 문구 구분.
 const LEGAL_NOTE_LABOR = new Set(['employment-contract']);
-const LEGAL_NOTE_LEGAL = new Set(['loan', 'agreement', 'content-proof', 'payment-pledge', 'mandate', 'freelance-contract', 'apology-letter', 'incident-report', 'reason-statement', 'written-statement', 'non-punishment', 'petition', 'lease-contract', 'criminal-complaint', 'parent-consent']);
+const LEGAL_NOTE_LEGAL = new Set(['loan', 'agreement', 'content-proof', 'payment-pledge', 'mandate', 'freelance-contract', 'apology-letter', 'incident-report', 'reason-statement', 'written-statement', 'non-punishment', 'petition', 'reflection-letter', 'lease-contract', 'criminal-complaint', 'parent-consent']);
 function legalNoteHTML(tool) {
   const isLabor = LEGAL_NOTE_LABOR.has(tool.slug);
   const isLegal = LEGAL_NOTE_LEGAL.has(tool.slug);
@@ -296,6 +296,7 @@ const HOWTO_INPUT_SLUG = {
   'written-statement': '진술인 정보와 사건 일시·장소, 직접 본 사실과 확인하지 못한 부분을 나눠 입력합니다.',
   'non-punishment': '내는 곳(경찰서·공소청·법원)과 사건번호·죄명, 피해자와 상대방 정보, 처벌을 원하지 않는 이유를 입력합니다.',
   'petition': '내는 곳(경찰서·공소청·법원)과 사건번호, 피고인과 탄원인 정보를 입력하고 단락마다 질문에 답하듯 탄원 내용을 씁니다.',
+  'reflection-letter': '어디에 내는 반성문인지 고르고, 사건번호와 쓰는 사람 정보(학교·가정용은 받는 사람과 이름)를 입력한 뒤 단락마다 질문에 답하듯 본문을 씁니다.',
   'lease-contract': '직거래인지, 당사자와 빌려줄 집·상가·농지 정보, 보증금·월세·임차료, 기간과 특약을 입력합니다.',
   'meeting-minutes': '일반 회의록인지 의사록인지 고르고, 회의명·일시·장소·참석자, 안건별 논의와 결정(의사록은 출석 수와 찬성·반대·기권), 할 일을 입력합니다.',
   'field-trip': '신청서인지 결과 보고서인지 고르고, 학생 학년·반·번호와 이름, 기간·장소·학습 형태, 계획이나 체험 내용, 보호자·인솔자를 입력합니다.',

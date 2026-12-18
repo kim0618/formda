@@ -142,7 +142,7 @@
       // 선택 항목 (접기)
       '<details class="form-opt"><summary>선택 항목 (도장·통화·비고)</summary>' +
         sealBlock +
-        '<div class="field"><label>통화</label><input value="원" disabled></div>' +
+        '<div class="field"><label for="f-currencyFixed">통화</label><input id="f-currencyFixed" value="원" disabled></div>' +
         '<div class="field"><label>비고</label>' +
           '<textarea id="f-note" rows="2" placeholder="유효기간, 입금계좌 등" ' +
           'oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
@@ -362,7 +362,7 @@
   // placeholder 속성값 안의 큰따옴표가 속성을 끊지 않게(12/17 경위서 원인 칸 '"확인 중"' 잘림)
   function phq(t) { return String(t == null ? '' : t).replace(/"/g, '&quot;'); }
   function lf(id, label, ph, type) {
-    return '<div class="field"><label>' + label + '</label><input id="f-' + id + '"' +
+    return '<div class="field"><label for="f-' + id + '">' + label + '</label><input id="f-' + id + '"' +
       (type ? ' type="' + type + '"' : '') + (ph ? ' placeholder="' + phq(ph) + '"' : '') +
       ' oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>';
   }
@@ -1263,6 +1263,87 @@
         '<li>스토킹, 특수폭행, 폭행치상, 상해, 성범죄는 처벌불원서를 내도 <b>사건이 끝나지 않습니다</b>.</li>' +
       '</ul></div>';
   }
+  // 12/18 반성문(reflection-letter): 종류 court(수사·재판 제출용, 탄원서 틀) / general(학교·가정용).
+  // 근거 ~/notes/formda-reflection/법령조사_1218.md, 서식조사_1218.md. 완성 예문 없음(질문형 안내만), 본문을 비우면 손으로 쓸 줄 칸이 나온다
+  var RF_PARAS = {
+    court: [
+      ['rfP1', '무엇을 잘못했나요?', '언제, 어디서, 무엇을 했는지 사실대로 적어 보세요. 변명처럼 들리는 이유는 빼는 것이 좋습니다.'],
+      ['rfP2', '피해자에게 드리는 사과 (피해자가 없으면 비워 두세요)', '누구에게 어떤 피해를 주었는지 알고 있다는 것을 담아 사과해 보세요.'],
+      ['rfP3', '피해를 회복하려고 한 일', '합의, 변상, 공탁처럼 실제로 한 일만 언제 했는지와 함께 적어 보세요. 아직 한 일이 없으면 비워 두세요.'],
+      ['rfP4', '다시 하지 않으려고 실제로 한 일', '차량 처분, 상담·치료, 생활 습관을 바꾼 일처럼 이미 한 일을 언제 했는지와 함께 적어 보세요.'],
+      ['rfP5', '앞으로의 생활과 다짐', '가족·일·생활에서 무엇을 어떻게 바꿀지 구체적으로 적어 보세요.'],
+    ],
+    general: [
+      ['rfG1', '무엇을 잘못했나요?', '언제, 무엇을 했는지 있었던 그대로 적어 보세요.'],
+      ['rfG2', '그때 왜 그랬는지 돌아보기', '핑계가 아니라, 그때 내 마음이나 행동에서 무엇이 문제였는지 적어 보세요.'],
+      ['rfG3', '상대는 어떤 마음이었을까요?', '내 행동 때문에 누가 어떤 마음이 들었을지 생각해 보세요.'],
+      ['rfG4', '앞으로 이렇게 하겠습니다', '"다시는 안 그러겠습니다"보다 무엇을 어떻게 바꿀지 하나씩 적어 보세요.'],
+    ],
+  };
+  function reflectionForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var gen = cfg.rfKind === 'general', paras = RF_PARAS[gen ? 'general' : 'court'];
+    var body = '<div class="form-sec"><h2>반성하는 내용</h2>' +
+      '<p class="field-help pt-gap">질문에 답하듯 <b>직접 겪고 생각한 것</b>을 적으세요. 빈 칸은 문서에서 빠지고, 모두 비우면 손으로 쓸 줄 칸이 나옵니다. 인터넷 예문을 옮긴 글은 진심으로 읽히기 어려워 폼다는 예문을 넣지 않습니다. 본문은 한 장에 들어가도록 되어 있습니다.</p>' +
+      paras.map(function (p) {
+        return '<div class="field"><label id="' + p[0] + 'Label" for="f-' + p[0] + '">' + p[1] + '</label><textarea id="f-' + p[0] + '" rows="3" placeholder="' + phq(p[2]) + '" oninput="Formda.app.onField(\'' + p[0] + '\', this.value)"></textarea></div>';
+      }).join('') +
+      (gen
+        ? '<div class="field"><label for="f-rfGClose">맺음 문장 (선택)</label><input id="f-rfGClose" placeholder="비우면 맺음 문장 없이 끝납니다." oninput="Formda.app.onField(\'rfGClose\', this.value)"></div>'
+        : '<div class="field"><label for="f-rfClose">맺음 문장 (선택)</label><input id="f-rfClose" placeholder="비우면 표준 문장이 들어갑니다." oninput="Formda.app.onField(\'rfClose\', this.value)"></div>') +
+      '</div>';
+    if (gen) {
+      return '' +
+        '<div class="form-sec"><h2>누구에게 쓰나요</h2>' +
+          lf('rfDear', '받는 사람', '예: 담임 선생님께 / 엄마에게') +
+          '<p class="field-help">문서 맨 위 첫 줄에 그대로 들어갑니다. 회사에 내는 반성문이라면 <a href="/tools/apology-letter.html">시말서</a>로 만드는 것이 맞습니다.</p>' +
+        '</div>' +
+        '<div class="form-sec"><h2>쓰는 사람</h2>' +
+          '<div class="row2">' + lf('rfWho', '소속 (선택)', '예: 3학년 2반 15번') + lf('rfName', '이름', '김하늘') + '</div>' +
+          sealField(cfg, '서명 이미지 (선택)') +
+        '</div>' +
+        body +
+        '<div class="form-sec"><h2>날짜와 확인란</h2>' +
+          lf('date', '작성일자', '', 'date') +
+          '<div class="aw-chips small np-chips">' + pick('rfParent', 'on', '보호자 확인란 넣기') + '</div>' +
+          '<p class="field-help">학교에서 보호자 확인을 받아 오라고 했을 때 넣습니다. 학교에서는 교육부 「교원의 학생생활지도에 관한 고시」에 따라 "성찰하는 글쓰기"라는 이름으로 쓰게 하기도 합니다.</p>' +
+        '</div>';
+    }
+    return '' +
+      '<div class="form-sec"><h2>어디에 내나요</h2>' +
+        '<div class="aw-chips small">' + pick('rfTo', 'police', '경찰서 (수사 중)') + pick('rfTo', 'spo', '공소청 (송치 후)') + pick('rfTo', 'court', '법원 (재판 중)') + '</div>' +
+        '<p class="field-help" id="rfToHelp"></p>' +
+        '<div class="row2">' + lf('rfAgency', '기관 이름', '서울○○지방법원') + '<div class="field"><label id="rfDeptLabel" for="f-rfDept">재판부 (선택)</label><input id="f-rfDept" placeholder="제○형사단독" oninput="Formda.app.onField(\'rfDept\', this.value)"></div></div>' +
+        '<p class="field-help np-warnline" id="rfAgWarn" style="display:none"></p>' +
+        '<div class="row2"><div class="field"><label id="rfCaseLabel" for="f-rfCaseNo">사건번호</label><input id="f-rfCaseNo" placeholder="2026고단1234" oninput="Formda.app.onField(\'rfCaseNo\', this.value)"></div>' + lf('rfCrime', '죄명 (선택)', '예: 도로교통법위반(음주운전)') + '</div>' +
+        '<p class="field-help" id="rfCaseHelp"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2 id="rfWhoH">피고인 (쓰는 사람)</h2>' +
+        '<div class="row2">' + lf('rfName', '성명', '이준호') + lf('rfBirth', '생년월일', '', 'date') + '</div>' +
+        lf('rfAddr', '주소 (선택)', '서울시 ...') +
+        lf('rfTel', '연락처 (선택)', '010-0000-0000') +
+        sealField(cfg, '도장·서명 이미지 (선택)') +
+      '</div>' +
+      '<div class="form-sec"><h2>혐의를 인정하나요</h2>' +
+        '<div class="aw-chips small np-chips">' + pick('rfAdmit', 'yes', '모두 인정해요') + pick('rfAdmit', 'part', '다투는 부분이 있어요') + '</div>' +
+        '<p class="field-help" id="rfAdmitHelp"></p>' +
+      '</div>' +
+      body +
+      '<div class="form-sec"><h2>함께 낼 자료 (선택)</h2>' +
+        '<div class="aw-chips small">' + multi('rfAtt', 'agr', '합의서') + multi('rfAtt', 'npl', '처벌불원서') + multi('rfAtt', 'dep', '공탁서 사본') + multi('rfAtt', 'car', '차량 처분 서류 사본') +
+          multi('rfAtt', 'trt', '상담·치료 확인서') + multi('rfAtt', 'drv', '대리운전·대중교통 이용 내역') + multi('rfAtt', 'edu', '특별교통안전 의무교육 이수증') + multi('rfAtt', 'edu2', '특별교통안전 권장교육 이수증 (대상자만)') + '</div>' +
+        '<p class="field-help pt-gap">고른 것은 문서 아래 첨부 목록에 들어갑니다. 실제로 갖고 있는 자료만 고르세요. 음주운전으로 면허가 정지된 기간 중이거나 취소처분 뒤 면허를 다시 받으려는 사람은 특별교통안전 <b>의무교육</b>을 받아야 합니다(도로교통법 제73조 제2항). <b>권장교육</b>(같은 조 제3항)은 정지처분으로 의무교육을 마친 사람처럼 법에 정한 대상이 1년 안에 받은 적이 없을 때 신청할 수 있고, 면허 취소로 의무교육을 받는 경우는 대상이 아닙니다. 본문에서도 둘을 구분해 적으세요.</p>' +
+        lf('rfAttEtc', '그 밖의 첨부 (선택)', '예: 금주 모임 참석 확인서 1부') +
+        lf('date', '작성일자', '', 'date') +
+      '</div>' +
+      '<div class="form-sec"><h2>내기 전에 꼭 확인하세요</h2><ul class="np-warn">' +
+        '<li>반성문은 수사기관과 법원이 처분이나 형을 정할 때 참고하는 자료입니다(법원은 형법 제51조의 "범행 후의 정황" 등을 참작). <b>결과를 보장하지 않습니다</b>. 양형기준은 "진지한 반성"을 범행을 인정한 구체적 경위, 피해 회복이나 재범 방지를 위한 자발적 노력 등을 따져 판단하므로, 같은 글을 여러 번 내기보다 실제로 한 일을 적는 것이 중요합니다.</li>' +
+        '<li>반성문도 증거로 쓰일 수 있는 서류입니다. <b>다투는 부분이 있으면</b> 내기 전에 변호인과 상의하세요.</li>' +
+        '<li>손으로 써야 한다는 규정은 없습니다. 출력해서 내도 되고, 종이로 낼 때는 이름 옆에 <b>직접 서명하거나 날인</b>하세요. 서명 이미지를 넣어 출력한 것이 서명으로 인정되는지는 확인된 근거가 없습니다.</li>' +
+        '<li>사과하거나 합의하려는 연락도 피해자가 원하지 않으면 멈추세요. 괴롭힘이나 압박이 되면 형이 무거워질 수 있습니다.</li>' +
+      '</ul></div>';
+  }
   // 12/09 탄원서(선처·엄벌). 틀 = 법원 [형사] 탄원서(사건·피고인·탄원인·날짜·서명·받는 곳). 본문은 단락별 질문형 안내만(완성 예문 없음)
   var PT_PARAS = {
     lenient: [
@@ -2068,6 +2149,7 @@
     if (cfg.variant === 'complaint') return complaintForm(cfg);
     if (cfg.variant === 'nonpros') return nonprosForm(cfg);
     if (cfg.variant === 'petition') return petitionForm(cfg);
+    if (cfg.variant === 'reflection') return reflectionForm(cfg);
     if (cfg.variant === 'pledge') {
       return '' +
         '<div class="form-sec"><h2>채권자 (받는 사람)</h2>' +

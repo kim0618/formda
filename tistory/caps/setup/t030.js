@@ -1,5 +1,5 @@
-set('f-crName','윤가람'); set('f-crId',''); set('f-crAddr','서울특별시 ○○구 ○○로 12'); set('f-crTel','010-0000-0000');
-set('f-dbName','정태오'); set('f-dbId',''); set('f-dbAddr','서울특별시 ○○구 ○○로 34'); set('f-dbTel','010-0000-0001');
+set('f-crName','고은비'); set('f-crId',''); set('f-crAddr','서울특별시 ○○구 ○○로 12'); set('f-crTel','010-0000-0000');
+set('f-dbName','마준서'); set('f-dbId',''); set('f-dbAddr','서울특별시 ○○구 ○○로 34'); set('f-dbTel','010-0000-0001');
 set('f-amount','1,800,000');
 set('f-debtReason','2026년 12월 5일 아파트 주차장 접촉사고로 생긴 채권자 차량 수리비');
 set('f-dueDate','2027년 1월부터 6월까지 매월 25일, 6회');

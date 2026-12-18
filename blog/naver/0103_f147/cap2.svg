@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="40" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">문태식씨 탄원서, 고치기 전과 뒤</text>
+<text x="340" y="62" font-size="12" fill="#6b7280" text-anchor="middle">12월 8일에 고친 세 곳</text>
+<rect x="30" y="80" width="300" height="290" rx="8" fill="#fff" stroke="#d1d5db"/>
+<text x="180" y="106" font-size="14" font-weight="800" fill="#6b7280" text-anchor="middle">12월 6일 초안</text>
+<text x="48" y="140" font-size="12" font-weight="700" fill="#6b7280">관계 칸</text>
+<rect x="48" y="148" width="264" height="30" rx="5" fill="#f3f4f6"/><text x="60" y="168" font-size="12.5" fill="#1a1a2e">가족</text>
+<text x="48" y="206" font-size="12" font-weight="700" fill="#6b7280">본문 첫 줄</text>
+<rect x="48" y="214" width="264" height="30" rx="5" fill="#f3f4f6"/><text x="60" y="234" font-size="12.5" fill="#1a1a2e">저는 정민석의 가족입니다</text>
+<text x="48" y="272" font-size="12" font-weight="700" fill="#6b7280">첨부</text>
+<rect x="48" y="280" width="264" height="30" rx="5" fill="#f3f4f6"/><text x="60" y="300" font-size="12.5" fill="#1a1a2e">문태식 본인 가족관계증명서</text>
+<text x="180" y="346" font-size="11.5" fill="#b91c1c" text-anchor="middle">증명서에 사위 이름이 나오지 않음</text>
+<rect x="350" y="80" width="300" height="290" rx="8" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+<text x="500" y="106" font-size="14" font-weight="800" fill="#4f46e5" text-anchor="middle">12월 8일 고친 뒤</text>
+<text x="368" y="140" font-size="12" font-weight="700" fill="#4f46e5">관계 칸</text>
+<rect x="368" y="148" width="264" height="48" rx="5" fill="#eef2ff"/><text x="380" y="167" font-size="12.5" fill="#1a1a2e">피고인의 장인</text><text x="380" y="186" font-size="12" fill="#1a1a2e">(피고인 배우자 문소연의 아버지)</text>
+<text x="368" y="224" font-size="12" font-weight="700" fill="#4f46e5">본문 첫 줄</text>
+<rect x="368" y="232" width="264" height="30" rx="5" fill="#eef2ff"/><text x="380" y="252" font-size="12.5" fill="#1a1a2e">저는 피고인 정민석의 장인입니다</text>
+<text x="368" y="290" font-size="12" font-weight="700" fill="#4f46e5">그 밖의 첨부</text>
+<rect x="368" y="298" width="264" height="48" rx="5" fill="#eef2ff"/><text x="380" y="317" font-size="12" fill="#1a1a2e">문소연(피고인의 배우자)</text><text x="380" y="336" font-size="12" fill="#1a1a2e">가족관계증명서 1부</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="40" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">탄원서 가족관계증명서, 누구 것을 떼나</text>
+<text x="340" y="62" font-size="12" fill="#6b7280" text-anchor="middle">장인과 사위 사이는 중간에 있는 딸의 증명서에 둘이 같이 나옵니다</text>
+<rect x="30" y="80" width="300" height="260" rx="8" fill="#fff" stroke="#d1d5db"/>
+<text x="180" y="106" font-size="13.5" font-weight="800" fill="#374151" text-anchor="middle">장인 문태식의 가족관계증명서</text>
+<line x1="46" y1="118" x2="314" y2="118" stroke="#e5e7eb"/>
+<text x="52" y="146" font-size="12" fill="#6b7280">본인</text><text x="130" y="146" font-size="12.5" font-weight="700" fill="#1a1a2e">문태식</text>
+<text x="52" y="176" font-size="12" fill="#6b7280">부모</text><text x="130" y="176" font-size="12.5" fill="#1a1a2e">문태식의 부모</text>
+<text x="52" y="206" font-size="12" fill="#6b7280">배우자</text><text x="130" y="206" font-size="12.5" fill="#1a1a2e">문태식의 아내</text>
+<text x="52" y="236" font-size="12" fill="#6b7280">자녀</text><text x="130" y="236" font-size="12.5" fill="#1a1a2e">문소연</text>
+<rect x="46" y="262" width="268" height="58" rx="6" fill="#fef2f2"/>
+<text x="180" y="286" font-size="12.5" font-weight="700" fill="#b91c1c" text-anchor="middle">사위 정민석은 나오지 않음</text>
+<text x="180" y="306" font-size="11.5" fill="#6b7280" text-anchor="middle">딸의 배우자라서</text>
+<rect x="350" y="80" width="300" height="260" rx="8" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+<text x="500" y="106" font-size="13.5" font-weight="800" fill="#4f46e5" text-anchor="middle">딸 문소연의 가족관계증명서</text>
+<line x1="366" y1="118" x2="634" y2="118" stroke="#e0e7ff"/>
+<text x="372" y="146" font-size="12" fill="#6b7280">본인</text><text x="450" y="146" font-size="12.5" font-weight="700" fill="#1a1a2e">문소연</text>
+<text x="372" y="176" font-size="12" fill="#6b7280">부</text><text x="450" y="176" font-size="12.5" font-weight="700" fill="#4f46e5">문태식 (탄원인)</text>
+<text x="372" y="206" font-size="12" fill="#6b7280">배우자</text><text x="450" y="206" font-size="12.5" font-weight="700" fill="#4f46e5">정민석 (피고인)</text>
+<text x="372" y="236" font-size="12" fill="#9ca3af">모, 자녀</text><text x="450" y="236" font-size="12" fill="#9ca3af">특정증명서로 빼고 뗌</text>
+<rect x="366" y="262" width="268" height="58" rx="6" fill="#eef2ff"/>
+<text x="500" y="286" font-size="12.5" font-weight="700" fill="#3730a3" text-anchor="middle">한 장에 두 사람이 같이 나옴</text>
+<text x="500" y="306" font-size="11.5" fill="#4b5563" text-anchor="middle">아버지와 배우자만 골라서 뗐습니다</text>
+<text x="340" y="374" font-size="12.5" fill="#4b5563" text-anchor="middle">중간에 있는 사람이 양쪽과 부모·자녀나 배우자 사이면 그 사람의 증명서를 뗍니다</text>
+<text x="340" y="394" font-size="11.5" fill="#6b7280" text-anchor="middle">가족관계의 등록 등에 관한 법률 제15조 제2항, 규칙 제21조의2 제2항</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

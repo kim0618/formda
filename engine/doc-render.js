@@ -2520,6 +2520,96 @@
       '<div class="np-recv">' + esc(ptRecv(s)) + '</div>' +
     '</div>';
   }
+  // ===== 12/18 반성문(court: 수사·재판 제출용 / general: 학교·가정용) =====
+  // court 틀 = 탄원서와 같은 사건·작성자 표 → 본문 → 첨부 → 날짜 → 서명 → 받는 곳. 받는 곳은 법원 "○○지방법원 제○형사단독 귀중"(서식조사 1218 예시),
+  // 경찰·공소청은 탄원서와 같은 "○○경찰서장 귀하"·"○○지방공소청장 귀하". 본문은 사용자가 쓴 단락만, 모두 비우면 손으로 쓸 줄 칸.
+  // 다투는 부분이 있으면(rfAdmit=part) 범행을 인정하는 표준 문장을 넣지 않는다(형소법 313조, 법령조사 1218 8번)
+  function rfOfLabel(s) { return s.rfTo === 'court' || !s.rfTo ? '피고인' : '피의자'; }
+  // 기관 이름이 어느 단계 기관인지(받는 말·장은 떼고 본다). 모르면 ''
+  function rfAgKind(ag) {
+    var a = String(ag || '').trim().replace(/\s*(귀하|귀중)$/, '').replace(/(서|청|대|소|원)장$/, '$1').trim();
+    if (/(경찰서|경찰청|지구대|파출소)$/.test(a)) return 'police';
+    if (/(공소청|검찰청|지청)$/.test(a)) return 'spo';
+    if (/(법원|지원|지법)$/.test(a)) return 'court';
+    return '';
+  }
+  function rfRecv(s) {
+    var raw = String(s.rfAgency || '').trim(), dept = String(s.rfDept || '').trim(), to = s.rfTo || 'court';
+    var ag = raw.replace(/\s*(귀하|귀중)$/, '').trim();
+    if (to === 'court') return /(법원장|지원장)$/.test(ag) ? ag + ' 귀하' : (ag || '○○지방법원') + (dept && ag.indexOf(dept) < 0 ? ' ' + dept : '') + ' 귀중';
+    if (/(귀하|귀중)$/.test(raw)) return raw;
+    if (/(서장|청장|대장|소장)$/.test(ag)) return ag + ' 귀하';
+    if (!ag) return to === 'spo' ? '○○지방공소청장 귀하' : '○○경찰서장 귀하';
+    if (to === 'police') return /(경찰서|경찰청|지구대|파출소)$/.test(ag) ? ag + '장 귀하' : ag + ' 귀하';
+    return /(공소청|지청)$/.test(ag) ? ag + '장 귀하' : ag + ' 귀하';   // 지방검찰청의 장은 검사장이라 "검찰청장"을 만들지 않는다
+  }
+  var RF_ATT = { agr: '합의서', npl: '처벌불원서', dep: '공탁서 사본', car: '차량 처분 서류 사본', trt: '상담·치료 확인서', drv: '대리운전·대중교통 이용 내역', edu: '특별교통안전 의무교육 이수증', edu2: '특별교통안전 권장교육 이수증' };
+  // 직접 적은 첨부: 줄바꿈이나 괄호 밖 쉼표로 나누고, 앞에 붙인 번호(1. / 1) / ①)는 뗀다
+  function rfSplitEtc(t) {
+    var out = [], cur = '', d = 0;
+    String(t || '').split('').forEach(function (ch) {
+      if (ch === '(' || ch === '（') d++; else if ((ch === ')' || ch === '）') && d > 0) d--;
+      if (ch === '\n' || ((ch === ',' || ch === '，') && d === 0)) { out.push(cur); cur = ''; } else cur += ch;
+    });
+    out.push(cur);
+    return out.map(function (x) { return x.trim().replace(/^(\d+[.)]|[①-⑳])\s*/, '').trim(); }).filter(Boolean);
+  }
+  // 칩 항목에는 "1부"를 붙이고, 직접 적은 항목은 수량이 없으면 "1부"를 붙인다. 같은 서류(수량·공백 무시)는 한 번만
+  function rfAttachList(s) {
+    var a = [], seen = {}, Q = /\d+\s*(부|매|장|개|건|통)$/, key = function (x) { return x.replace(/\s*\d+\s*(부|매|장|개|건|통)?$/, '').replace(/\s+/g, ''); };
+    // 칩과 같은 서류를 수량까지 적었으면 그 수량으로 바꾼다. 띄어 쓴 숫자로 끝나면(주민등록등본 2) "부"를 붙인다
+    var add = function (x, typed) {
+      var k = key(x); if (!k) return;
+      var v = Q.test(x) ? x : /\s\d+$/.test(x) ? x + '부' : x + ' 1부';
+      if (seen[k] === undefined) { seen[k] = a.length; a.push(v); } else if (typed && Q.test(x)) a[seen[k]] = v;
+    };
+    String(s.rfAtt || '').split('|').forEach(function (k) { if (RF_ATT[k]) add(RF_ATT[k]); });
+    rfSplitEtc(s.rfAttEtc).forEach(function (x) { add(x, true); });
+    return a;
+  }
+  function rfLines(n) { var h = ''; for (var i = 0; i < n; i++) h += '<div class="rf-ln"></div>'; return '<div class="rf-lines">' + h + '</div>'; }
+  function rfCaseText(s) {
+    var caseNo = String(s.rfCaseNo || '').trim(), crime = String(s.rfCrime || '').trim();
+    if (s.rfTo === 'court' || !s.rfTo) return [caseNo, crime].filter(Boolean).map(esc).join('　') || '&nbsp;';
+    return (crime ? esc(crime) + (/사건$/.test(crime) ? '' : ' 사건') : '　　　　') + (caseNo ? '　(' + (s.rfTo === 'spo' ? '사건번호 ' : '접수번호 ') + esc(caseNo) + ')' : '');
+  }
+  function renderReflection(state, cfg) {
+    var s = state;
+    if (cfg.rfKind === 'general') {
+      var gp = ['rfG1', 'rfG2', 'rfG3', 'rfG4'].map(function (k) { return String(s[k] || '').trim(); }).filter(Boolean);
+      var gc = String(s.rfGClose || '').trim(), dear = String(s.rfDear || '').trim(), who = String(s.rfWho || '').trim();
+      return '<div class="lg-page lg-reflection rf-gen">' +
+        '<div class="lg-title">반　성　문</div>' +
+        (dear ? '<div class="rf-dear">' + esc(dear) + '</div>' : '') +
+        (gp.length ? '<div class="pt-body rf-body">' + gp.concat(gc ? [gc] : []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' : rfLines(18)) +
+        '<div class="lg-date">' + (s.date ? korDate(s.date) : blankDate()) + '</div>' +
+        '<div class="lg-signline">' + (who ? esc(who) + '　' : '') + '<span class="lg-sign">' + vOr(s.rfName) + (cfg.showSeal && s.sealImg ? sealHTML(s, cfg) : '<span class="np-sg">(서명)</span>') + '</span></div>' +
+        (s.rfParent === 'on' ? '<div class="lg-signline rf-parent">보호자 확인　<span class="lg-sign"><span class="rf-blank"></span><span class="np-sg">(서명)</span></span></div>' : '') +
+      '</div>';
+    }
+    var of = rfOfLabel(s), court = s.rfTo === 'court' || !s.rfTo;
+    var rows = [['사　　건', rfCaseText(s)]];
+    if (String(s.rfDept || '').trim()) rows.push([court ? '재 판 부' : '담　　당', esc(s.rfDept)]);
+    var who2 = '<tr><td class="k">성　　명</td><td>' + vOr(s.rfName) + '</td><td class="k">생년월일</td><td>' + lgDate(s.rfBirth) + '</td></tr>' +
+      (String(s.rfAddr || '').trim() ? '<tr><td class="k">주　　소</td><td colspan="3">' + esc(s.rfAddr) + '</td></tr>' : '') +
+      (String(s.rfTel || '').trim() ? '<tr><td class="k">연 락 처</td><td colspan="3">' + esc(s.rfTel) + '</td></tr>' : '');
+    var paras = ['rfP1', 'rfP2', 'rfP3', 'rfP4', 'rfP5'].map(function (k) { return String(s[k] || '').trim(); }).filter(Boolean);
+    var hi = court ? '존경하는 재판장님께' : s.rfTo === 'spo' ? '존경하는 검사님께' : '담당 수사관님께';
+    var open = s.rfAdmit === 'part' ? '저는 위 사건과 관련하여 반성하는 마음으로 이 글을 올립니다.' : '저는 위 사건에서 제가 저지른 잘못을 인정하고, 깊이 반성하는 마음으로 이 글을 올립니다.';
+    var close = String(s.rfClose || '').trim() || (s.rfAdmit === 'part' ? '끝까지 읽어 주셔서 감사합니다.' : '다시는 같은 잘못을 저지르지 않겠습니다. 끝까지 읽어 주셔서 감사합니다.');
+    var att = rfAttachList(s);
+    return '<div class="lg-page lg-petition lg-reflection">' +
+      '<div class="lg-title">반　성　문</div>' +
+      '<table class="lg-terms pt-case"><tbody>' + lgRows(rows) + '</tbody></table>' +
+      '<div class="pt-h">' + of.split('').join(' ') + '</div><table class="lg-terms pt-case pt-who"><tbody>' + who2 + '</tbody></table>' +
+      '<div class="rf-hi">' + hi + '</div>' +
+      (paras.length ? '<div class="pt-body rf-body">' + [open].concat(paras, [close]).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' : rfLines(att.length ? 12 : 14)) +
+      (att.length ? '<div class="np-att rf-att">첨부　' + att.map(function (x, i) { return '<span>' + (i + 1) + '. ' + esc(x) + '</span>'; }).join('　') + '</div>' : '') +
+      '<div class="lg-date">' + (s.date ? korDate(s.date) : blankDate()) + '</div>' +
+      '<div class="lg-signline">' + of + '　<span class="lg-sign">' + vOr(s.rfName) + (cfg.showSeal && s.sealImg ? sealHTML(s, cfg) : '<span class="np-sg">(서명 또는 날인)</span>') + '</span></div>' +
+      '<div class="np-recv">' + esc(rfRecv(s)) + '</div>' +
+    '</div>';
+  }
   // ===== 12/09 주택임대차계약서(전세·월세) + 무상임대차(사용대차) =====
   // 전세·월세 = 법무부 주택임대차표준계약서(2023.10.6. 개정, 공공누리 제1유형, 원본 ~/notes/formda-realestate/housing.pdf) 조항·특약·별지 문구 그대로.
   // 폼다가 바꾼 곳: ① 직거래면 제12조(중개보수)·제13조(확인설명서 교부)·개업공인중개사 칸을 빼고 맺음 문장에서 개업공인중개사를 뺌,
@@ -3249,6 +3339,7 @@
       return '<div class="doc-pages">' + tpp.map(function (h) { return pageEl(h); }).join('') + '</div>';
     }
     else if (cfg.variant === 'minutes') inner = renderMinutes(state, cfg);
+    else if (cfg.variant === 'reflection') inner = renderReflection(state, cfg);
     else if (cfg.variant === 'contentproof' && cfg.nzKind) {
       // 12/14 층간소음: 기록이 많으면 붙임 둘째 장. 썸네일은 첫 장만
       var nzp = renderNoiseProof(state, cfg, opts);
@@ -3752,6 +3843,7 @@
     pcAge: pcAge,   // 부모 동의서: 만 나이(입력칸 안내와 같은 값)
     NZ_TYPE: NZ_TYPE, NZ_DONE: NZ_DONE, NZ_ASK: NZ_ASK, NZ_ASK_SHORT: NZ_ASK_SHORT, NZ_BODY: NZ_BODY, nzDayNight: nzDayNight,   // 12/14 층간소음
     mnNum: mnNum,     mnQuorumNums: function (s) { return { T: mnNum(s.mnTotal), P: mnNum(s.mnPresent) }; }, mnVoteSum: mnVoteSum, mnPeople: mnPeople, mnSignList: mnSignList,   // 회의록: 입력칸 경고
+    rfAgKind: rfAgKind,   // 12/18 반성문: 기관 이름의 단계 판정(제출처 바꿀 때·경고)
     tpWeekdays: tpWeekdays,   // 체험학습: 평일 수(입력칸 안내)
     lsFmTerm: lsFmTerm,   // 농지 임대차: 기간 "( )년" 계산(입력칸 안내와 같은 값)
     LS_SH_REGION: LS_SH_REGION, lsShConv: lsShConv,   // 12/16 상가 임대차: 환산보증금·지역 기준(입력칸 안내와 같은 값)

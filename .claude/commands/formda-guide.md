@@ -171,6 +171,7 @@ date +"%Y-%m-%d (%a) u=%u"   # u: 1=월 2=화 3=수 4=목 5=금 6=토 7=일
 - [x] 임대차계약서 (2026-12-15 화, 사용자 지정 일정, `lease-contract-checklist`, 요건·체크리스트형·FAQ4·리스크 환기·법적 장치 표+서류 표+근저당·보증금 합계 막대 SVG+특약 문장 표+잔금 날 번호 목록+농지 절(?kind=farm), 축 실측 "전세계약 주의사항" 12,767(1월 26,870)·"월세계약 주의사항" 1,222·"전세계약서 특약" 479(`~/tools/kwsound/runs/formda-20261215-leaseguide/`))
 - [x] 교외체험학습 (2026-12-14 월, 새 도구 `field-trip` 같은 날, `how-to-write-field-trip-report`, 비교형·FAQ5·정의 직격·일정 나열 대 배운 것 비교표+학년별 예시 표+나이스 제출 분기 SVG, 축 실측 "교외체험학습 보고서 예시" 1,460(5월 3,890)·"나이스 체험학습 보고서" 974·"제주도 체험학습 보고서" 868(`~/tools/kwsound/runs/formda-20261214-trip/`))
 - [x] 회의록 (2026-12-16 수, 새 도구 `meeting-minutes` 같은 날, `how-to-write-meeting-minutes`, 전략·관점형·FAQ6·상황 던지기·아쉬운 문장 대 고친 문장 표+팀 회의록 대 의사록 표+할 일 점검 순환 SVG, 축 실측 "회의록 작성법" 1,238(3월 1,860)·"회의록 예시" 207(`~/tools/kwsound/runs/formda-20261216-minutes/`))
+- [x] 반성문 (2026-12-18 금, 새 도구 `reflection-letter` 같은 날, `how-to-write-reflection-letter`, 단계 워크스루형·FAQ5·통념 반박·5단계 세로 흐름 SVG+음주운전 자료 성격 구분 표+받는 곳 번호 목록, 축 실측 "반성문 쓰는법" 1,878(12월 2,800)·"음주운전 반성문 예시" 741·"엄마반성문" 473(`~/tools/kwsound/runs/formda-20261218-reflection/`))
 
 - 작성유형·도입부·FAQ 개수는 회차마다 "직전 2편과 다르게" 규칙으로 그때 정한다(직전 2편 = `how-to-write-alba-resume` 전략형·FAQ5, `how-to-choose-pdf-tool` 허브형·FAQ4).
 - 경위 문서 5종(2~6회차)은 서로 문장이 겹치기 쉽다. 가이드끼리 본문 중복 검사를 한다.

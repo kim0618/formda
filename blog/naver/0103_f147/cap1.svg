@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="40" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">선처 탄원서 양식, 관계가 들어가는 자리</text>
+<text x="340" y="62" font-size="12" fill="#6b7280" text-anchor="middle">법원 서식에는 관계 칸이 없고, 폼다는 두 군데에 나눠 둡니다</text>
+<rect x="30" y="80" width="250" height="290" rx="8" fill="#fff" stroke="#d1d5db"/>
+<text x="155" y="106" font-size="13.5" font-weight="800" fill="#374151" text-anchor="middle">법원 [형사] 탄원서 서식</text>
+<line x1="46" y1="118" x2="264" y2="118" stroke="#e5e7eb"/>
+<text x="50" y="146" font-size="12.5" fill="#1a1a2e">사건</text>
+<text x="50" y="174" font-size="12.5" fill="#1a1a2e">피고인</text>
+<text x="50" y="202" font-size="12.5" fill="#1a1a2e">날짜</text>
+<text x="50" y="230" font-size="12.5" fill="#1a1a2e">탄원인 (서명 또는 날인)</text>
+<text x="50" y="258" font-size="12.5" fill="#1a1a2e">법원 귀중</text>
+<rect x="46" y="290" width="218" height="58" rx="6" fill="#f3f4f6"/>
+<text x="155" y="314" font-size="12.5" font-weight="700" fill="#6b7280" text-anchor="middle">관계 칸 없음</text>
+<text x="155" y="334" font-size="11.5" fill="#6b7280" text-anchor="middle">본문 안에서 밝혀야 합니다</text>
+<rect x="300" y="80" width="350" height="290" rx="8" fill="#fff" stroke="#c7d2fe"/>
+<text x="475" y="106" font-size="13.5" font-weight="800" fill="#4f46e5" text-anchor="middle">폼다 탄원서</text>
+<line x1="316" y1="118" x2="634" y2="118" stroke="#e0e7ff"/>
+<circle cx="330" cy="146" r="11" fill="#4f46e5"/><text x="330" y="150.5" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">1</text>
+<text x="350" y="151" font-size="13" font-weight="800" fill="#1a1a2e">탄원인 칸 "피고인과의 관계"</text>
+<text x="350" y="173" font-size="11.5" fill="#4b5563">문서 탄원인 표의 "관계" 줄에 들어갑니다</text>
+<text x="350" y="191" font-size="11.5" fill="#4b5563">경찰·공소청에 있으면 "피의자와의 관계"</text>
+<rect x="350" y="200" width="270" height="26" rx="5" fill="#eef2ff"/>
+<text x="362" y="218" font-size="11.5" fill="#3730a3">관계를 한 줄로 적는 자리</text>
+<circle cx="330" cy="262" r="11" fill="#4f46e5"/><text x="330" y="266.5" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">2</text>
+<text x="350" y="267" font-size="13" font-weight="800" fill="#1a1a2e">탄원 내용 첫 단락 "어떤 사이인가요?"</text>
+<text x="350" y="289" font-size="11.5" fill="#4b5563">언제부터, 얼마나 자주,</text>
+<text x="350" y="307" font-size="11.5" fill="#4b5563">어떤 자리에서 알고 지냈는지</text>
+<rect x="350" y="318" width="270" height="26" rx="5" fill="#eef2ff"/>
+<text x="362" y="336" font-size="11.5" fill="#3730a3">얼마나 가까운 사이인지 설명하는 자리</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>
