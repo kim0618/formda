@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">품의서 양식에서 직접 판단하는 칸</text>
+<text x="340" y="68" font-size="12" fill="#6b7280" text-anchor="middle">진하게 칠한 세 칸 말고는 정보를 옮기거나 자동으로 채워집니다</text>
+<g font-size="13">
+<rect x="40" y="88" width="600" height="52" rx="9" fill="#fff" stroke="#c7d2fe"/>
+<text x="58" y="110" font-size="14" font-weight="800" fill="#4338ca">기본 정보</text>
+<text x="58" y="130" fill="#374151">문서 제목, 품의일자, 품의번호, 요구부서, 요구자, 결재선, 협조 부서, 받는 사람</text>
+<rect x="40" y="148" width="600" height="52" rx="9" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+<text x="58" y="170" font-size="14" font-weight="800" fill="#4338ca">품의 내용</text>
+<rect x="56" y="177" width="42" height="20" rx="4" fill="#4f46e5"/><text x="77" y="191" fill="#fff" font-weight="700" text-anchor="middle">제목</text>
+<text x="104" y="191" fill="#374151">,</text>
+<rect x="114" y="177" width="72" height="20" rx="4" fill="#4f46e5"/><text x="150" y="191" fill="#fff" font-weight="700" text-anchor="middle">품의 개요</text>
+<rect x="40" y="208" width="600" height="52" rx="9" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+<text x="58" y="230" font-size="14" font-weight="800" fill="#4338ca">품목 내역</text>
+<text x="58" y="251" fill="#374151">내용, 규격, 수량,</text>
+<rect x="160" y="237" width="72" height="20" rx="4" fill="#4f46e5"/><text x="196" y="251" fill="#fff" font-weight="700" text-anchor="middle">예상단가</text>
+<text x="244" y="251" fill="#6b7280" font-size="12">→ 예상금액, 합계, 한글 금액은 자동</text>
+<rect x="40" y="268" width="600" height="52" rx="9" fill="#fff" stroke="#c7d2fe"/>
+<text x="58" y="290" font-size="14" font-weight="800" fill="#4338ca">기한·첨부</text>
+<text x="58" y="310" fill="#374151">완료(납품) 기한, 첨부</text>
+<rect x="40" y="328" width="600" height="52" rx="9" fill="#fff" stroke="#c7d2fe" stroke-dasharray="5 4"/>
+<text x="58" y="350" font-size="14" font-weight="800" fill="#4338ca">선택 항목</text>
+<text x="58" y="370" fill="#374151">예산 칸, 도장, 비고</text>
+</g>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

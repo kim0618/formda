@@ -3885,11 +3885,134 @@
   }
 
   // 무료: 항상 1페이지 (품목은 app에서 14개로 캡). cfg.layout으로 문서별 레이아웃 분기
+  // ===== 12/18 공사·인테리어 견적서 (견적서 도구 ciKind) =====
+  // 근거: 공정위 실내건축·창호 공사 표준계약서(표준약관 제10079호) 제2·3·10조(시공 장소·공사 일정·계약금/중도금/잔금·공사 범위와 내역서·무상 수리기간)
+  var CI_EXCL = { elev: '엘리베이터 사용료·보양', move: '가구·짐 이동', permit: '관리사무소 공사 신고·이웃 동의', hidden: '철거 뒤 드러난 누수·배관 보수', waste: '폐기물 처리' };
+  var CI_EXCL_ORDER = ['waste', 'elev', 'move', 'permit', 'hidden'];
+  function ciPct(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) && n > 0 ? Math.min(n, 100) : 0; }
+  function ciLine(it, split) { var q = Number(it.qty) || 0; return Math.round(split ? q * ((Number(it.mat) || 0) + (Number(it.lab) || 0)) : q * (Number(it.price) || 0)); }
+  // 직접공사비 → 공과잡비·기업이윤(직접공사비에 % ) → 공급가액 → 부가세 → 합계. 대금 지급은 합계를 비율로 나누고 마지막 회차에 나머지를 몬다
+  function ciTotals(s) {
+    var split = s.ciSplit === 'on', items = s.items || [];
+    var direct = items.reduce(function (a, it) { return a + ciLine(it, split); }, 0);
+    var mat = split ? items.reduce(function (a, it) { return a + Math.round((Number(it.qty) || 0) * (Number(it.mat) || 0)); }, 0) : 0;
+    var lab = split ? direct - mat : 0;
+    var op = ciPct(s.ciOver), pp = ciPct(s.ciProfit);
+    var over = Math.floor(direct * op / 100), profit = Math.floor(direct * pp / 100);
+    var base = direct + over + profit, supply, vat, total;
+    if (s.vat === 'incl') { total = base; supply = calc.rnd(base / 1.1); vat = total - supply; }
+    else if (s.vat === '0.1') { supply = base; vat = calc.rnd(base * 0.1); total = supply + vat; }
+    else { supply = base; vat = 0; total = base; }
+    // 비율 합이 정확히 100%일 때만 마지막 회차가 원 단위 나머지를 가져간다. 아니면 회차마다 합계 × 비율(버림)이라 찍힌 비율과 금액이 늘 맞는다
+    var pays = [], used = 0, last = -1;
+    var rateSum = Math.round([1, 2, 3].reduce(function (a, k) { return a + ciPct(s['ciPay' + k]); }, 0) * 100) / 100;
+    [1, 2, 3].forEach(function (k) { if (ciPct(s['ciPay' + k]) > 0) last = k; });
+    [1, 2, 3].forEach(function (k) {
+      var r = ciPct(s['ciPay' + k]); if (!r) return;
+      var amt = k === last && rateSum === 100 ? total - used : Math.floor(total * r / 100); used += amt;
+      pays.push({ k: k, label: ['', '계약금', '중도금', '잔금'][k], rate: r, amt: amt, when: s['ciPay' + k + 'When'] || '' });
+    });
+    return { split: split, direct: direct, mat: mat, lab: lab, op: op, pp: pp, over: over, profit: profit, supply: supply, vat: vat, total: total, pays: pays, rateSum: rateSum };
+  }
+  function ciDays(a, b) {
+    var m1 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a || ''), m2 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b || '');
+    if (!m1 || !m2) return 0;
+    var d = Math.round((Date.UTC(+m2[1], +m2[2] - 1, +m2[3]) - Date.UTC(+m1[1], +m1[2] - 1, +m1[3])) / 86400000) + 1;
+    return d > 0 ? d : 0;
+  }
+  function ciPeriod(s) {
+    var d = ciDays(s.ciStart, s.ciEnd);
+    if (!s.ciStart && !s.ciEnd) return '';
+    // 완료일이 착공일보다 빠르면 거꾸로 된 기간을 찍지 않고 완료일 자리를 빈칸으로 둔다(입력 화면에 안내가 뜬다)
+    var bad = s.ciStart && s.ciEnd && !d && /^\d{4}-\d{2}-\d{2}$/.test(s.ciStart) && /^\d{4}-\d{2}-\d{2}$/.test(s.ciEnd);
+    return (korDate(s.ciStart) || '　　년　월　일') + ' ~ ' + ((!bad && korDate(s.ciEnd)) || '　　년　월　일') + (d ? ' (' + d + '일간)' : '');
+  }
+  function ciWarrText(s) {
+    var w = String(s.ciWarr || '').split('|');
+    var a = w.indexOf('in') >= 0, b = w.indexOf('win') >= 0;
+    if (!a && !b) return '';
+    var per = a && b ? '실내건축 공사는 1년, 창호 공사는 2년(유리는 1년)' : a ? '1년' : '2년(유리는 1년)';
+    return '공사 완료 후 ' + per + ' 안에 생긴 시공 하자(균열·누수·파손 등)는 무상으로 보수합니다. 방수·급배수 설비처럼 법정 하자담보책임기간이 더 긴 공종은 그 기간을 따릅니다. 사용상 부주의로 생긴 하자는 제외합니다.';
+  }
+  function renderConstruction(state, cfg, opts) {
+    var s = state, t = ciTotals(s), split = t.split;
+    // 금액 칸이 좁아 1억이 넘는 숫자는 글자를 줄여 한 줄에 둔다
+    var cm = function (n) { var x = comma(n); return x.length >= 13 ? '<span class="ci-xs">' + x + '</span>' : x.length >= 11 ? '<span class="ci-sm">' + x + '</span>' : x; };
+    var minRows = opts.single ? 8 : (cfg.maxItems || 12);
+    var n = Math.max((s.items || []).length, minRows), rows = '';
+    var cols = split ? 9 : 8;
+    for (var k = 0; k < n; k++) {
+      var it = (s.items || [])[k];
+      if (!it) { var e = ''; for (var j = 0; j < cols; j++) e += '<td></td>'; rows += '<tr class="qt-er">' + e + '</tr>'; continue; }
+      var line = ciLine(it, split), q = Number(it.qty) || 0;
+      rows += '<tr><td class="c">' + (k + 1) + '</td><td class="c ci-grp">' + (esc(it.grp) || '') + '</td>' +
+        '<td class="l">' + (esc(it.name) || '') + '</td><td class="l ci-spec">' + (esc(it.spec) || '') + '</td>' +
+        '<td class="c">' + (q || '') + '</td><td class="c">' + (esc(it.unit) || '') + '</td>' +
+        (split ? '<td class="r">' + (it.mat ? cm(it.mat) : '') + '</td><td class="r">' + (it.lab ? cm(it.lab) : '') + '</td>'
+               : '<td class="r">' + (it.price ? cm(it.price) : '') + '</td>') +
+        '<td class="r">' + (line ? cm(line) : '') + '</td></tr>';
+    }
+    var head = split
+      ? '<colgroup><col class="ci-no"><col class="ci-g"><col class="ci-n"><col class="ci-s"><col class="ci-q"><col class="ci-u"><col class="ci-m"><col class="ci-m"><col class="ci-a"></colgroup>' +
+        '<thead><tr><th rowspan="2">No</th><th rowspan="2">공정</th><th rowspan="2">품명</th><th rowspan="2">규격</th><th rowspan="2">수량</th><th rowspan="2">단위</th><th colspan="2">단가</th><th rowspan="2">금액</th></tr>' +
+        '<tr><th>자재비</th><th>인건비</th></tr></thead>'
+      : '<colgroup><col class="ci-no"><col class="ci-g"><col class="ci-n2"><col class="ci-s2"><col class="ci-q"><col class="ci-u"><col class="ci-m2"><col class="ci-a"></colgroup>' +
+        '<thead><tr><th>No</th><th>공정</th><th>품명</th><th>규격</th><th>수량</th><th>단위</th><th>단가</th><th>금액</th></tr></thead>';
+    var trow = function (k, v, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="k">' + k + '</td><td class="v">' + v + '</td></tr>'; };
+    var tot = '<table class="qt-tot ci-tot"><tbody>' +
+      trow('직접공사비' + (s.vat === 'incl' ? ' (부가세 포함)' : ''), comma(t.direct) + ' 원') +
+      (t.op ? trow('공과잡비 (' + t.op + '%)', comma(t.over) + ' 원') : '') +
+      (t.pp ? trow('기업이윤 (' + t.pp + '%)', comma(t.profit) + ' 원') : '') +
+      // 부가세 포함: 위 금액을 더한 값이 곧 합계이고, 그 안의 공급가액·부가세를 아래에 나눠 보인다
+      (s.vat === 'incl' ? trow('합　계 (부가세 포함)', comma(t.total) + ' 원', 'sum') + trow('합계 중 공급가액', comma(t.supply) + ' 원') + trow('합계 중 부가세', comma(t.vat) + ' 원')
+        : (s.vat === '0' ? '' : trow('공급가액', comma(t.supply) + ' 원') + trow('부 가 세', comma(t.vat) + ' 원')) +
+          trow('합　계' + (s.vat === '0' ? ' (부가세 없음)' : ''), comma(t.total) + ' 원', 'sum')) +
+      '</tbody></table>';
+    var excl = String(s.ciExcl || '').split('|').filter(function (x) { return CI_EXCL[x]; });
+    excl = CI_EXCL_ORDER.filter(function (x) { return excl.indexOf(x) >= 0; }).map(function (x) { return CI_EXCL[x]; });
+    var cond = [];
+    if (t.pays.length) cond.push(['대금 지급', t.pays.map(function (p) { return '<span class="ci-pay"><b>' + p.label + '</b> ' + p.rate + '% ' + comma(p.amt) + '원' + (p.when ? ' (' + esc(p.when) + ')' : '') + '</span>'; }).join('')]);
+    if (String(s.ciAcct || '').trim()) cond.push(['입금 계좌', esc(s.ciAcct)]);
+    var wt = ciWarrText(s); if (wt) cond.push(['하자 보수', wt]);
+    if (excl.length) cond.push(['견적에 포함되지<br>않은 것', excl.join(', ')]);
+    var condHtml = cond.length ? '<table class="ci-cond"><tbody>' + cond.map(function (c) { return '<tr><td class="k">' + c[0] + '</td><td class="v">' + c[1] + '</td></tr>'; }).join('') + '</tbody></table>' : '';
+    var lic = String(s.ciLic || '').trim();
+    var inner =
+      titleMeta(s, cfg) +
+      '<div class="qt-head">' +
+        '<div class="qt-recv"><div class="qt-recv-name">' + recvHTML(s.to, cfg.recipientSuffix, true) + '</div>' +
+          '<div class="qt-recv-sub">' + esc(cfg.leadPhrase) + '</div>' +
+          '<table class="ci-info"><tbody>' +
+            '<tr><td class="k">공 사 명</td><td class="v">' + (esc(s.ciName) || '&nbsp;') + '</td></tr>' +
+            '<tr><td class="k">시공 장소</td><td class="v">' + (esc(s.ciPlace) || '&nbsp;') + '</td></tr>' +
+            '<tr><td class="k">공사 기간</td><td class="v">' + (ciPeriod(s) || '&nbsp;') + '</td></tr>' +
+            '<tr><td class="k">유효기간</td><td class="v">' + (esc(s.validity) || '&nbsp;') + '</td></tr>' +
+          '</tbody></table></div>' +
+        '<table class="qt-supplier"><tbody>' +
+          '<tr><th class="qt-side" rowspan="' + (lic ? 7 : 6) + '">공급자</th><td class="k">등록번호</td><td class="v">' + (esc(s.fromReg) || '&nbsp;') + '</td></tr>' +
+          '<tr><td class="k">상　호</td><td class="v">' + (esc(s.from) || '&nbsp;') + '</td></tr>' +
+          '<tr><td class="k">대표자</td><td class="v"><span>' + (esc(s.fromCeo) || '&nbsp;') + '</span>' + sealHTML(s, cfg) + '</td></tr>' +
+          '<tr><td class="k">주　소</td><td class="v">' + (esc(s.fromAddr) || '&nbsp;') + '</td></tr>' +
+          '<tr><td class="k">업태/종목</td><td class="v">' + (esc(s.fromBiz) || '&nbsp;') + '</td></tr>' +
+          (lic ? '<tr><td class="k">건설업 등록</td><td class="v">' + esc(lic) + '</td></tr>' : '') +
+          '<tr><td class="k">전　화</td><td class="v">' + (esc(s.fromTel) || '&nbsp;') + '</td></tr>' +
+        '</tbody></table>' +
+      '</div>' +
+      amountBox(t, cfg) +
+      '<table class="qt-items ci-items' + (split ? ' ci-split' : '') + '">' + head + '<tbody>' + rows + '</tbody>' +
+        (split ? '<tfoot><tr class="ci-sum"><td colspan="6" class="c">직접공사비 계</td><td class="r">' + cm(t.mat) + '</td><td class="r">' + cm(t.lab) + '</td><td class="r">' + cm(t.direct) + '</td></tr></tfoot>' : '') +
+      '</table>' +
+      '<div class="ci-foot' + (condHtml ? '' : ' ci-foot1') + '">' + condHtml + tot + '</div>' +
+      (s.note ? '<div class="qt-note">' + esc(s.note) + '</div>' : '');
+    return wrap(inner, opts, 'ci-doc');
+  }
+
   function businessInvoice(state, cfg, opts) {
     opts = opts || {};
     if (cfg.kpKind) return renderKeep(state, cfg, opts);
     if (cfg.tkKind) return renderTake(state, cfg, opts);
     if (cfg.nbKind) return renderDelivery(state, cfg, opts);
+    if (cfg.ciKind) return renderConstruction(state, cfg, opts);
     if (cfg.depKind) return renderDeposit(state, cfg, opts);
     if (cfg.layout === 'receipt') return renderReceipt(state, cfg, opts);
     return renderDefault(state, cfg, opts);
@@ -3899,6 +4022,7 @@
     wageMonths: wageMonths,   // 고용·임금확인서 입력칸 달 이름
     birthIso: birthIso,   // 영문 재직증명서 생년월일 경고
     loanScheduleOf: loanSchedule,
+    ciTotals: ciTotals, ciDays: ciDays, CI_EXCL: CI_EXCL,   // 12/18 공사·인테리어 견적서: 입력칸 안내(합계·대금 지급·공사 일수)
     ecPartInfo: ecPartInfo, hmText: hmText, ecMinor: ecMinor, ecAge: ecAge, albaNight: albaNight,   // 근로계약서 알바: 요일별 근로시간·주 합계   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
     npGuide: npGuide, npTitle: npTitle,
     pcAge: pcAge,   // 부모 동의서: 만 나이(입력칸 안내와 같은 값)

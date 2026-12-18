@@ -69,6 +69,7 @@
     // 12/09 사고경위서 종류에만 있는 칸
     // 12/17 납품확인서(거래명세서 도구) 종류에만 있는 칸
     LC_KEYS: ['lcCrType', 'lcDbType', 'lcCrCeo', 'lcDbCeo', 'lcPay', 'lcDbBank', 'lcDbAcct', 'lcBank', 'lcAcct', 'lcHolder', 'lcMort', 'lcMgName', 'lcMgId', 'lcMgAddr', 'lcMgTel', 'lcMgProp', 'lcMgRank', 'lcSp', 'lcUse', 'lcAgent'],   // 12/18 금전소비대차 계약서
+    CI_KEYS: ['ciName', 'ciPlace', 'ciStart', 'ciEnd', 'ciLic', 'ciSplit', 'ciOver', 'ciProfit', 'ciPay1', 'ciPay1When', 'ciPay2', 'ciPay2When', 'ciPay3', 'ciPay3When', 'ciAcct', 'ciWarr', 'ciExcl'],   // 12/18 공사·인테리어 견적서
     NB_KEYS: ['nbTitle', 'nbWhat', 'nbToWho', 'nbPlace', 'nbRef', 'nbPrice', 'nbVat', 'nbCheck', 'nbIssue', 'nbChkDate'],
     // 12/17 인수증 종류에만 있는 칸
     TK_KEYS: ['tkWhat', 'tkFromName', 'tkFromTel', 'tkToName', 'tkToDept', 'tkToTel', 'tkPlace', 'tkRef', 'tkCarNo', 'tkCarModel', 'tkCarKm', 'tkCarFuel', 'tkPrice', 'tkCheck', 'tkIssue', 'tkHidden', 'tkFromSign'],
@@ -193,6 +194,22 @@
         if (this.cfg.lcKind) {
           if (this._lcKeep) this.LC_KEYS.forEach(function (k) { if (this._lcKeep[k] !== undefined) next[k] = this._lcKeep[k]; }, this);
           else if (this._lnCleared) this.LC_KEYS.forEach(function (k) { next[k] = k === 'lcPay' ? 'now' : /^lc(Cr|Db)Type$/.test(k) ? 'person' : ''; });
+        }
+      }
+      // 12/18 견적서 ↔ 공사·인테리어 견적서: 품목은 두 문서의 칸이 달라(공정·자재비·인건비) 옮기지 않고 종류마다 보관했다가 돌아오면 되살린다.
+      // 공급자·받는 분·날짜·번호·유효기간은 kindKeep으로 옮긴다. 전체 비운 뒤에는 처음 가는 종류도 예시를 채우지 않는다
+      if (this.slug === 'estimate' && prevKindId !== kind.id) {
+        var ESK = ['items', 'note', 'vat'].concat(this.CI_KEYS);
+        this._esKeep = this._esKeep || {};
+        var esv = {}; ESK.forEach(function (k) { esv[k] = JSON.parse(JSON.stringify(cur[k] === undefined ? null : cur[k])); }); this._esKeep[prevKindId] = esv;
+        var esb = this._esKeep[kind.id];
+        if (esb) ESK.forEach(function (k) { if (esb[k] !== null) next[k] = esb[k]; });
+        // 저장해 둔 건설업 등록번호: 일반 견적서로 열었다가 공사로 와도 채운다(비어 있을 때만)
+        if (kind.id === 'construction' && !next.ciLic) { var cip = this.loadProfileRaw(); if (cip && cip.ciLic) next.ciLic = cip.ciLic; }
+        if (this._esCleared) {
+          Object.keys(this.sampleState).forEach(function (k) { if (ESK.indexOf(k) < 0 && k !== 'sealImg') next[k] = cur[k] !== undefined ? cur[k] : (typeof this.sampleState[k] === 'number' ? 0 : ''); }, this);
+          if (!esb) { next.items = [{ name: '', spec: '', qty: 1, price: 0 }]; next.note = ''; next.vat = cur.vat || '0.1';
+            this.CI_KEYS.forEach(function (k) { next[k] = k === 'ciSplit' ? (this.sampleState[k] || '') : ''; }, this); }
         }
       }
       if (this.slug === 'statement' && prevKindId !== kind.id) {
@@ -816,6 +833,11 @@
         ['nbToWho', 'nbPlace', 'nbRef', 'nbIssue', 'nbChkDate'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
         this.syncPick();
       }
+      // 12/18 공사·인테리어 견적서 칸
+      if (this.docType === 'business-invoice' && this.cfg && this.cfg.ciKind) {
+        ['ciName', 'ciPlace', 'ciStart', 'ciEnd', 'ciLic', 'ciOver', 'ciProfit', 'ciPay1', 'ciPay1When', 'ciPay2', 'ciPay2When', 'ciPay3', 'ciPay3When', 'ciAcct'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        this.syncPick();
+      }
       // 12/17 인수증 칸
       if (this.docType === 'business-invoice' && this.cfg && this.cfg.tkKind) {
         ['tkFromName', 'tkFromTel', 'tkToName', 'tkToDept', 'tkToTel', 'tkPlace', 'tkRef', 'tkCarNo', 'tkCarModel', 'tkCarKm', 'tkCarFuel', 'tkIssue'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
@@ -857,6 +879,7 @@
       this._mnCleared = false; this._mnUser = false; this._mnKeep = {};   // 회의록도 같다
       this._rfCleared = false;   // 반성문도 같다
       this._cpCleared = false; this._cpKeep = {};   // 내용증명 일반·층간소음도 같다
+      this._esCleared = false; this._esKeep = {};   // 견적서·공사 견적서(12/18)
       this._lnCleared = false; this._lcKeep = null;   // 차용증·금전소비대차 계약서도 같다(12/18)
       this._stCleared = false; this._stKeep = {};   // 거래명세서·납품확인서도 같다(12/17 재검증: 예시를 불렀는데 다른 종류에서 옛 품목이 되살아나던 문제)
       [1, 2, 3, 4].forEach(function (i) { var f = document.getElementById('f-tpPhF' + i); if (f) f.value = ''; });
@@ -1107,7 +1130,8 @@
         }
         return;
       }
-      if (this.slug === 'statement') { this._stCleared = true; this._stKeep = {}; }   // 12/17 재검증: 비운 뒤 거래명세서↔납품확인서를 오가도 예시를 다시 채우지 않는다
+      if (this.slug === 'statement') { this._stCleared = true; this._stKeep = {}; }
+      if (this.slug === 'estimate') { this._esCleared = true; this._esKeep = {}; }   // 12/18 견적서↔공사 견적서도 같다   // 12/17 재검증: 비운 뒤 거래명세서↔납품확인서를 오가도 예시를 다시 채우지 않는다
       this.applyState({
         date: this.today(), no: '', from: '', fromReg: '', fromCeo: '', fromBiz: '', fromTel: '', fromAddr: '',
         to: '', toReg: '', toCeo: '', toTel: '', toAddr: '', validity: '',
@@ -1125,6 +1149,9 @@
         // 12/17 납품확인서: 글 칸은 비우고, 고르는 칸(문서 이름·물품/용역·금액 칸·부가세·검수 결과)은 지금 고른 그대로
         nbTitle: this.state.nbTitle || 'confirm', nbWhat: this.state.nbWhat || 'goods', nbToWho: '', nbPlace: '', nbRef: '',
         nbPrice: this.state.nbPrice || '', nbVat: this.state.nbVat || '', nbCheck: this.state.nbCheck || '', nbIssue: '', nbChkDate: '',
+        // 12/18 공사 견적서: 글 칸은 비우고, 고르는 칸(자재비·인건비 나눠 적기·하자 보수·포함되지 않은 것)은 지금 고른 그대로
+        ciName: '', ciPlace: '', ciStart: '', ciEnd: '', ciLic: '', ciOver: '', ciProfit: '', ciPay1: '', ciPay1When: '', ciPay2: '', ciPay2When: '', ciPay3: '', ciPay3When: '', ciAcct: '',
+        ciSplit: this.state.ciSplit || '', ciWarr: this.state.ciWarr || '', ciExcl: this.state.ciExcl || '',
       });
     },
 
@@ -1143,6 +1170,8 @@
       this.PROFILE_FIELDS.forEach(function (k) { p[k] = s[k] || ''; });
       // 12/17 재검증: 납품확인서에는 업태/종목 칸이 없다. 그 화면에서 저장하면 전에 저장한 업태를 지우지 않고 그대로 둔다
       if (this.cfg && this.cfg.nbKind && !s.fromBiz) { var op = this.loadProfileRaw(); p.fromBiz = (op && op.fromBiz) || ''; }
+      // 12/18 공사 견적서의 건설업 등록번호도 저장한다. 다른 문서 화면에서 저장하면 전에 저장한 등록번호를 그대로 둔다
+      var opc = this.loadProfileRaw(); p.ciLic = this.cfg && this.cfg.ciKind ? (s.ciLic || '') : ((opc && opc.ciLic) || '');
       var textOk = this.store(this.PROFILE_KEY, JSON.stringify(p));
       // 도장 이미지는 용량이 커 쿼터를 초과할 수 있으므로 별도 키에 저장한다.
       // 이미지 저장이 실패해도 텍스트 회사정보 저장은 유지되도록 분리.
@@ -1157,6 +1186,7 @@
     applyProfile: function (p) {
       var self = this;
       this.PROFILE_FIELDS.forEach(function (k) { if (p[k] != null) { self.state[k] = p[k]; self.setVal(k, p[k]); } });
+      if (this.cfg && this.cfg.ciKind && p.ciLic) { this.state.ciLic = p.ciLic; this.setVal('ciLic', p.ciLic); }
       // 도장은 별도 키에서(구버전 프로필의 p.sealImg도 하위호환으로 수용)
       var seal = this.fetch(this.SEAL_KEY) || p.sealImg;
       if (seal) {
@@ -1178,7 +1208,7 @@
       if (load) load.style.display = has ? '' : 'none';
       if (clr) clr.style.display = has ? '' : 'none';
     },
-    docnoKey: function () { return 'formda_docno_' + this.slug + (this.cfg && this.cfg.nbKind ? '_delivery' : ''); },   // 12/17 납품확인서 번호는 거래명세서와 따로 잇는다
+    docnoKey: function () { return 'formda_docno_' + this.slug + (this.cfg && this.cfg.nbKind ? '_delivery' : this.cfg && this.cfg.ciKind ? '_construction' : ''); },   // 12/17 납품확인서 번호는 거래명세서와 따로 잇는다
     nextDocNo: function (s) { return String(s).replace(/(\d+)(\D*)$/, function (_, d, tail) { return String(Number(d) + 1).padStart(d.length, '0') + tail; }); },
     applyNextDocNo: function () {
       if (this.cfg && (this.cfg.kpKind || this.cfg.tkKind)) return;   // 현금보관증·인수증은 번호를 쓰지 않는다(영수증·입금표 번호를 이어 붙이지 않음)
@@ -1210,7 +1240,7 @@
     pickVal: function (id, v) {
       this.markInput();
       if (this._reqWarned) for (var rq in this._reqWarned) { if (rq.split('|').indexOf(id) >= 0) { delete this._reqWarned[rq]; var rqe = document.getElementById('f-' + rq.split('|')[0]); if (rqe) rqe.classList.remove('need'); } }   // 칩으로 필수 칸(고소장 죄명 등)을 채우면 빨간 표시를 지운다
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'tkPrice' || id === 'tkCheck' || id === 'nbPrice' || id === 'nbVat' || id === 'lcMort' || id === 'lcAgent' || id === 'tkHidden' || id === 'tkFromSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || id === 'rfParent' || /^cp[DO][1-5]S$/.test(id) || /^mnA[1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'tkPrice' || id === 'tkCheck' || id === 'nbPrice' || id === 'nbVat' || id === 'lcMort' || id === 'lcAgent' || id === 'ciSplit' || id === 'tkHidden' || id === 'tkFromSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || id === 'rfParent' || /^cp[DO][1-5]S$/.test(id) || /^mnA[1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
       if (id === 'lcCrType' || id === 'lcDbType') this.lcTypeSample(id, v);
       var prev = this.state[id], ov0 = this.overflowPages();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
@@ -1250,6 +1280,17 @@
         }
         this.drawRows();
       }
+      if (this.cfg && this.cfg.ciKind && id === 'ciSplit' && this.state[id] !== prev) {
+        // 나눠 적던 금액을 잃지 않게: 끄면 자재비+인건비를 단가로, 켜면 단가만 있던 줄은 자재비로 옮겨 합계가 그대로 남는다
+        var on = this.state.ciSplit === 'on';
+        (this.state.items || []).forEach(function (it) {
+          var m = Number(it.mat) || 0, l = Number(it.lab) || 0, pr = Number(it.price) || 0;
+          if (!on && (m || l)) it.price = m + l;
+          // 꺼 둔 동안 단가를 고쳤으면 인건비는 두고 차액을 자재비로(인건비보다 작아지면 전부 자재비로)
+          if (on && pr !== m + l) { if (!pr) { it.mat = 0; it.lab = 0; } else if (pr >= l) it.mat = pr - l; else { it.mat = pr; it.lab = 0; } }
+        });
+        this.drawRows(); this.renderDoc();
+      }   // 12/18 공사 견적서: 자재비·인건비 칸을 켜고 끄면 입력 표를 다시 그린다
       // 12/17 인수증: 넘겨받은 것을 바꾸면 품목이 다른 종류의 예시 그대로일 때만 새 종류 예시로 바꾸고, 표 머리를 다시 그린다. 단가 칸을 켜고 끄면 표를 다시 그린다
       if (this.cfg && this.cfg.tkKind && (id === 'tkWhat' || id === 'tkPrice') && this.state[id] !== prev) {
         if (id === 'tkWhat') {
@@ -1896,6 +1937,7 @@
       if (this.cfg && this.cfg.variant === 'trip') this.syncTrip(st);
       if (this.cfg && this.cfg.variant === 'minutes') this.syncMinutes(st);
       if (this.cfg && this.cfg.variant === 'reflection') this.syncReflection(st);
+      if (this.cfg && this.cfg.ciKind) this.syncCi(st);   // 12/18 공사·인테리어 견적서
       if (this.cfg && this.cfg.lcKind) this.syncLoan();   // 12/18 금전소비대차 계약서 칩(개인·회사, 지급, 저당권, 특약)
       var bs = document.querySelectorAll('[data-pick]');
       for (var i = 0; i < bs.length; i++) { var pk = bs[i].getAttribute('data-pick'), pv = st[pk]; if (pk === 'cpCrime') pv = String(pv || '').trim().replace(/죄$/, '');   // 고소장: "사기죄"로 직접 적어도 사기 칩에 불
@@ -1959,6 +2001,13 @@
       this.markInput();
       if (this._reqWarned) for (var rk in this._reqWarned) { if (rk.split('|').indexOf(id) >= 0) { delete this._reqWarned[rk]; var ne = document.getElementById('f-' + rk.split('|')[0]); if (ne) ne.classList.remove('need'); } }
       var prev = this.state[id], wasOver = this.overflowing(), ov0 = wasOver ? this.overflowPages() : null;
+      // 12/18 공사 견적서 % 칸: 숫자와 소수점 하나(둘째 자리까지)만, 100 넘으면 100. 입력칸에도 고친 값을 보여 문서와 같게 한다
+      if (/^ci(Over|Profit|Pay[123])$/.test(id)) {
+        var pv = String(v).replace(/[^0-9.]/g, ''), pd = pv.indexOf('.');
+        if (pd >= 0) pv = pv.slice(0, pd + 1) + pv.slice(pd + 1).replace(/\./g, '').slice(0, 2);
+        if (parseFloat(pv) > 100) pv = '100';
+        if (pv !== v) { v = pv; var pe = document.getElementById('f-' + id); if (pe) pe.value = pv; }
+      }
       this.state[id] = v;
       if (this.docType === 'payslip' && (id === 'psWage' || id === 'payMonth' || id === 'payDate' || id === 'psDayH')) this.psHint();
       if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime' || id === 'ptListN' || /^p(Day|S|E|Bs|Be)\d$/.test(id) || id === 'payType' || id === 'startDate' || id === 'endDate' || id === 'wBirth' || id === 'pHol' || id === 'pmDue' || id === 'kpRetDate' || id === 'birth' || id === 'availTime') this.syncPick();
@@ -2034,6 +2083,8 @@
       if (tkt) { tkt.innerHTML = F.formEngine.takeHead(this.state) + '<tbody id="rows">' + F.formEngine.takeRows(this.state.items) + '</tbody>'; host = null; }
       var nbt = this.cfg && this.cfg.nbKind && document.getElementById('nbTable');
       if (nbt) { nbt.innerHTML = F.formEngine.nbHead(this.state) + '<tbody id="rows">' + F.formEngine.nbRows(this.state.items) + '</tbody>'; host = null; }
+      var cit = this.cfg && this.cfg.ciKind && document.getElementById('ciTable');
+      if (cit) { cit.innerHTML = F.formEngine.ciHead(this.state) + '<tbody id="rows">' + F.formEngine.ciRows(this.state.items) + '</tbody>'; host = null; }
       if (host) {
         host.innerHTML = (this.docType === 'business-invoice' && this.cfg && this.cfg.depKind)
           ? F.formEngine.depositRows(this.state.items)   // 입금표: 내역·비고·금액
@@ -2594,7 +2645,7 @@
     onItemF: function (i, f, v) { this.itemText(i, f, v); },
     // 12/17 재검증: 인수증·납품확인서 표는 품명·규격이 줄을 바꿔 길어진다. 한 장을 넘기면 입력을 되돌린다
     itemText: function (i, f, v) {
-      var it = this.state.items[i], prev = it[f], guard = this.cfg && (this.cfg.tkKind || this.cfg.nbKind), ov0 = guard ? this.overflowPages() : null;
+      var it = this.state.items[i], prev = it[f], guard = this.cfg && (this.cfg.tkKind || this.cfg.nbKind || this.cfg.ciKind), ov0 = guard ? this.overflowPages() : null;
       it[f] = v;
       this.renderDoc();
       if (guard && this.overflowing() && this.overflowGrew(ov0)) {
@@ -2615,6 +2666,24 @@
       this.renderDoc();
     },
 
+    // 12/18 공사 견적서 수량: 면적(18.5㎡)·길이(3.2m)가 있어 소수 둘째 자리까지 받는다. 금액은 줄마다 원 단위 반올림
+    onCiQty: function (i, el) {
+      var v = String(el.value).replace(/[^0-9.]/g, ''), d = v.indexOf('.');
+      if (d >= 0) v = v.slice(0, d + 1) + v.slice(d + 1).replace(/\./g, '').slice(0, 2);
+      var ip = d >= 0 ? v.slice(0, d) : v;
+      if (ip.length > 5) { ip = ip.slice(0, 5); v = d >= 0 ? ip + v.slice(d) : ip; }
+      var n = Math.min(parseFloat(v) || 0, F.calc.MAX_QTY);
+      this.state.items[i].qty = n;
+      if (el.value !== v) el.value = v;
+      this.renderDoc();
+    },
+    // 12/18 공사 견적서 자재비·인건비·단가
+    onCiMoney: function (i, f, el) {
+      var c = F.calc.cleanInt(el.value, F.calc.MAX_PRICE_DIGITS);
+      this.state.items[i][f] = c.value;
+      el.value = c.digits ? c.value.toLocaleString('ko-KR') : '';
+      this.renderDoc();
+    },
     onPrice: function (i, el) {
       var c = F.calc.cleanInt(el.value, F.calc.MAX_PRICE_DIGITS);
       this.state.items[i].price = c.value;
@@ -2734,6 +2803,22 @@
         if (st[p + 'Name'] === C.Name) { st[p + 'Name'] = smp[p + 'Name'] || ''; this.setVal(p + 'Name', st[p + 'Name']); if (st[ceoK] === C.ceo) { st[ceoK] = ''; this.setVal(ceoK, ''); } }
       }
     },
+    // 12/18 공사·인테리어 견적서: 공사 일수, 대금 지급 금액, 등록 업체 안내(문서에는 안 찍힘)
+    syncCi: function (st) {
+      var R = F.docRender, t = R.ciTotals(st), won = function (n) { return Number(n).toLocaleString('ko-KR') + '원'; };
+      var dh = document.getElementById('ciDaysHelp');
+      if (dh) { var d = R.ciDays(st.ciStart, st.ciEnd); dh.textContent = d ? '공사 기간 ' + d + '일(착공일과 완료일을 모두 셉니다).' : (st.ciStart && st.ciEnd ? '완료 예정일이 착공 예정일보다 빠릅니다.' : ''); }
+      [1, 2, 3].forEach(function (k) {
+        var el = document.getElementById('ciPayAmt' + k); if (!el) return;
+        var p = t.pays.filter(function (x) { return x.k === k; })[0]; el.textContent = p ? won(p.amt) : '';
+      });
+      var ph = document.getElementById('ciPayHelp');
+      if (ph) ph.textContent = t.pays.length && t.rateSum !== 100 ? '비율 합이 ' + t.rateSum + '%입니다. 100%가 되게 맞춰 주세요. 지금은 회차마다 합계 × 비율로 적힙니다.' : '';
+      var w = document.getElementById('ciWarn');
+      if (w) w.textContent = t.total >= 15000000
+        ? '견적 합계가 1,500만원 이상입니다. 실내건축 같은 전문공사는 1건 공사예정금액이 1,500만원 이상이면 건설업에 등록한 업체만 시공할 수 있습니다(건설산업기본법 제9조 제1항, 시행령 제8조). 공사를 나눠 계약해도 금액을 합치고, 고객이 대는 자재값도 넣어 셉니다. 가스시설·난방공사는 금액과 상관없이 등록 업체만 할 수 있습니다.'
+        : '';
+    },
     // 12/18 금전소비대차 계약서: 개인·회사 라벨, 지급 방법, 저당권·특약·대리인 칸 열고 닫기
     syncLc: function (st) {
       var show = function (id, on) { var el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
@@ -2803,6 +2888,7 @@
       document.getElementById('doc').innerHTML = '<div class="doc-sizer">' + html + '</div>';
       this.trimFillerRows();
       if (this.cfg.lcKind) this.lcFit();
+      if (this.cfg.ciKind) this.syncCi(this.state);   // 12/18 공사 견적서: 금액이 바뀔 때마다 대금 지급 금액·등록 업체 안내를 다시 적는다
       if (this.cfg.flow) this.paginateFlow();
       if (this.cfg.enKind) this.enCheck();
       this.fitPreview();

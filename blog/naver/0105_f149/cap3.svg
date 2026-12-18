@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">부가세 별도 견적서를 예상단가로 옮길 때</text>
+<rect x="40" y="76" width="180" height="92" rx="10" fill="#fff" stroke="#c7d2fe"/>
+<text x="130" y="104" font-size="12" fill="#6b7280" text-anchor="middle">견적서 공급가액</text>
+<text x="130" y="138" font-size="19" font-weight="800" fill="#1a1a2e" text-anchor="middle">189,000원</text>
+<text x="242" y="130" font-size="22" font-weight="800" fill="#6b7280" text-anchor="middle">+</text>
+<rect x="262" y="76" width="160" height="92" rx="10" fill="#fff" stroke="#c7d2fe"/>
+<text x="342" y="104" font-size="12" fill="#6b7280" text-anchor="middle">부가세 10%</text>
+<text x="342" y="138" font-size="19" font-weight="800" fill="#1a1a2e" text-anchor="middle">18,900원</text>
+<text x="444" y="130" font-size="22" font-weight="800" fill="#6b7280" text-anchor="middle">=</text>
+<rect x="464" y="76" width="176" height="92" rx="10" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+<text x="552" y="104" font-size="12" fill="#4338ca" text-anchor="middle">예상단가 칸</text>
+<text x="552" y="138" font-size="19" font-weight="800" fill="#4338ca" text-anchor="middle">207,900원</text>
+<rect x="40" y="192" width="600" height="168" rx="10" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+<text x="64" y="226" font-size="14" fill="#374151">수량 12개 × 예상단가 207,900원</text>
+<line x1="64" y1="244" x2="616" y2="244" stroke="#e5e7eb"/>
+<text x="64" y="278" font-size="15" font-weight="800" fill="#1a1a2e">합계</text>
+<text x="616" y="278" font-size="19" font-weight="800" fill="#4338ca" text-anchor="end">2,494,800원</text>
+<text x="616" y="310" font-size="15" fill="#1a1a2e" text-anchor="end">一金 이백사십구만사천팔백원整</text>
+<text x="64" y="342" font-size="12.5" fill="#6b7280">비고: 부가세 포함</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="40" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">반려된 의자 품의, 고친 두 칸</text>
+<text x="340" y="62" font-size="12" fill="#6b7280" text-anchor="middle">완료(납품) 기한: 2026년 12월 15일</text>
+<rect x="30" y="78" width="620" height="112" rx="10" fill="#fff" stroke="#c7d2fe"/>
+<text x="48" y="102" font-size="14" font-weight="800" fill="#4338ca">품의 개요</text>
+<text x="48" y="126" font-size="12.5" fill="#b91c1c"><tspan font-weight="700">처음</tspan>  대회의실 의자 교체</text>
+<text x="48" y="150" font-size="12.5" fill="#1a1a2e"><tspan font-weight="700" fill="#4338ca">고침</tspan>  대회의실 의자 12개 중 7개가 등받이 고정 장치 고장으로 뒤로 기웁니다.</text>
+<text x="86" y="167" font-size="12.5" fill="#1a1a2e">쓰던 모델이 단종되어 7개만 바꾸면 모양이 섞이므로, 12월 18일 거래처</text>
+<text x="86" y="184" font-size="12.5" fill="#1a1a2e">설명회 전에 12개를 모두 같은 모델로 교체하고자 합니다.</text>
+<rect x="30" y="202" width="300" height="168" rx="10" fill="#fff" stroke="#dc2626" stroke-width="1.5"/>
+<rect x="30" y="202" width="300" height="40" rx="10" fill="#dc2626"/><rect x="30" y="226" width="300" height="16" fill="#dc2626"/>
+<text x="180" y="228" font-size="14.5" font-weight="800" fill="#fff" text-anchor="middle">처음 예상단가</text>
+<text x="180" y="276" font-size="17" font-weight="800" fill="#1a1a2e" text-anchor="middle">189,000원</text>
+<text x="180" y="298" font-size="12" fill="#b91c1c" text-anchor="middle">부가세 별도</text>
+<text x="180" y="332" font-size="13" fill="#374151" text-anchor="middle">× 12개 = 2,268,000원</text>
+<rect x="350" y="202" width="300" height="168" rx="10" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+<rect x="350" y="202" width="300" height="40" rx="10" fill="#4f46e5"/><rect x="350" y="226" width="300" height="16" fill="#4f46e5"/>
+<text x="500" y="228" font-size="14.5" font-weight="800" fill="#fff" text-anchor="middle">고친 예상단가</text>
+<text x="500" y="276" font-size="17" font-weight="800" fill="#1a1a2e" text-anchor="middle">207,900원</text>
+<text x="500" y="298" font-size="12" fill="#4338ca" text-anchor="middle">부가세 포함</text>
+<text x="500" y="332" font-size="13" fill="#374151" text-anchor="middle">× 12개 = <tspan font-weight="800" fill="#4338ca">2,494,800원</tspan></text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

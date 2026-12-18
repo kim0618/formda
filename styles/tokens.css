@@ -142,10 +142,10 @@ img { max-width: 100%; }
 .card h2.mt { margin-top: 18px; }
 .field { margin-bottom: 11px; }
 .field label { display: block; font-size: 12.5px; color: var(--gray); margin-bottom: 5px; font-weight: 600; }
-.field input, .field textarea, .field select, .tp-phrow input {
+.field input, .field textarea, .field select, .tp-phrow input, .ci-payrow input {
   width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: var(--radius-sm);
   font-size: 14px; font-family: inherit; background: #fff; color: var(--ink); }
-.field input:focus, .field textarea:focus, .field select:focus, .tp-phrow input:focus {
+.field input:focus, .field textarea:focus, .field select:focus, .tp-phrow input:focus, .ci-payrow input:focus {
   outline: none; border-color: var(--point); box-shadow: 0 0 0 3px var(--point-soft); }
 .field input:disabled { background: var(--bg); color: var(--gray-soft); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -2250,3 +2250,63 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .lc-dense2 .lg-date { font-size: 13.5px; margin: 2px 0 4px; }
 .lc-dense2 .lc-signs { font-size: 13px; }
 .lc-dense2 .lc-signs td { padding: 1px 0 1px 12px; }
+
+/* ===== 12/18 공사·인테리어 견적서 (견적서 도구 ciKind) ===== */
+.ci-doc .qt-title { padding-bottom: 10px; margin-bottom: 10px; }
+.ci-doc .qt-head { margin-bottom: 10px; }
+.ci-doc .qt-supplier td { padding-top: 5px; padding-bottom: 5px; }
+.ci-doc .qt-recv { flex: 1; min-width: 0; padding-top: 6px; }
+.ci-info { width: 100%; border-collapse: collapse; font-size: 11.5px; table-layout: fixed; margin-top: 12px; }
+.ci-info td { border-bottom: 1px solid #dfe2e7; padding: 5px 4px; vertical-align: top; line-height: 1.45; }
+.ci-info .k { color: #666; font-weight: 600; white-space: nowrap; width: 64px; }
+.ci-info .v { word-break: keep-all; overflow-wrap: anywhere; }
+.ci-info .v { word-break: keep-all; overflow-wrap: anywhere; }
+.ci-doc .qt-amount { margin-bottom: 10px; }
+.ci-doc .qt-amount .v { padding: 9px 16px; }
+.ci-items { font-size: 11.5px; }
+.ci-items col.ci-no { width: 4%; } .ci-items col.ci-g { width: 8%; } .ci-items col.ci-n { width: 23%; } .ci-items col.ci-s { width: 15%; }
+.ci-items col.ci-n2 { width: 29%; } .ci-items col.ci-s2 { width: 18%; } .ci-items col.ci-m2 { width: 14%; }
+.ci-items col.ci-q { width: 6%; } .ci-items col.ci-u { width: 5%; } .ci-items col.ci-m { width: 11.5%; } .ci-items col.ci-a { width: 16%; }
+.ci-items th { padding: 5px 4px; }
+.ci-items td { height: 24px; padding: 3px 6px; }
+.ci-items .ci-sum td { background: #f5f6f8; font-weight: 700; }
+/* 1억 넘는 금액도 잘리지 않게 줄을 바꾼다(높이가 늘면 한 장 넘침 검사가 막는다) */
+.ci-items td.r { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.ci-items .ci-sm { font-size: 9.5px; letter-spacing: -0.2px; } .ci-items .ci-xs { font-size: 8.5px; letter-spacing: -0.3px; }
+.ci-items td.l { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.ci-items td.ci-grp { white-space: normal; word-break: keep-all; }
+.ci-items td.ci-spec { font-size: 10.5px; color: #555; }
+.ci-foot { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; }
+.ci-foot1 { justify-content: flex-end; }
+.ci-foot .ci-tot { width: 42%; flex: none; margin-top: 0; }
+.ci-tot .k { width: 46%; }
+.ci-tot td { padding: 5px 10px; font-size: 12px; }
+.ci-tot .sum td { font-size: 14px; }
+.ci-cond { flex: 1; min-width: 0; border-collapse: collapse; font-size: 11.5px; table-layout: fixed; }
+.ci-cond td { border: 1px solid #c6cad1; padding: 5px 10px; line-height: 1.5; }
+.ci-cond .k { background: #f5f6f8; font-weight: 600; text-align: center; width: 24%; }
+.ci-cond .v { word-break: keep-all; overflow-wrap: anywhere; }
+.ci-pay { display: block; }
+.ci-doc .qt-note { margin-top: 8px; max-height: 56px; }
+/* 입력 표: 칸이 많아 모든 폭에서 한 항목을 세 줄 카드로 쓴다 */
+.items.items-ci, .items.items-ci tbody { display: block; }
+.items.items-ci colgroup, .items.items-ci thead { display: none; }
+.items.items-ci tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 30px; gap: 6px;
+  align-items: end; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.items.items-ci td { padding: 0; }
+.items.items-ci td[data-label="공정"] { grid-column: 1 / 2; }
+.items.items-ci td[data-label="품명"] { grid-column: 2 / 5; }
+.items.items-ci td[data-label="규격"] { grid-column: 1 / 2; }
+.items.items-ci td[data-label="수량"] { grid-column: 2 / 3; }
+.items.items-ci td[data-label="단위"] { grid-column: 3 / 5; }
+.items.items-ci td[data-label="자재비"], .items.items-ci td[data-label="단가"] { grid-column: 1 / 2; }
+.items.items-ci td[data-label="인건비"] { grid-column: 2 / 3; }
+.items.items-ci td:last-child { grid-column: 4 / 5; }
+.items.items-ci input { padding: 9px 8px; width: 100%; }
+.items.items-ci td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; color: var(--gray); margin: 0 0 3px 2px; }
+.ci-payrow { display: grid; grid-template-columns: 52px 56px 14px minmax(0, 1fr); gap: 6px; align-items: center; margin-bottom: 6px; }
+.ci-payrow input { padding: 9px 8px; min-width: 0; }
+.ci-payk { font-size: 13px; font-weight: 600; color: #333; }
+.ci-payp { font-size: 12px; color: var(--gray); }
+.ci-paya { grid-column: 2 / -1; font-size: 12px; color: var(--gray); margin-top: -2px; }
+.ci-paya:empty { display: none; }

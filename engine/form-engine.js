@@ -13,6 +13,7 @@
     if (cfg.kpKind) return keepForm(cfg);
     if (cfg.tkKind) return takeForm(cfg);
     if (cfg.nbKind) return deliveryForm(cfg);
+    if (cfg.ciKind) return constructionForm(cfg);
     var dep = !!cfg.depKind;   // 12/09 입금표: 입금일·입금 방법, 내역·금액 행, 외상 잔액
     var depPick = function (val) { return '<button type="button" data-pick="depMethod" data-v="' + val + '" onclick="Formda.app.pickVal(\'depMethod\', \'' + val + '\')">' + val + '</button>'; };
     var vatBlock = cfg.showVat
@@ -198,6 +199,106 @@
         '<div class="field"><label>특약 (선택)</label><textarea id="f-note" rows="2" placeholder="예: 보관 중 분실·도난은 보관인이 책임진다" oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
         '<p class="field-help np-guide">빌려주는 돈이라면 <a href="/tools/loan.html">차용증</a>을 쓰세요. 제목이 현금보관증인 문서에 "차용금액"이라고 적은 사건에서 법원이 빌려준 돈(소비대차)으로 본 예가 있습니다(인천지방법원 2020가합58426, 항소심 서울고등법원 2022나14934, 대법원 2024다254387로 확정). 공증을 받으려면 공증사무소에 어떤 방식이 되는지 먼저 확인하세요.</p>' +
       '</div>';
+  }
+
+  // 12/18 공사·인테리어 견적서(견적서 도구 종류): 공사 개요, 공정별 내역(자재비·인건비), 공과잡비·기업이윤, 대금 지급, 하자 보수, 견적에 포함되지 않은 것
+  // 근거: 공정위 실내건축·창호 공사 표준계약서(표준약관 제10079호), 건설산업기본법 제9조·시행령 제8조, 시행령 별표 4
+  var CI_GRPS = ['철거', '설비', '방수', '전기', '목공', '타일', '도장', '도배', '바닥', '욕실', '주방', '가구', '창호', '조명', '기타'];
+  function constructionForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var pay = function (k, label, ph) {
+      return '<div class="ci-payrow"><span class="ci-payk">' + label + '</span>' +
+        '<input id="f-ciPay' + k + '" inputmode="decimal" placeholder="%" maxlength="5" oninput="Formda.app.onField(\'ciPay' + k + '\', this.value)">' +
+        '<span class="ci-payp">%</span><input id="f-ciPay' + k + 'When" placeholder="' + ph + '" oninput="Formda.app.onField(\'ciPay' + k + 'When\', this.value)">' +
+        '<span class="ci-paya" id="ciPayAmt' + k + '"></span></div>';
+    };
+    return '' +
+      '<div class="form-sec"><h2>기본 정보</h2>' +
+        '<div class="row2">' +
+          '<div class="field"><label>' + cfg.dateLabel + '</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
+          '<div class="field"><label>' + cfg.numberLabel + '</label><input id="f-no" oninput="Formda.app.onField(\'no\', this.value)"></div>' +
+        '</div>' +
+        '<div class="field"><label>유효기간</label><input id="f-validity" placeholder="예: 견적일로부터 30일" oninput="Formda.app.onField(\'validity\', this.value)"></div>' +
+        '<p class="field-help">자재값이 자주 바뀌는 공사는 유효기간을 짧게 적어 두세요. 계약서에 적은 공사금액은 원자재 가격이 올랐다는 이유로 올릴 수 없다는 것이 공정위 표준계약서의 원칙입니다(실내건축·창호 공사 표준계약서 제3조 제4항).</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>공사 개요</h2>' +
+        lf('ciName', '공사명', '예: 아파트 욕실·주방 부분 리모델링') +
+        lf('ciPlace', '시공 장소', '예: 서울시 마포구 ○○로 100, 101동 1001호') +
+        '<div class="row2">' +
+          '<div class="field"><label for="f-ciStart">착공 예정일</label><input id="f-ciStart" type="date" oninput="Formda.app.onField(\'ciStart\', this.value)"></div>' +
+          '<div class="field"><label for="f-ciEnd">완료 예정일</label><input id="f-ciEnd" type="date" oninput="Formda.app.onField(\'ciEnd\', this.value)"></div>' +
+        '</div>' +
+        '<p class="field-help" id="ciDaysHelp"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>거래 정보</h2>' +
+        '<div class="sub">' + cfg.supplierLabel + '</div>' +
+        field('from', '상호') +
+        '<div class="row2">' + field('fromReg', '사업자등록번호') + field('fromCeo', '대표자') + '</div>' +
+        '<div class="row2">' + field('fromBiz', '업태 / 종목') + field('fromTel', '연락처') + '</div>' +
+        field('fromAddr', '주소') +
+        lf('ciLic', '건설업 등록번호 (선택)', '예: 실내건축공사업 서울-○○-○○○○') +
+        '<div class="profile-bar">' +
+          '<button type="button" class="mini-btn" onclick="Formda.app.saveProfile()">＋ 내 회사 정보 저장</button>' +
+          '<button type="button" class="mini-btn" id="profileLoadBtn" style="display:none" onclick="Formda.app.loadProfile()">불러오기</button>' +
+          '<button type="button" class="profile-clear" id="profileClearBtn" style="display:none" onclick="Formda.app.clearProfile()">지우기</button>' +
+          '<span class="profile-status" id="profileStatus"></span>' +
+        '</div>' +
+        '<p class="field-help">공급자 정보·건설업 등록번호와 도장을 이 브라우저에 저장해 다음 방문 때 자동으로 채웁니다. 서버에는 저장되지 않습니다.</p>' +
+        '<div class="sub mt">' + cfg.recipientLabel + '</div>' +
+        field('to', '고객 이름 또는 상호') +
+        sealField(cfg, '도장·서명 이미지 (선택)') +
+      '</div>' +
+      '<div class="form-sec"><h2>공사 내역</h2>' +
+        '<div class="field"><div class="aw-chips small">' + pick('ciSplit', 'on', '자재비·인건비 나눠 적기') + '</div>' +
+          '<p class="field-help">끄면 단가 한 칸으로 적습니다. 공사 범위와 물량, 자재의 제품·규격을 구체적으로 적어 두면 고객이 견적을 비교하기 쉽고, 계약 때 내역서로 그대로 쓸 수 있습니다(표준계약서 제3조 제5항).</p></div>' +
+        '<datalist id="ciGrpList">' + CI_GRPS.map(function (g) { return '<option value="' + g + '">'; }).join('') + '</datalist>' +
+        '<table class="items items-ci" id="ciTable"><tbody id="rows"></tbody></table>' +
+        '<button class="addrow" id="addRowBtn" type="button" onclick="Formda.app.addRow()">+ 항목 추가</button>' +
+        '<p class="field-help" id="rowLimit" style="display:none">무료는 한 페이지 분량까지 작성할 수 있어요. 항목이 더 많으면 공정을 묶어 "식" 단위로 적거나 한 장 더 만들어 주세요.</p>' +
+        '<div class="row2" style="margin-top:14px">' + lf('ciOver', '공과잡비 (직접공사비의 %, 선택)', '예: 5') + lf('ciProfit', '기업이윤 (직접공사비의 %, 선택)', '예: 5') + '</div>' +
+        '<p class="field-help">공과잡비는 현장 소모품·운반·보험 같은 부대 비용, 기업이윤은 업체 이윤입니다. 비우면 그 줄이 빠집니다.</p>' +
+        '<div class="field"><label>부가세</label>' +
+          '<select id="f-vat" onchange="Formda.app.onField(\'vat\', this.value)"><option value="0.1">10% 별도</option><option value="incl">10% 포함</option><option value="0">없음</option></select></div>' +
+        '<p class="field-help" id="ciWarn"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>대금 지급</h2>' +
+        pay(1, '계약금', '예: 계약 시') + pay(2, '중도금', '예: 목공 시작 전') + pay(3, '잔금', '예: 공사 완료 확인 후') +
+        '<p class="field-help" id="ciPayHelp"></p>' +
+        lf('ciAcct', '입금 계좌 (선택)', '예: 폼다은행 123-456-789012 (예금주 김폼다)') +
+      '</div>' +
+      '<div class="form-sec"><h2>조건</h2>' +
+        '<div class="field"><label>하자 보수</label><div class="aw-chips small">' + multi('ciWarr', 'in', '실내건축 1년') + multi('ciWarr', 'win', '창호 2년 (유리 1년)') + '</div>' +
+          '<p class="field-help">공정위 표준계약서의 무상 수리기간입니다(제10조). 건설산업기본법 시행령 별표 4의 하자담보책임기간은 실내건축·미장·타일·도장 1년, 급배수·냉난방 같은 설비 2년, 방수·지붕 3년입니다.</p></div>' +
+        '<div class="field"><label>견적에 포함되지 않은 것</label><div class="aw-chips small">' +
+          multi('ciExcl', 'waste', '폐기물 처리') + multi('ciExcl', 'elev', '엘리베이터 사용료·보양') + multi('ciExcl', 'move', '가구·짐 이동') +
+          multi('ciExcl', 'permit', '관리사무소 공사 신고·이웃 동의') + multi('ciExcl', 'hidden', '철거 뒤 드러난 누수·배관 보수') + '</div>' +
+          '<p class="field-help">견적에서 빠진 것을 미리 적어 두면 공사 중 "추가금" 다툼을 줄일 수 있습니다.</p></div>' +
+        '<div class="field"><label>비고 (선택)</label><textarea id="f-note" rows="2" placeholder="예: 자재를 바꿀 때는 미리 알리고 협의한 뒤 같은 등급·같은 가격 제품으로 시공합니다." oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
+        '<p class="field-help np-guide">견적서는 가격을 제안하는 문서라 계약서를 대신하지 않습니다. 공사를 맡기기로 하면 공사금액·공사기간 등을 적은 계약서를 서로 서명해 나눠 가져야 합니다(건설산업기본법 제22조 제2항).</p>' +
+      '</div>';
+  }
+  // 공사 내역 입력 표: 공정·품명·규격·수량·단위·(자재비·인건비 | 단가)
+  function ciHead(st) {
+    var sp = (st || {}).ciSplit === 'on';
+    return '<colgroup><col style="width:14%"><col style="width:' + (sp ? 24 : 30) + '%"><col style="width:' + (sp ? 14 : 18) + '%"><col style="width:9%"><col style="width:9%">' +
+      (sp ? '<col style="width:13%"><col style="width:13%">' : '<col style="width:16%">') + '<col style="width:30px"></colgroup>' +
+      '<thead><tr><th>공정</th><th>품명</th><th>규격</th><th>수량</th><th>단위</th>' + (sp ? '<th>자재비 단가</th><th>인건비 단가</th>' : '<th>단가</th>') + '<th></th></tr></thead>';
+  }
+  function ciRows(items) {
+    var calc = root.Formda.calc, sp = ((root.Formda.app && root.Formda.app.state) || {}).ciSplit === 'on';
+    var money = function (i, f, v, ph) { return '<td data-label="' + ph + '"><input inputmode="numeric" value="' + (v ? Number(v).toLocaleString('ko-KR') : '') + '" placeholder="' + ph + '" oninput="Formda.app.onCiMoney(' + i + ', \'' + f + '\', this)"></td>'; };
+    return items.map(function (it, i) {
+      return '<tr>' +
+        '<td data-label="공정"><input list="ciGrpList" value="' + calc.esc(it.grp || '') + '" placeholder="공정" maxlength="8" oninput="Formda.app.onItemF(' + i + ', \'grp\', this.value)"></td>' +
+        '<td data-label="품명"><input value="' + calc.esc(it.name) + '" placeholder="품명" oninput="Formda.app.onName(' + i + ', this.value)"></td>' +
+        '<td data-label="규격"><input value="' + calc.esc(it.spec || '') + '" placeholder="규격" oninput="Formda.app.onSpec(' + i + ', this.value)"></td>' +
+        '<td data-label="수량"><input inputmode="decimal" value="' + (it.qty || '') + '" placeholder="수량" oninput="Formda.app.onCiQty(' + i + ', this)"></td>' +
+        '<td data-label="단위"><input value="' + calc.esc(it.unit || '') + '" placeholder="식" maxlength="6" oninput="Formda.app.onItemF(' + i + ', \'unit\', this.value)"></td>' +
+        (sp ? money(i, 'mat', it.mat, '자재비') + money(i, 'lab', it.lab, '인건비') : money(i, 'price', it.price, '단가')) +
+        '<td style="text-align:center"><button class="del" type="button" onclick="Formda.app.delRow(' + i + ')">×</button></td>' +
+        '</tr>';
+    }).join('');
   }
 
   // 12/17 납품확인서(거래명세서 도구 종류): 공급자가 만들어 납품받은 쪽 확인 서명을 받는 문서. 납품서로 이름 바꾸기, 물품·용역, 검수 결과
@@ -2846,6 +2947,8 @@
     takeRows: takeRows,
     takeHead: takeHead,
     nbHead: nbHead,
+    ciHead: ciHead,
+    ciRows: ciRows,
     nbRows: nbRows,
     handoverRows: handoverRows,
     payslipEarnRows: payslipEarnRows,
