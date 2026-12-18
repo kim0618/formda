@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="40" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">이력서 주소 어디까지 적나</text>
+<text x="340" y="62" font-size="12" fill="#6b7280" text-anchor="middle">주소는 실제로 사는 곳, 적는 정도는 셋 중에서</text>
+<rect x="30" y="82" width="620" height="80" rx="8" fill="#fff" stroke="#e5e7eb"/>
+<text x="50" y="110" font-size="14" font-weight="800" fill="#6b7280">시·구까지</text>
+<text x="190" y="110" font-size="13" fill="#1a1a2e">경기도 수원시 팔달구</text>
+<text x="190" y="138" font-size="12" fill="#6b7280">가장 짧게 적는 정도</text>
+<rect x="30" y="172" width="620" height="80" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+<text x="50" y="200" font-size="14" font-weight="800" fill="#4f46e5">도로명까지</text>
+<text x="190" y="200" font-size="13" fill="#1a1a2e">경기도 수원시 팔달구 효원로</text>
+<text x="190" y="228" font-size="12" fill="#4f46e5">보통은 이것으로 충분</text>
+<rect x="30" y="262" width="620" height="80" rx="8" fill="#fff" stroke="#e5e7eb"/>
+<text x="50" y="290" font-size="14" font-weight="800" fill="#6b7280">동·호수까지</text>
+<text x="190" y="290" font-size="13" fill="#1a1a2e">경기도 수원시 팔달구 효원로 ○○, 103동 1502호</text>
+<text x="190" y="318" font-size="12" fill="#6b7280">회사가 전체 주소를 요구하거나, 서류를 우편으로 받아야 할 때</text>
+<text x="340" y="376" font-size="12" fill="#1a1a2e" text-anchor="middle">곧 이사할 예정이면 주소 뒤에 "(2027년 2월 서울 관악구로 이사 예정)"</text>
+<text x="340" y="398" font-size="11.5" fill="#b91c1c" text-anchor="middle">회사 근처 지인 집 주소는 거짓 작성 (상시 30명 이상 사업장, 채용절차법 제6조)</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

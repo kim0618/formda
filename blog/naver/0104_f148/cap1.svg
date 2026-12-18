@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="40" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">이력서 인적사항, 연락처·이메일·주소 칸</text>
+<text x="340" y="62" font-size="12" fill="#6b7280" text-anchor="middle">연락은 연락처와 이메일로, 주소는 어디서 다닐지 보는 칸</text>
+<rect x="30" y="80" width="620" height="36" rx="6" fill="#4f46e5"/>
+<text x="50" y="103" font-size="13" font-weight="800" fill="#fff">칸</text>
+<text x="150" y="103" font-size="13" font-weight="800" fill="#fff">적는 것</text>
+<text x="420" y="103" font-size="13" font-weight="800" fill="#fff">회사가 쓰는 곳</text>
+<rect x="30" y="116" width="620" height="76" fill="#fff" stroke="#e5e7eb"/>
+<text x="50" y="150" font-size="14" font-weight="800" fill="#4f46e5">연락처</text>
+<text x="150" y="146" font-size="12.5" fill="#1a1a2e">지금 쓰는 휴대폰 번호</text>
+<text x="150" y="166" font-size="12" fill="#6b7280">하이픈으로 세 덩어리</text>
+<text x="420" y="146" font-size="12.5" fill="#1a1a2e">면접 일정, 합격 연락</text>
+<text x="420" y="166" font-size="12" fill="#6b7280">전화와 문자</text>
+<rect x="30" y="192" width="620" height="76" fill="#f8fafc" stroke="#e5e7eb"/>
+<text x="50" y="226" font-size="14" font-weight="800" fill="#4f46e5">이메일</text>
+<text x="150" y="222" font-size="12.5" fill="#1a1a2e">계속 쓰는 개인 메일</text>
+<text x="150" y="242" font-size="12" fill="#6b7280">학교 메일, 회사 메일은 피하기</text>
+<text x="420" y="222" font-size="12.5" fill="#1a1a2e">접수 확인, 면접 안내</text>
+<text x="420" y="242" font-size="12" fill="#6b7280">메일</text>
+<rect x="30" y="268" width="620" height="76" fill="#fff" stroke="#e5e7eb"/>
+<text x="50" y="302" font-size="14" font-weight="800" fill="#4f46e5">주소</text>
+<text x="150" y="298" font-size="12.5" fill="#1a1a2e">실제로 사는 곳</text>
+<text x="150" y="318" font-size="12" fill="#6b7280">보통은 도로명까지</text>
+<text x="420" y="298" font-size="12.5" fill="#1a1a2e">출퇴근 거리 가늠</text>
+<text x="420" y="318" font-size="12" fill="#6b7280">동·호수는 요구할 때만</text>
+<text x="340" y="378" font-size="12" fill="#6b7280" text-anchor="middle">상시 30명 이상 사업장은 이메일 등으로 받은 서류의 접수 사실과 채용일정을 알려야 합니다</text>
+<text x="340" y="398" font-size="11.5" fill="#9ca3af" text-anchor="middle">채용절차법 제7조 제2항, 제8조</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

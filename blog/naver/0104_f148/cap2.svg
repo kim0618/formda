@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/><circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="40" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">남해린씨 이력서, 처음과 고친 뒤</text>
+<text x="340" y="62" font-size="12" fill="#6b7280" text-anchor="middle">번호는 맞았는데 전화도 메일도 닿지 않았던 이유</text>
+<rect x="30" y="80" width="300" height="290" rx="8" fill="#fff" stroke="#d1d5db"/>
+<text x="180" y="106" font-size="14" font-weight="800" fill="#6b7280" text-anchor="middle">12월 14일 낸 이력서</text>
+<text x="48" y="140" font-size="12" font-weight="700" fill="#6b7280">연락처</text>
+<rect x="48" y="148" width="264" height="30" rx="5" fill="#f3f4f6"/><text x="60" y="168" font-size="12.5" fill="#1a1a2e">휴대폰 번호</text>
+<text x="48" y="206" font-size="12" font-weight="700" fill="#6b7280">이메일</text>
+<rect x="48" y="214" width="264" height="30" rx="5" fill="#f3f4f6"/><text x="60" y="234" font-size="12.5" fill="#1a1a2e">졸업한 전문대학 메일</text>
+<text x="48" y="282" font-size="11.5" fill="#b91c1c">전화: 스팸 차단 앱이 회사 대표번호를 차단</text>
+<text x="48" y="304" font-size="11.5" fill="#b91c1c">메일: 졸업 뒤 정리된 계정이라 반송</text>
+<text x="48" y="342" font-size="11.5" fill="#6b7280">다음 날 문자로 연락이 닿아 면접은 하루 늦게</text>
+<rect x="350" y="80" width="300" height="290" rx="8" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+<text x="500" y="106" font-size="14" font-weight="800" fill="#4f46e5" text-anchor="middle">다음 이력서부터</text>
+<text x="368" y="140" font-size="12" font-weight="700" fill="#4f46e5">연락처</text>
+<rect x="368" y="148" width="264" height="30" rx="5" fill="#eef2ff"/><text x="380" y="168" font-size="12.5" fill="#1a1a2e">휴대폰 번호 (그대로)</text>
+<text x="368" y="206" font-size="12" font-weight="700" fill="#4f46e5">이메일</text>
+<rect x="368" y="214" width="264" height="30" rx="5" fill="#eef2ff"/><text x="380" y="234" font-size="12.5" fill="#1a1a2e">매일 여는 개인 메일</text>
+<text x="368" y="272" font-size="12" font-weight="700" fill="#4f46e5">지원 기간에 할 일</text>
+<rect x="368" y="280" width="264" height="48" rx="5" fill="#eef2ff"/><text x="380" y="299" font-size="12.5" fill="#1a1a2e">스팸 차단 앱의 차단 목록을</text><text x="380" y="318" font-size="12.5" fill="#1a1a2e">하루 한 번 열어 보기</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text></svg>

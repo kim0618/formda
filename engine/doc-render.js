@@ -1203,7 +1203,7 @@
     }
     return { rows: rows, n: n, base: base, lastPrin: rows[n - 1].prin, totalPrin: tp, totalInt: ti, hasInt: r > 0, dayText: day === 'end' ? '말일' : (parseInt(day, 10) + '일') };
   }
-  function loanSchedulePages(s, sc) {
+  function loanSchedulePages(s, sc, lc) {
     // 한 장 30줄, 합계 줄·안내가 붙는 마지막 장은 28줄 이하가 되게 나눈다(A4 넘침 방지)
     // 장 수는 최소로, 줄은 장마다 고르게(60회 → 20·20·20). 마지막 장(합계 줄)이 28줄을 넘지 않을 때까지 장을 늘린다
     var N = sc.rows.length, k = 1;
@@ -1222,7 +1222,7 @@
         (sc.hasInt ? '<td class="n">' + comma(sc.totalInt) + '</td><td class="n">' + comma(sc.totalPrin + sc.totalInt) + '</td>' : '') + '<td></td></tr>' : '';
       pages.push('<div class="lg-page lg-sched">' +
         '<div class="lg-sched-title">붙임: 상환 일정표' + (total > 1 ? ' <span>(' + (p + 1) + '/' + total + ')</span>' : '') + '</div>' +
-        '<div class="lg-sched-meta">채권자 ' + vOr(s.crName) + ' · 채무자 ' + vOr(s.dbName) + ' · 원금 ' + comma(Number(s.amount) || 0) + '원' +
+        '<div class="lg-sched-meta">' + (lc ? '대여인 ' : '채권자 ') + vOr(s.crName) + (lc ? ' · 차용인 ' : ' · 채무자 ') + vOr(s.dbName) + ' · 원금 ' + comma(Number(s.amount) || 0) + '원' +
           (sc.hasInt ? ' · 이자 연 ' + esc(s.rate) + '%' : ' · 무이자') + ' · 매월 ' + sc.dayText + ' · ' + sc.n + '회</div>' +
         '<table class="lg-sched-tbl"><thead><tr><th>회차</th><th>상환일</th><th>원금</th>' + (sc.hasInt ? '<th>이자</th><th>합계</th>' : '') + '<th>남은 원금</th></tr></thead>' +
         '<tbody>' + body + foot + '</tbody></table>' +
@@ -1232,8 +1232,17 @@
     return pages;
   }
   function schedAttached(s) { return !(s.sched === false || s.sched === 'off'); }
+  // 12/18 조사(은/는 등)를 앞말 받침에 맞춰 붙인다(차용증 채권자·채무자 ↔ 금전소비대차 계약서 대여인·차용인)
+  function jo(w, j) {
+    var c = String(w).charCodeAt(String(w).length - 1), bat = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0;
+    var M = { '는': '은', '가': '이', '를': '을', '와': '과', '로부터': '으로부터', '로': '으로' };
+    return w + (bat && M[j] ? M[j] : j);
+  }
   function renderLoan(state, cfg) {
     var s = state;
+    var lc = !!cfg.lcKind;   // 12/18 금전소비대차 계약서(서울중앙지방법원 금전대차계약서 양식 구성)
+    var CR = lc ? '대여인' : '채권자', DB = lc ? '차용인' : '채무자';
+    var T = function (t) { return t.replace(/\{([CD]):?([^}]*)\}/g, function (_, r, j) { return jo(r === 'C' ? CR : DB, j); }); };
     var amount = Number(s.amount) || 0;
     var rsv = String(s.rate == null ? '' : s.rate).trim();
     var noRate = rsv === '' || !(parseFloat(rsv) > 0);   // 빈칸·0은 무이자로 처리(조항·일정표 일치)
@@ -1241,69 +1250,121 @@
     var due = s.dueDate ? lgDate(s.dueDate) : blankDate;
     var lent = s.loanDate ? lgDate(s.loanDate) : (s.date ? korDate(s.date) : blankDate);
     var cl = [];
-    cl.push(['차용금', '채무자는 채권자로부터 위 금액을 ' + lent + '에 빌렸으며, 이를 틀림없이 받았다.']);
+    if (!lc) cl.push(['차용금', '채무자는 채권자로부터 위 금액을 ' + lent + '에 빌렸으며, 이를 틀림없이 받았다.']);
+    else if (s.lcPay === 'later') {
+      var acct = [s.lcDbBank, s.lcDbAcct].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(' ');
+      cl.push(['금액과 지급', '대여인은 위 금액을 ' + (s.loanDate ? lgDate(s.loanDate) : blankDate) + '까지 ' + (acct ? '차용인 명의 계좌(' + esc(acct) + ')로 보내어' : '차용인에게') + ' 빌려주고, 차용인은 이를 빌린다.' +
+        (noRate ? '' : '<br>이자는 차용인이 돈을 받은 날부터 계산한다.')]);
+    } else {
+      cl.push(['금액', '대여인은 차용인에게 위 금액을 ' + lent + '에 빌려주고 차용인은 이를 빌린다.' +
+        '<span class="lc-recv">[받은 사람의 확인:　' + (s.dbName ? esc(s.dbName) : '　　　　　') + '　(서명 또는 인)]</span>']);
+    }
     var sc = loanSchedule(s);
     var att = sc && schedAttached(s);   // 상환 일정표를 뒷장으로 붙이는지(끄면 본문 1장만)
+    // 금전소비대차 계약서: 갚는 방법 대신 대여인이 지정한 계좌(법원 양식 "지정은행·계좌번호·예금주")
+    var rbank = lc ? [s.lcBank, s.lcAcct].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(' ') : '';
+    // 예금주를 비우면 계좌가 있을 때 대여인 이름을 예금주로 적는다(12/18 재검증: 예시 예금주가 바뀐 대여인 이름과 어긋나던 문제)
+    var holder = lc ? (String(s.lcHolder || '').trim() || (rbank ? String(s.crName || '').trim() : '')) : '';
+    var how = lc ? (rbank || holder ? '차용인은 대여인이 지정하는 계좌' + (rbank ? '(' + esc(rbank) + (holder ? ', 예금주 ' + esc(holder) : '') + ')' : '(예금주 ' + esc(holder) + ')') + '로 보내어 갚는다.' : '')
+      : (String(s.repayMethod || '').trim() ? '갚는 방법: ' + esc(s.repayMethod) : '');
     if (sc) {
       var lastRow = sc.rows[sc.n - 1];
-      cl.push(['이자', noRate ? '이 차용금에는 이자를 붙이지 않는다.' : '이자는 연 ' + esc(s.rate) + '%로 하며, 채무자는 매회 상환일에 그때까지 남은 원금에 대한 그달 이자를 원금과 함께 지급한다.']);
-      cl.push(['변제기일과 방법', '① 채무자는 원금을 ' + (function (f) { return f[0] + '년 ' + (+f[1]) + '월'; })(sc.rows[0].iso.split('-')) + '부터 매월 ' + sc.dayText + '에 ' + sc.n + '회로 나누어 매회 ' + comma(sc.base) + '원씩' +
+      cl.push(['이자', noRate ? '이 차용금에는 이자를 붙이지 않는다.' : T('이자는 연 ' + esc(s.rate) + '%로 하며, {D:는} 매회 상환일에 그때까지 남은 원금에 대한 그달 이자를 원금과 함께 지급한다.')]);
+      cl.push(['변제기일과 방법', T('① {D:는} 원금을 ') + (function (f) { return f[0] + '년 ' + (+f[1]) + '월'; })(sc.rows[0].iso.split('-')) + '부터 매월 ' + sc.dayText + '에 ' + sc.n + '회로 나누어 매회 ' + comma(sc.base) + '원씩' +
         (sc.lastPrin !== sc.base ? '(마지막 회차는 ' + comma(sc.lastPrin) + '원)' : '') + ' 갚는다. 마지막 상환일(변제기일)은 ' + korDate(lastRow.iso) + '이다.' +
         (att ? '<br>② 회차별 상환일과 금액은 붙임 상환 일정표와 같다.' : '') +
-        (String(s.repayMethod || '').trim() ? '<br>' + (att ? '③' : '②') + ' 갚는 방법: ' + esc(s.repayMethod) : '')]);
+        (how ? '<br>' + (att ? '③' : '②') + ' ' + how : '')]);
     } else {
       var ip = String(s.intPay || 'end'), ipMonthly = !noRate && ip !== 'maturity';
       cl.push(['이자', noRate ? '이 차용금에는 이자를 붙이지 않는다.'
-        : '이자는 연 ' + esc(s.rate) + '%로 하며, ' + (ipMonthly ? '채무자는 매월 ' + (ip === 'end' ? '말일' : (parseInt(ip, 10) + '일')) + '에 그달 이자를 채권자에게 지급한다.' : '원금을 갚을 때 함께 지급한다.')]);
-      cl.push(['변제기일과 방법', '① 채무자는 ' + (noRate || ipMonthly ? '원금을' : '원금과 이자를') + ' ' + due + '까지 채권자에게 갚는다.' +
-        (String(s.repayMethod || '').trim() ? '<br>② 갚는 방법: ' + esc(s.repayMethod) : '')]);
+        : '이자는 연 ' + esc(s.rate) + '%로 하며, ' + (ipMonthly ? T('{D:는} 매월 ') + (ip === 'end' ? '말일' : (parseInt(ip, 10) + '일')) + T('에 그달 이자를 {C:에게} 지급한다.') : '원금을 갚을 때 함께 지급한다.')]);
+      cl.push(['변제기일과 방법', T('① {D:는} ') + (noRate || ipMonthly ? '원금을' : '원금과 이자를') + ' ' + due + T('까지 {C:에게} 갚는다.') +
+        (how ? '<br>② ' + how : '')]);
     }
     var dlr = String(s.delayRate || '').trim().replace(/^연\s*/, '').replace(/\s*[%％]+$/, ''); // 12/17 '12%' 입력 시 %% 방지
     if (dlr) cl.push(['지연손해금', sc
-      ? '채무자가 각 회차 상환일에 갚지 않으면 그다음 날부터 다 갚는 날까지 밀린 금액에 연 ' + esc(dlr) + '%의 지연손해금을 더하여 지급한다. 기한의 이익을 잃은 때에는 남은 원금 전부에 대하여 같다.'
-      : '채무자가 변제기일까지 갚지 않으면 그다음 날부터 다 갚는 날까지 남은 원금에 연 ' + esc(dlr) + '%의 지연손해금을 더하여 지급한다.']);
+      ? T('{D:가} 각 회차 상환일에 갚지 않으면 그다음 날부터 다 갚는 날까지 밀린 금액에 연 ') + esc(dlr) + '%의 지연손해금을 더하여 지급한다. 기한의 이익을 잃은 때에는 남은 원금 전부에 대하여 같다.'
+      : T('{D:가} 변제기일까지 갚지 않으면 그다음 날부터 다 갚는 날까지 남은 원금에 연 ') + esc(dlr) + '%의 지연손해금을 더하여 지급한다.']);
     if (s.accel !== false && s.accel !== 'off') {
       var items = [];
       var monthlyInt = !noRate && (sc || String(s.intPay || 'end') !== 'maturity');
       if (sc || monthlyInt) items.push((sc && monthlyInt ? '이자 또는 분할 상환금을' : sc ? '분할 상환금을' : '이자를') + ' 2회 이상 연속하여 지급하지 않은 때');
-      items.push('다른 채권자로부터 압류·가압류를 받거나 파산·회생 절차 개시를 신청한 때');
-      cl.push(['기한의 이익 상실', '채무자에게 다음 사유가 생기면 채권자의 청구에 따라 변제기일 전이라도 남은 ' + (noRate ? '원금을' : '원금과 이자를') + ' 한꺼번에 갚아야 한다.' +
+      items.push((lc ? '제3자로부터' : '다른 채권자로부터') + ' 압류·가압류를 받거나 파산·회생 절차 개시를 신청한 때');
+      cl.push(['기한의 이익 상실', T('{D:에게} 다음 사유가 생기면 {C:의} 청구에 따라 변제기일 전이라도 남은 ') + (noRate ? '원금을' : '원금과 이자를') + ' 한꺼번에 갚아야 한다.' +
         items.map(function (t, k) { return '<br>' + (k + 1) + '. ' + t; }).join('')]);
     }
     var guar = s.hasGuar === true || s.hasGuar === 'on';
     if (guar) {
       var gmax = Number(s.gtMax) || 0;
-      cl.push(['연대보증', '① 연대보증인은 이 차용증에 따른 채무자의 채무에 대하여 채무자와 연대하여 보증하며, 보증채무의 최고액은 ' +
+      cl.push(['연대보증', '① 연대보증인은 이 ' + (lc ? '계약' : '차용증') + T('에 따른 {D:의} 채무에 대하여 {D:와} 연대하여 보증하며, 보증채무의 최고액은 ') +
         (gmax > 0 ? '금 ' + calc.korAmount(gmax) + '원정(₩' + comma(gmax) + ')' : '금 　　　　　　원정') + '으로 한다.' +
         (s.gtUntil ? '<br>② 보증기간은 ' + lgDate(s.gtUntil) + '까지로 한다.' : '') +
-        '<br>' + (s.gtUntil ? '③' : '②') + ' 채권자는 채무자가 원금이나 이자를 3개월 이상 갚지 않거나, 채무자가 기한에 갚을 수 없음을 미리 안 때에는 지체 없이 연대보증인에게 그 사실을 알린다.']);
+        '<br>' + (s.gtUntil ? '③' : '②') + T(' {C:는} {D:가} 원금이나 이자를 3개월 이상 갚지 않거나, {D:가} 기한에 갚을 수 없음을 미리 안 때에는 지체 없이 연대보증인에게 그 사실을 알린다.')]);
     }
-    if (String(s.special || '').trim()) cl.push(['특약', '<span class="lg-cl-pre">' + esc(s.special) + '</span>']);
-    var creditor = lgParty('채권자 (빌려준 사람)', [
-      ['성　명', vOr(s.crName)], ['주민등록번호', vOr(s.crId)],
-      ['주　소', vOr(s.crAddr)], ['연　락　처', vOr(s.crTel)],
-    ]);
-    var debtor = lgParty('채무자 (빌린 사람)', [
-      ['성　명', vOr(s.dbName)], ['주민등록번호', vOr(s.dbId)],
-      ['주　소', vOr(s.dbAddr)], ['연　락　처', vOr(s.dbTel)],
-    ]);
-    return '<div class="lg-page' + (guar ? ' lg-compact' : '') + '">' +
+    // 12/18 저당권(법원 양식 3·4): 차용인 소유 / 다른 사람(저당권설정자) 소유 부동산
+    var mort = lc && (s.lcMort === 'own' || s.lcMort === 'third') ? s.lcMort : '';
+    if (mort) {
+      var rank = String(s.lcMgRank || '').trim().replace(/^제\s*/, '').replace(/\s*순위$/, '');
+      var prop = String(s.lcMgProp || '').trim();
+      cl.push(['저당권의 설정', (mort === 'own'
+        ? '차용인은 위 채무를 담보하기 위하여 차용인 소유의 아래 부동산에 대여인을 저당권자로 하는 '
+        : (function () {   // 다른 사람 소유: 저당권설정자 인적사항은 조항 안에 적는다(표를 하나 더 두면 한 장을 넘는다)
+            var nm = String(s.lcMgName || '').trim(), info = [['주민등록번호', s.lcMgId], ['주소', s.lcMgAddr], ['연락처', s.lcMgTel]]
+              .filter(function (x) { return String(x[1] || '').trim(); }).map(function (x) { return x[0] + ' ' + esc(String(x[1]).trim()); }).join(', ');
+            return '저당권설정자 ' + (nm ? esc(nm) : '　　　　') + (info ? '(' + info + ')' : '(주민등록번호　　　　　　　, 주소　　　　　　　　　　)') + jo(nm || '자', '는').slice((nm || '자').length);
+          })() + ' 차용인의 위 채무를 담보하기 위하여 자기 소유의 아래 부동산에 대여인을 저당권자로, 차용인을 채무자로 하는 ') +
+        (rank ? '제' + esc(rank) + '순위 ' : '') + '저당권을 설정하여 주기로 한다.' +
+        '<br>부동산의 표시: ' + (prop ? '<span class="lg-cl-pre">' + esc(prop) + '</span>' : '　')]);
+    }
+    var sp = lc ? String(s.lcSp || '').split('|').filter(Boolean) : [];
+    var spl = [];
+    if (sp.indexOf('use') >= 0) spl.push('차용인은 빌린 돈을 ' + (String(s.lcUse || '').trim() ? esc(s.lcUse) : '　　　　　　') + '에만 쓴다.');
+    if (sp.indexOf('notary') >= 0) spl.push('차용인은 대여인이 요청하면 이 계약에 관하여 강제집행을 승낙하는 취지가 적힌 공정증서를 작성하는 데 협조한다.');
+    if (sp.indexOf('court') >= 0) spl.push('이 계약에 관한 소송은 대여인의 주소지를 관할하는 법원을 제1심 관할법원으로 한다.');
+    if (String(s.special || '').trim()) spl.push('<span class="lg-cl-pre">' + esc(s.special) + '</span>');
+    if (spl.length) cl.push([lc ? '특별히 정하는 사항' : '특약', spl.length > 1 ? spl.map(function (t, k) { return (k ? '<br>' : '') + '①②③④⑤'.charAt(k) + ' ' + t; }).join('') : spl[0]]);
+    var corp = function (t) { return lc && s[t] === 'corp'; };
+    var pairs = function (p, ceo, kind) {
+      return corp(kind) ? [['상　호', vOr(s[p + 'Name'])], ['대　표　자', vOr(s[ceo])], ['사업자등록번호', vOr(s[p + 'Id'])], ['본점 주소', vOr(s[p + 'Addr'])], ['연　락　처', vOr(s[p + 'Tel'])]]
+        : [['성　명', vOr(s[p + 'Name'])], ['주민등록번호', vOr(s[p + 'Id'])], ['주　소', vOr(s[p + 'Addr'])], ['연　락　처', vOr(s[p + 'Tel'])]];
+    };
+    var creditor = lgParty(lc ? '대여인 (빌려주는 사람)' : '채권자 (빌려준 사람)', pairs('cr', 'lcCrCeo', 'lcCrType'));
+    var debtor = lgParty(lc ? '차용인 (빌리는 사람)' + (mort === 'own' ? ' 겸 저당권설정자' : '') : '채무자 (빌린 사람)', pairs('db', 'lcDbCeo', 'lcDbType'));
+    var third = mort === 'third';
+    var signer = function (role, name, ceo, kind, seal) {
+      var nm = corp(kind) ? vOr(s[name]) + (s[ceo] ? '　대표 ' + esc(s[ceo]) : '') : vOr(s[name]);
+      // 법원 양식처럼 당사자마다 대리인 서명·주민등록번호 자리를 두되, 같은 줄 오른쪽에 둔다(한 장 안에 들어가도록)
+      return '<tr><td class="lc-role">' + role + '</td><td class="lc-nm"><span class="lg-sign">' + nm + (seal || '<span class="lc-sm">(서명 또는 인)</span>') + '</span></td>' +
+        (s.lcAgent === 'on' ? '<td class="lc-agent">대리인　　　　　<span class="lc-sm">(서명 또는 인)</span><span class="lc-agid">주민등록번호:</span></td>' : '') + '</tr>';
+    };
+    var who = [CR, DB].concat(guar ? ['연대보증인'] : []).concat(third ? ['저당권설정자'] : []);
+    var close = lc
+      ? '위 계약을 증명하기 위하여 이 계약서 ' + who.length + '부를 작성하고 ' + who.join('·') + jo(who[who.length - 1], '가').slice(who[who.length - 1].length) + ' 서명 또는 날인한 뒤 각 1부씩 보관한다.'
+      : '위 내용을 증명하기 위하여 이 차용증 ' + (guar ? '3부를 작성하고 채권자·채무자·연대보증인이' : '2부를 작성하고 채권자와 채무자가') + ' 서명·날인한 뒤 각 1부씩 보관한다.';
+    var tight = guar || mort || (lc && s.lcAgent === 'on');
+    var dense = lc && [guar, mort, s.lcAgent === 'on'].filter(Boolean).length >= 2;
+    return '<div class="lg-page' + (tight ? ' lg-compact' : '') + (lc ? ' lc-page' : '') + (dense ? ' lc-dense' : '') + '">' +
       '<div class="lg-title">' + esc(cfg.docTitle) + '</div>' +
       '<div class="lg-parties">' + creditor + debtor + '</div>' +
-      (guar ? '<div class="lg-parties lg-guar">' + lgParty('연대보증인', [['성　명', vOr(s.gtName)], ['주민등록번호', vOr(s.gtId)]]) +
-        lgParty('&nbsp;', [['주　소', vOr(s.gtAddr)], ['연　락　처', vOr(s.gtTel)]]) + '</div>' : '') +
+      (guar ? '<div class="lg-parties lg-guar">' +
+        lgParty('연대보증인', [['성　명', vOr(s.gtName)], ['주민등록번호', vOr(s.gtId)]]) + lgParty('&nbsp;', [['주　소', vOr(s.gtAddr)], ['연　락　처', vOr(s.gtTel)]]) +
+      '</div>' : '') +
       '<div class="lg-amount"><div class="lg-amount-kr">일금 ' + (amount > 0 ? calc.korAmount(amount) + '원정' : '&nbsp;') + '</div>' +
         '<div class="lg-amount-num">₩ ' + comma(amount) + '</div></div>' +
-      '<div class="lg-clauses' + (guar ? ' lg-cl-tight' : '') + '">' + cl.map(function (c, k) {
+      (lc ? '<div class="lc-lead">대여인과 차용인은 다음과 같이 금전소비대차계약을 맺는다.</div>' : '') +
+      '<div class="lg-clauses' + (tight ? ' lg-cl-tight' : '') + '">' + cl.map(function (c, k) {
         return '<div class="lg-cl"><span class="lg-cl-h">제' + (k + 1) + '조(' + c[0] + ')</span> ' + c[1] + '</div>';
       }).join('') + '</div>' +
-      '<div class="lg-body lg-close">위 내용을 증명하기 위하여 이 차용증 ' + (guar ? '3부를 작성하고 채권자·채무자·연대보증인이' : '2부를 작성하고 채권자와 채무자가') + ' 서명·날인한 뒤 각 1부씩 보관한다.</div>' +
+      '<div class="lg-body lg-close">' + close + '</div>' +
       '<div class="lg-date">' + korDate(s.date) + '</div>' +
-      '<div class="lg-signrow">' +
-        '<span class="lg-signcell">채권자　<span class="lg-sign">' + vOr(s.crName) + '<span class="qt-seal">(인)</span></span></span>' +
-        '<span class="lg-signcell">채무자　<span class="lg-sign">' + vOr(s.dbName) + sealHTML(s, cfg) + '</span></span>' +
-        (guar ? '<span class="lg-signcell">연대보증인　<span class="lg-sign">' + vOr(s.gtName) + '<span class="qt-seal">(인)</span></span></span>' : '') +
-      '</div>' +
+      (lc
+        ? '<table class="lc-signs' + (s.lcAgent === 'on' ? ' lc-signs-ag' : '') + '">' + signer('대여인', 'crName', 'lcCrCeo', 'lcCrType') + signer('차용인' + (mort === 'own' ? '(저당권설정자)' : ''), 'dbName', 'lcDbCeo', 'lcDbType', s.sealImg && cfg.showSeal ? sealHTML(s, cfg) : '') +
+          (guar ? signer('연대보증인', 'gtName') : '') + (third ? signer('저당권설정자', 'lcMgName') : '') + '</table>'
+        : '<div class="lg-signrow">' +
+          '<span class="lg-signcell">채권자　<span class="lg-sign">' + vOr(s.crName) + '<span class="qt-seal">(인)</span></span></span>' +
+          '<span class="lg-signcell">채무자　<span class="lg-sign">' + vOr(s.dbName) + sealHTML(s, cfg) + '</span></span>' +
+          (guar ? '<span class="lg-signcell">연대보증인　<span class="lg-sign">' + vOr(s.gtName) + '<span class="qt-seal">(인)</span></span></span>' : '') +
+        '</div>') +
     '</div>';
   }
   // 12/01 위임장 종류. 일반·부동산 계약·자동차는 기존 배치(위임인→수임인→위임 내용→선언→날짜→서명),
@@ -3359,7 +3420,7 @@
     else {
       inner = renderLoan(state, cfg);
       var sc = (opts.single || !schedAttached(state)) ? null : loanSchedule(state);
-      if (sc) return '<div class="doc-pages">' + [inner].concat(loanSchedulePages(state, sc)).map(function (h) { return pageEl(h); }).join('') + '</div>';
+      if (sc) return '<div class="doc-pages">' + [inner].concat(loanSchedulePages(state, sc, !!cfg.lcKind)).map(function (h) { return pageEl(h); }).join('') + '</div>';
     }
     return wrap(inner, opts);
   }

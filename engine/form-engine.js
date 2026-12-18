@@ -2348,24 +2348,32 @@
           '<p class="field-help">나라에 따라 부모 동의서를 요구하거나 권하고, 공증까지 요구하는 곳도 있습니다. 예를 들어 필리핀은 부모와 함께 오지 않고 필리핀에 있는 부모에게 가는 것도 아닌 만 15세 미만 외국 아동에게 <b>공증된 동의서</b>를 요구하고, 미국은 영문으로 쓰고 공증받은 동의서를 권합니다. 이 도구는 한국어 참고용 양식이므로, 방문국 요구사항은 해당 국가 주한대사관이나 항공사에 여행 최소 2~3주 전 확인하세요.</p>' +
         '</div>';
     }
+    var lc = !!cfg.lcKind;   // 12/18 금전소비대차 계약서(대여인·차용인, 서울중앙지방법원 금전대차계약서 양식 구성)
+    var lcPick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var lcMul = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var lcType = function (key) { return lc ? '<div class="field"><div class="aw-chips small">' + lcPick(key, 'person', '개인') + lcPick(key, 'corp', '회사 (법인·개인사업자)') + '</div></div>' : ''; };
+    var lcCeo = function (key) { return lc ? '<div id="' + key + 'Box">' + lf(key, '대표자', '김대표') + '</div>' : ''; };
     return '' +
-      '<div class="form-sec"><h2>채권자 (빌려준 사람)</h2>' +
-        '<div class="row2">' + lf('crName', '성명', '홍길동') + lf('crId', '주민등록번호', '600101-1******') + '</div>' +
+      '<div class="form-sec"><h2>' + (lc ? '대여인 (빌려주는 사람)' : '채권자 (빌려준 사람)') + '</h2>' + lcType('lcCrType') +
+        '<div class="row2">' + lf('crName', '성명', '홍길동') + lf('crId', '주민등록번호', '600101-1******') + '</div>' + lcCeo('lcCrCeo') +
         lf('crAddr', '주소', '서울시 ...') +
         lf('crTel', '연락처', '010-0000-0000') +
       '</div>' +
-      '<div class="form-sec"><h2>채무자 (빌린 사람)</h2>' +
-        '<div class="row2">' + lf('dbName', '성명', '김철수') + lf('dbId', '주민등록번호', '900101-1******') + '</div>' +
+      '<div class="form-sec"><h2>' + (lc ? '차용인 (빌리는 사람)' : '채무자 (빌린 사람)') + '</h2>' + lcType('lcDbType') +
+        '<div class="row2">' + lf('dbName', '성명', '김철수') + lf('dbId', '주민등록번호', '900101-1******') + '</div>' + lcCeo('lcDbCeo') +
         lf('dbAddr', '주소', '서울시 ...') +
         lf('dbTel', '연락처', '010-0000-0000') +
-        sealField(cfg, '채무자 인감·도장 (선택)') +
+        sealField(cfg, lc ? '차용인 인감·도장 (선택)' : '채무자 인감·도장 (선택)') +
       '</div>' +
-      '<div class="form-sec"><h2>차용 금액·조건</h2>' +
-        '<div class="field"><label>차용 금액 (원)</label>' +
+      '<div class="form-sec"><h2>' + (lc ? '빌려주는 금액·조건' : '차용 금액·조건') + '</h2>' +
+        '<div class="field"><label>' + (lc ? '빌려주는 금액 (원)' : '차용 금액 (원)') + '</label>' +
           '<input id="f-amount" inputmode="numeric" placeholder="3,000,000" oninput="Formda.app.onMoney(\'amount\', this)">' +
           '<p class="field-help">금액은 미리보기에서 한글 정자(일금 ○○○원정)로 자동 변환됩니다.</p></div>' +
-        '<div class="field"><label>빌린 날 (돈을 건넨 날, 선택)</label><input id="f-loanDate" type="date" oninput="Formda.app.onField(\'loanDate\', this.value)">' +
-          '<p class="field-help">비우면 작성일로 적힙니다. ' + (cfg.loanDateHelp || '실제로 돈을 보낸 날과 같게 적어 두면 나중에 이체 기록과 맞춰 보기 쉽습니다.') + '</p></div>' +
+        (lc ? '<div class="field"><label>돈을 주는 방법</label><div class="aw-chips small">' + lcPick('lcPay', 'now', '계약하는 날 바로 지급') + lcPick('lcPay', 'later', '정한 날 계좌로 지급') + '</div>' +
+          '<p class="field-help" id="lcPayHelp"></p></div>' : '') +
+        '<div class="field"><label id="loanDateLabel">' + (lc ? '빌려주는 날 (선택)' : '빌린 날 (돈을 건넨 날, 선택)') + '</label><input id="f-loanDate" type="date" oninput="Formda.app.onField(\'loanDate\', this.value)">' +
+          '<p class="field-help" id="loanDateHelp">비우면 작성일로 적힙니다. ' + (cfg.loanDateHelp || '실제로 돈을 보낸 날과 같게 적어 두면 나중에 이체 기록과 맞춰 보기 쉽습니다.') + '</p></div>' +
+        (lc ? '<div class="row2" id="lcDbAcctBox">' + lf('lcDbBank', '받을 은행 (차용인)', '폼다은행') + lf('lcDbAcct', '계좌번호', '123-456-789012') + '</div>' : '') +
         '<div class="field"><label>갚는 방식</label><div class="aw-chips small loan-type">' +
           '<button type="button" data-lt="lump" onclick="Formda.app.onLoanRepay(\'lump\')">한 번에 갚기</button>' +
           '<button type="button" data-lt="monthly" onclick="Formda.app.onLoanRepay(\'monthly\')">매달 나눠 갚기</button></div></div>' +
@@ -2383,7 +2391,11 @@
           '<option value="end">매월 말일</option>' + Array.from({ length: 28 }, function (_, i) { return '<option value="' + (i + 1) + '">매월 ' + (i + 1) + '일</option>'; }).join('') + '<option value="maturity">원금 갚을 때 한꺼번에</option></select>' +
           '<p class="field-help">이자를 언제 낼지 정해 두어야 이자가 밀렸을 때(기한이익상실) 판단할 수 있습니다.</p></div>' +
         (cfg.giftCheck ? '<div class="gift-check" id="giftCheck" aria-live="polite"></div>' : '') +
-        '<div class="row2">' + lf('repayMethod', '변제 방법', cfg.repayPh || '만기 일시 상환') + lf('delayRate', '지연손해금 (연 %, 선택)', '12') + '</div>' +
+        (lc ? '<div class="sub mt">갚을 계좌 (대여인이 지정)</div>' +
+            '<div class="row2">' + lf('lcBank', '은행', '폼다은행') + lf('lcAcct', '계좌번호', '987-654-321098') + '</div>' + '<div class="row2">' + lf('lcHolder', '예금주 (비우면 대여인 이름)', '홍길동') + '<div class="field"></div></div>' +
+            '<p class="field-help">셋 다 비우면 갚는 곳 문장이 빠집니다. 따로 정하지 않으면 돈은 대여인의 현주소(영업에 관한 빚이면 영업소)에서 갚는 것이 원칙입니다(민법 제467조 제2항).</p>' +
+            '<div class="row2">' + lf('delayRate', '지연손해금 (연 %, 선택)', '12') + '<div class="field"></div></div>'
+          : '<div class="row2">' + lf('repayMethod', '변제 방법', cfg.repayPh || '만기 일시 상환') + lf('delayRate', '지연손해금 (연 %, 선택)', '12') + '</div>') +
         '<div class="field"><label>추가 조항</label><div class="aw-chips small loan-opt">' +
           '<button type="button" data-lo="accel" onclick="Formda.app.onLoanOpt(\'accel\')">기한이익상실 조항</button>' +
           '<button type="button" data-lo="hasGuar" onclick="Formda.app.onLoanOpt(\'hasGuar\')">연대보증인 넣기</button>' +
@@ -2397,9 +2409,24 @@
           '<div class="field"><label>보증기간 (선택)</label><input id="f-gtUntil" type="date" oninput="Formda.app.onField(\'gtUntil\', this.value)">' +
             '<p class="field-help">개인 간 채무를 보증할 때는 <b>보증 최고액을 서면에 적어야</b> 하고(보증인 보호를 위한 특별법 제4조), 보증기간을 정하지 않으면 <b>3년</b>으로 봅니다(제7조). 상환이 3년보다 길면 보증기간을 <b>마지막 상환일 이후</b>로 적으세요. 보증은 보증인이 <b>종이에 직접 서명하거나 도장을 찍어야</b> 효력이 있습니다(민법 제428조의2, 전자 서명만으로는 무효).</p></div>' +
         '</div>' +
-        '<div class="field"><label>특약사항 (선택)</label>' +
+        (lc ? '<div class="field"><label>저당권 (부동산 담보)</label><div class="aw-chips small">' + lcPick('lcMort', 'own', '차용인 소유 부동산') + lcPick('lcMort', 'third', '다른 사람 소유 부동산') + '</div>' +
+            '<p class="field-help">계약서에 적는 것만으로는 저당권이 생기지 않습니다. 등기소에 저당권(근저당권) 설정 등기를 해야 효력이 생깁니다(민법 제186조). 다시 누르면 뺍니다.</p></div>' +
+          '<div id="lcMortBox">' +
+            '<div id="lcMgPerson"><div class="row2">' + lf('lcMgName', '저당권설정자 성명', '박소유') + lf('lcMgId', '주민등록번호', '650101-2******') + '</div>' +
+              '<div class="row2">' + lf('lcMgAddr', '주소', '서울시 ...') + lf('lcMgTel', '연락처', '010-0000-0000') + '</div>' +
+              '<p class="field-help">다른 사람의 부동산을 담보로 잡으면 그 사람(물상보증인)은 부동산 한도에서만 책임지고, 돈을 갚으라는 청구를 받지는 않습니다.</p></div>' +
+            '<div class="field"><label for="f-lcMgProp">부동산의 표시</label><textarea id="f-lcMgProp" rows="2" placeholder="예) 서울특별시 ○○구 ○○동 123-4 ○○아파트 101동 1001호 (전용 84.9㎡)" oninput="Formda.app.onField(\'lcMgProp\', this.value)"></textarea>' +
+              '<p class="field-help">등기부(등기사항전부증명서)에 적힌 그대로 옮겨 적으세요.</p></div>' +
+            '<div class="row2">' + lf('lcMgRank', '순위 (선택)', '1') + '<div class="field"></div></div>' +
+          '</div>' +
+          '<div class="field"><label>특별히 정하는 사항</label><div class="aw-chips small">' + lcMul('lcSp', 'use', '돈의 용도') + lcMul('lcSp', 'notary', '공정증서 작성에 협조') + lcMul('lcSp', 'court', '관할법원 (대여인 주소지)') + '</div>' +
+            '<p class="field-help" id="lcSpHelp"></p></div>' +
+          '<div id="lcUseBox">' + lf('lcUse', '돈의 용도', '예: 가게 보증금') + '</div>' : '') +
+        '<div class="field"><label>' + (lc ? '그 밖에 정하는 사항 (선택)' : '특약사항 (선택)') + '</label>' +
           '<textarea id="f-special" rows="3" placeholder="' + (cfg.specialPh || '예) 이자는 매월 말일에 지급한다. 변제기일 도래 전이라도 채무자가 ...') + '" oninput="Formda.app.onField(\'special\', this.value)"></textarea></div>' +
-        '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
+        (lc ? '<div class="field"><label>서명란</label><div class="aw-chips small">' + lcPick('lcAgent', 'on', '대리인 서명란 넣기') + '</div>' +
+          '<p class="field-help">본인 대신 대리인이 서명하면 대리인 이름·주민등록번호를 적고, 본인 인감이 찍힌 위임장과 인감증명서를 받아 두세요.</p></div>' : '') +
+        '<div class="field"><label>' + (lc ? '계약일' : '작성일자') + '</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
         '<p class="field-help">' + (cfg.loanHelp || '이자율은 <b>이자제한법상 연 20%</b>를 넘을 수 없습니다. 강제집행력이 필요하면 공증을 권장합니다.') + '</p>' +
       '</div>';
   }

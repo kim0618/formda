@@ -2208,3 +2208,45 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
 .nb-page .kp-sign td, .nb-page .kp-sign th { padding: 6px 10px; }
 .nb-page .kp-to { margin-top: 8px; }
 .rf-att span { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }   /* 12/18 반성문 첨부: 번호와 항목을 한 덩어리로(긴 항목은 안에서 줄바꿈) */
+
+/* 12/18 금전소비대차 계약서(차용증 도구 ?kind=contract) */
+.lc-page .lg-title { letter-spacing: 6px; }
+/* 조항 칸 높이는 넉넉히 두고, 넘침은 쪽 전체 높이로 잰다(app.js overflowing: 모든 문서의 A4 아래 끝 검사) */
+.lc-page .lg-clauses { max-height: 680px; }
+.lc-lead { font-size: 14px; color: #1f2430; margin: 0 0 8px; }
+.lc-recv { display: block; text-align: right; font-size: 13px; color: #333; margin-top: 2px; }
+.lc-signs { margin-left: auto; border-collapse: collapse; font-size: 15px; }
+.lc-signs td { padding: 4px 0 4px 16px; vertical-align: middle; }
+.lc-signs .lc-role { color: #333; text-align: right; white-space: nowrap; }
+.lc-signs .lc-nm { white-space: nowrap; min-width: 110px; }
+.lc-signs .lg-sign { font-weight: 600; }
+.lc-sm { font-size: 12px; font-weight: 400; color: #555; margin-left: 10px; }
+.lc-signs .lc-agent { font-size: 13px; color: #444; white-space: nowrap; padding-left: 24px; }
+.lc-agid { font-size: 12px; color: #555; margin-left: 14px; display: inline-block; min-width: 130px; }
+.lg-compact .lc-signs { font-size: 14px; }
+.lg-compact .lc-signs td { padding: 2px 0 2px 14px; }
+.lg-compact .lc-lead { margin-bottom: 4px; font-size: 13.5px; }
+/* 보증·저당권·대리인을 둘 이상 넣으면 조금 더 촘촘하게 */
+.lc-dense .lg-title { font-size: 24px; margin: 0 0 8px; }
+.lc-dense .lg-ptbl td { padding: 4px 9px; font-size: 12px; }
+.lc-dense .lg-amount { padding: 6px 16px; margin: 0 0 6px; display: flex; align-items: baseline; justify-content: center; gap: 14px; }
+.lc-dense .lg-amount-num { margin-top: 0; }
+.lc-dense .lg-amount-kr { font-size: 20px; min-height: 24px; }
+.lc-dense .lg-clauses { font-size: 12.5px; line-height: 1.55; max-height: 680px; margin-bottom: 8px; }
+.lc-dense .lg-cl { margin-bottom: 4px; }
+.lc-dense .lg-date { margin: 4px 0 8px; }
+/* 그래도 넘치면 한 단계 더(회사·다른 사람 저당·보증·나눠 갚기가 겹칠 때) */
+.lc-dense2 .lg-title { font-size: 22px; margin: 0 0 6px; }
+.lc-dense2 .lg-party-t { font-size: 12px; margin-bottom: 2px; }
+.lc-dense2 .lg-ptbl td { padding: 3px 8px; font-size: 11.5px; }
+.lc-dense2 .lg-parties { margin-bottom: 6px; }
+.lc-dense2 .lg-amount { padding: 4px 14px; }
+.lc-dense2 .lg-amount-kr { font-size: 18px; min-height: 22px; }
+.lc-dense2 .lg-amount-num { font-size: 13px; }
+.lc-dense2 .lc-lead { font-size: 12.5px; margin-bottom: 2px; }
+.lc-dense2 .lg-clauses { font-size: 12px; line-height: 1.5; margin-bottom: 6px; }
+.lc-dense2 .lg-cl { margin-bottom: 3px; }
+.lc-dense2 .lg-close { font-size: 12.5px; margin-bottom: 4px; }
+.lc-dense2 .lg-date { font-size: 13.5px; margin: 2px 0 4px; }
+.lc-dense2 .lc-signs { font-size: 13px; }
+.lc-dense2 .lc-signs td { padding: 1px 0 1px 12px; }
