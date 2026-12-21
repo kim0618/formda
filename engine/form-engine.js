@@ -587,6 +587,45 @@
         '<div class="field"><label>국민건강보험 가입여부</label><div class="aw-chips small">' + pick('nhis', '가입') + pick('nhis', '미가입') + '</div></div>' +
       '</div>' + org;
   }
+  // 12/21 면접확인서(고용24 2026 서식) / 면접 대체서약서. 근거 ~/notes/formda-interview/조사요약_1221.md
+  function empInterviewForm(cfg, sealBlock, pick, dateF) {
+    var D = DRN();
+    var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    return '' +
+      '<div class="form-sec"><h2>어떤 문서인가요?</h2>' +
+        '<div class="field"><label>문서</label><div class="aw-chips small">' + pick('ivDoc', 'confirm', '면접사실 확인서 (회사가 작성)') + pick('ivDoc', 'pledge', '면접 대체서약서 (확인서를 못 받았을 때)') + '</div>' +
+          '<p class="field-help" id="ivDocHelp"></p></div>' +
+        '<div class="field"><label>제출처</label><div class="aw-chips small">' + pick('ivUse', 'ei', '실업급여 (고용센터)') + pick('ivUse', 'etc', '그 밖의 제출처') + '</div>' +
+          '<p class="field-help" id="ivUseHelp"></p></div>' +
+        '<div id="ivPurposeBox">' + lf('ivPurpose', '용도', '예: 학교 출석 인정 / 청년 면접수당 신청') + '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2 id="ivOrgH">사업장 (면접 본 회사)</h2>' +
+        '<div class="row2">' + lf('orgName', '사업장명') + '<div id="ivRegBox">' + lf('orgReg', '사업자등록번호', '123-45-67890') + '</div></div>' +
+        lf('orgAddr', '주소') +
+        '<div class="row2">' + lf('orgTel', '사업장 전화번호') + '<div id="ivFaxBox">' + lf('orgFax', '사업장 팩스 (선택)') + '</div></div>' +
+        lf('ivField', '모집분야 (구체적 업무 내용)', '예: 사무 보조(서류 정리·전화 응대)') +
+        '<div class="field"><label>면접 경로</label><div class="aw-chips small">' + D.IV_ROUTE.map(function (r) { return pick('ivRoute', r[0], r[1]); }).join('') + '</div>' +
+          '<p class="field-help" id="ivRouteHelp"></p></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2 id="ivWhoH">지원자 (구직자)</h2>' +
+        '<div class="row2">' + lf('name', '성명') + lf('birth', '생년월일', '1990-05-20') + '</div>' +
+        '<div id="ivTelBox">' + lf('ivTel', '연락처', '010-1234-5678') + '</div>' +
+        '<div class="row2">' + dateF('ivDate', '면접일') + '<div class="field"><label for="f-ivTime">면접 시각</label><input id="f-ivTime" type="time" oninput="Formda.app.onField(\'ivTime\', this.value)"></div></div>' +
+        lf('ivPlace', '면접 장소', '예: 본사 3층 회의실 / 화상 면접(Zoom)') +
+        '<p class="field-help need-text" id="ivWarn" style="display:none"></p>' +
+      '</div>' +
+      '<div class="form-sec" id="ivProofSec"><h2>첨부 증빙자료</h2>' +
+        '<div class="field"><div class="aw-chips small">' + D.IV_PROOF.map(function (r) { return multi('ivProof', r[0], r[1]); }).join('') + '</div></div>' +
+        lf('ivProofEtc', '그 밖의 증빙 (선택)', '예: 면접 일정 안내 카카오톡 캡처') +
+        '<p class="field-help" id="ivProofHelp">고른 자료를 출력하거나 캡처해 서약서와 함께 내세요.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2 id="ivSignH">확인</h2>' +
+        '<div class="row2">' + dateF('date', '작성일') + '<div id="ivCeoBox">' + lf('orgCeo', '대표자') + '</div></div>' +
+        '<div id="ivWhoBox">' + lf('ivWho', '면접관 또는 인사담당자 성명') + '</div>' +
+        '<p class="field-help" id="ivSignHelp"></p>' +
+        sealBlock +
+      '</div>';
+  }
   // 11/30 재직증명서·위촉증명서(종류) 입력: 재직기간 한 칸 대신 입사일(위촉 시작일), 담당·위촉 업무, 급여(선택), 용도 버튼.
   // 경력·퇴직증명서는 같은 variant지만 empV2가 없어 기존 폼을 그대로 쓴다.
   function employmentForm(cfg, sealBlock) {
@@ -594,6 +633,7 @@
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
     var dateF = function (id, label) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" type="date" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
     if (cfg.empKind === 'daycare' || cfg.empKind === 'wage' || cfg.empKind === 'en') return empOfficialForm(cfg, sealBlock, pick, dateF);
+    if (cfg.empKind === 'interview') return empInterviewForm(cfg, sealBlock, pick, dateF);   // 12/21 면접확인서
     var hc = !!cfg.haechok;
     // 12/1 해촉증명서(새 도구): 위촉증명서 칸 + 해촉일(필수)·해촉 사유·마지막 보수 지급일·"이후 보수 없음" 문구
     var who = hc
@@ -975,6 +1015,68 @@
         '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
         '<p class="field-help">내용증명은 <b>동일한 내용 3부</b>(발신인 보관용·수신인 발송용·우체국 보관용)를 만들어 우체국 창구에서 등기로 발송합니다. 상대가 원하지 않는데 정당한 이유 없이 반복해서 연락하거나 현관문에 쪽지를 남겨 불안감이나 공포심을 일으키면 스토킹범죄가 될 수 있습니다(스토킹처벌법 제2조, 생활법령정보).</p>' +
       '</div>';
+  }
+  // 12/21 임대차 내용증명(보증금 반환·월세 미납). 근거 ~/notes/formda-leaseproof/조사요약_1221.md
+  function lpTopSection(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var W = DRN().LP_WHAT;
+    return '<div class="form-sec"><h2>어떤 통지인가요?</h2>' +
+      '<div class="field"><label>보내는 사람</label><div class="aw-chips small">' + pick('lpWho', 'tenant', '세입자(임차인)가 집주인에게') + pick('lpWho', 'landlord', '집주인(임대인)이 세입자에게') + '</div></div>' +
+      '<div class="field"><label>무슨 일인가요?</label>' +
+        '<div class="aw-chips small" id="lpWhatT">' + W.tenant.map(function (x) { return pick('lpWhat', x[0], x[1]); }).join('') + '</div>' +
+        '<div class="aw-chips small" id="lpWhatL">' + W.landlord.map(function (x) { return pick('lpWhat', x[0], x[1]); }).join('') + '</div>' +
+        '<p class="field-help" id="lpWhatHelp"></p></div>' +
+      '<div class="field"><label>건물</label><div class="aw-chips small">' + pick('lpType', 'home', '주택 (집)') + pick('lpType', 'shop', '상가 (점포)') + '</div>' +
+        '<p class="field-help" id="lpTypeHelp"></p></div>' +
+    '</div>';
+  }
+  function lpSection(cfg) {
+    var money = function (id, label, ph, help) { return '<div class="field"><label for="f-' + id + '">' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + ph + '" oninput="Formda.app.onMoney(\'' + id + '\', this)">' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    return '' +
+      '<div class="form-sec"><h2>임대차 계약</h2>' +
+        lf('lpAddr', '임대한 집(점포) 주소', '예: 서울시 마포구 ○○로 100, 302호') +
+        '<div class="row2">' + lf('lpStart', '계약 시작일', '', 'date') + lf('lpEnd', '계약 만료일', '', 'date') + '</div>' +
+        '<p class="field-help" id="lpWhen"></p>' +
+        '<div class="row2">' + money('lpDep', '보증금 (원)', '50,000,000') + money('lpRent', '월세 (원, 전세면 비움)', '800,000') + '</div>' +
+        '<div class="field"><label for="f-lpPayDay">월세 내는 날 (매월 며칠, 선택)</label><input id="f-lpPayDay" inputmode="numeric" maxlength="2" placeholder="25" oninput="Formda.app.onField(\'lpPayDay\', this.value.replace(/[^0-9]/g, \'\'))"></div>' +
+      '</div>' +
+      '<div class="form-sec" id="lpArrSec"><h2>밀린 월세</h2>' +
+        '<div id="lpArrRows"></div>' +
+        '<button class="addrow" id="lpArrAdd" type="button" onclick="Formda.app.addLpArr()">+ 밀린 달 추가</button>' +
+        '<p class="field-help" id="lpArrHelp"></p>' +
+      '</div>' +
+      '<div class="form-sec" id="lpDenySec"><h2>갱신 거절 사유</h2>' +
+        '<div class="field"><div class="aw-chips small">' + pick('lpDenyWhy', 'none', '적지 않음') + '<span id="lpDenyLive">' + pick('lpDenyWhy', 'live', '집주인·가족이 직접 살 예정') + '</span>' + pick('lpDenyWhy', 'arrear', '월세를 크게 밀린 적이 있음') + '</div>' +
+        '<p class="field-help" id="lpDenyHelp"></p></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>통고 내용</h2>' +
+        lf('subject', '제목', '') +
+        '<div id="lpMoveBox">' + lf('lpMove', '이사 예정일 (선택)', '', 'date') + '</div>' +
+        '<div id="lpDlBox">' + lf('deadline', '기한', '', 'date') + '</div>' +
+        '<div id="lpBankBox">' + lf('lpBank', '돌려받을 계좌', '예: 폼다은행 123-456-789012 (예금주 홍길동)') + '</div>' +
+        '<p class="field-help" id="lpWarn"></p>' +
+        '<div class="field"><label>더 적을 내용 (선택)</label>' +
+          '<textarea id="f-content" rows="3" placeholder="예) 새 세입자를 구할 수 있도록 집을 보여 드리는 데 협조하겠습니다." oninput="Formda.app.onField(\'content\', this.value)"></textarea>' +
+          '<p class="field-help">계약 내용·요구 사항·근거 조항은 위에서 고른 대로 문서에 자동으로 들어갑니다. 여기에는 덧붙일 사정만 적으세요.</p></div>' +
+        '<div class="field"><label>유의사항 (선택)</label>' +
+          '<textarea id="f-special" rows="3" placeholder="비우면 유의사항 항목이 문서에서 빠집니다." oninput="Formda.app.onField(\'special\', this.value)"></textarea>' +
+          '<p class="field-help">앞으로 밟을 수 있는 절차만 알리고, 협박으로 읽힐 말·욕설은 넣지 마세요. 우체국은 공공의 질서나 선량한 풍속에 반하는 문서를 받지 않습니다(우편법 시행규칙 제46조).</p></div>' +
+        '<div class="field"><label>맺음 문구 (선택)</label>' +
+          '<input id="f-lead" placeholder="비우면 고른 통지에 맞는 문구가 들어갑니다." oninput="Formda.app.onField(\'lead\', this.value)"></div>' +
+        '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
+        '<p class="field-help">해지·갱신 거절 통지는 상대에게 <b>도달해야</b> 효력이 생깁니다(민법 제111조). 우체국 창구에서 같은 내용 3부로 내용증명을 보내고 <b>배달증명</b>을 함께 신청하면 받은 날까지 증명됩니다.</p>' +
+      '</div>';
+  }
+  function lpArrRows(items) {
+    var calc = root.Formda.calc;
+    return items.map(function (it, i) {
+      return '<div class="q-row lp-arr-row">' +
+        '<input class="q-head" type="month" value="' + calc.esc(it.m || '') + '" aria-label="밀린 달" oninput="Formda.app.onLpArr(' + i + ', \'m\', this)">' +
+        '<input class="q-head" inputmode="numeric" value="' + (Number(it.a) ? Number(it.a).toLocaleString('ko-KR') : '') + '" placeholder="미납 금액" aria-label="미납 금액" oninput="Formda.app.onLpArr(' + i + ', \'a\', this)">' +
+        '<button class="del" type="button" aria-label="이 달 지우기" onclick="Formda.app.delLpArr(' + i + ')">×</button>' +
+      '</div>';
+    }).join('');
   }
   function nzLogRows(items) {
     var calc = root.Formda.calc;
@@ -1444,6 +1546,76 @@
         '<li>손으로 써야 한다는 규정은 없습니다. 출력해서 내도 되고, 종이로 낼 때는 이름 옆에 <b>직접 서명하거나 날인</b>하세요. 서명 이미지를 넣어 출력한 것이 서명으로 인정되는지는 확인된 근거가 없습니다.</li>' +
         '<li>사과하거나 합의하려는 연락도 피해자가 원하지 않으면 멈추세요. 괴롭힘이나 압박이 되면 형이 무거워질 수 있습니다.</li>' +
       '</ul></div>';
+  }
+  // 12/21 개인정보 동의서(privacy-consent). 종류 general / job / child / photo. 근거 ~/notes/formda-privacy/조사요약_1221.md 끝 절.
+  // 행 칸 이름: pv{묶음}{번호}{p 목적·i 항목·t 기간·to 제공받는 자}. K 동의 없이 처리(3) · A 필수(3) · B 선택(2) · D 민감·고유식별(2) · C 제3자 제공(2)
+  function privacyForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var kind = cfg.pvKind || 'general';
+    var rows = function (g, cnt, ph) {
+      var h = '';
+      for (var i = 1; i <= cnt; i++) {
+        var p = ph[i - 1] || ['', '', ''];
+        h += '<div class="row3 pv-row">' + lf('pv' + g + i + 'p', '목적 ' + i, p[0]) + lf('pv' + g + i + 'i', '항목 ' + i, p[1]) + lf('pv' + g + i + 't', '보유 기간 ' + i, p[2]) + '</div>';
+      }
+      return h;
+    };
+    var warn = function (id) { return '<p class="field-help np-warnline" id="' + id + '" style="display:none"></p>'; };
+    var h = '<div class="form-sec"><h2>누가, 무엇 때문에 받나요</h2>' +
+      lf('pvOrg', '받는 곳 (단체·회사·학원 이름)', '○○문화센터') +
+      lf('pvPurpose', kind === 'photo' ? '어디에 쓸 사진·영상인가요' : '무엇에 필요한가요', kind === 'photo' ? '예: 2027 봄 발표회 기록과 홍보' : '예: 2027 봄 문화강좌 수강 신청과 운영') +
+      '<p class="field-help">문서 첫 문장에 "' + (kind === 'photo' ? '○○에서 (적은 내용)에 쓸 사진·영상을…' : '○○에서 (적은 내용)에 필요한 개인정보를…') + '"으로 들어가고, 맨 아래 "○○ 귀하"에도 쓰입니다.</p>' +
+      (kind === 'general' ? '<div class="field"><label>예시로 채우기</label><div class="aw-chips small">' + pick('pvEx', 'event', '행사·이벤트 신청') + pick('pvEx', 'survey', '설문·경품') + pick('pvEx', 'class', '강좌·교실 수강') + pick('pvEx', 'club', '동호회·모임') + '</div></div><p class="field-help" id="pvExHelp">누르면 목적·항목·기간 칸이 그 상황의 예시로 바뀝니다. 실제로 받는 것에 맞게 고쳐 쓰세요.</p>' : '') +
+      '</div>';
+    if (kind === 'photo') {
+      h += '<div class="form-sec"><h2>사진·영상을 어떻게 쓰나요</h2>' +
+        lf('pvPhWhat', '촬영 대상', '예: 발표회 무대·단체 사진과 영상') +
+        lf('pvPhWhere', '쓰는 곳 (공개 범위)', '예: 홈페이지, 블로그, 인스타그램, 안내 책자') +
+        lf('pvPhEdit', '편집 범위', '예: 크기 조절, 자르기, 자막 넣기') +
+        '<div class="row2">' + lf('pvPhPay', '대가', '예: 없음') + lf('pvPhT', '보유·이용 기간', '예: 게시일부터 2년') + '</div>' +
+        lf('pvPhDeny', '동의하지 않으면 어떻게 되나요 (선택)', '비우면 "동의하지 않아도 불이익은 없습니다"') +
+        lf('pvPhOff', '철회하면 게시물을 어떻게 하나요 (선택)', '예: 요청을 받으면 지체 없이(5일 안에) 내립니다') +
+        '<p class="field-help">보유·이용 기간은 법에서 알리도록 정한 사항입니다(개인정보 보호법 제15조 제2항). 쓰는 곳·편집 범위·대가는 법정 항목은 아니지만, 사진을 동의한 범위 안에서 썼는지는 쓴 쪽이 증명해야 한다는 판례가 있어(대법원 2010다103185) 적어 두는 것이 좋습니다.</p>' +
+        '</div>';
+    }
+    h += '<div class="form-sec"><h2>동의 없이 처리하는 항목</h2>' +
+      '<div class="aw-chips small np-chips">' + pick('pvNotice', 'on', '이 칸 넣기') + '</div>' +
+      '<p class="field-help">' + (kind === 'job' ? '지원서를 받고 전형을 진행하는 데 꼭 필요한 정보는 동의 대신 이렇게 알리는 방식을 개인정보보호위원회 안내서가 권합니다. 필수 동의로 받는 것도 위법은 아니지만, 동의하지 않으면 지원할 수 없게 만드는 셈이 되기 때문입니다.' : '계약이나 신청을 처리하는 데 꼭 필요한 정보는 동의를 받지 않고 알리기만 해도 됩니다(개인정보 보호법 제15조 제1항 제4호). 개인정보보호위원회 안내서는 이런 정보를 필수 동의로 묶지 말고 이렇게 따로 알리라고 권합니다.') + '</p>' +
+      '<div id="pvNoticeBox">' + lf('pvKBasis', '무엇에 꼭 필요한가요', kind === 'job' ? '채용 지원자의 요청에 따른 채용 전형 진행' : '수강 계약 체결과 이행') +
+        rows('K', 3, [kind === 'job' ? ['채용 전형 진행·합격 여부 안내', '이름, 생년월일, 휴대전화번호, 이메일, 학력, 경력', '채용 여부 확정 후 30일'] : ['예: 수강 등록·수업 안내', '예: 이름, 휴대전화번호', '예: 수강 종료 후 1년']]) + '</div>' +
+      '</div>';
+    h += '<div class="form-sec"><h2>필수 동의 항목</h2>' +
+      '<p class="field-help">' + (kind === 'child' ? '만 14세 미만 아동의 정보는 동의가 필요할 때 법정대리인의 동의를 받습니다(개인정보 보호법 제22조의2). ' : '') + '목적·항목·보유 기간을 적습니다. 빈 줄은 문서에서 빠지고, 세 줄을 모두 비우면 이 표가 빠집니다.</p>' +
+      rows('A', 3, [['예: 신청 확인·참가 안내', '예: 이름, 휴대전화번호', '예: 행사 종료 후 6개월']]) +
+      lf('pvADeny', '동의하지 않으면 어떻게 되나요', '예: 수강 신청을 처리할 수 없습니다') +
+      '<p class="field-help">동의를 거부할 권리와 거부할 때의 불이익은 꼭 알려야 하는 사항입니다(개인정보 보호법 제15조 제2항 제4호).</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>선택 동의 항목</h2>' +
+      '<p class="field-help">없어도 되는 정보입니다. 선택 항목에 동의하지 않았다는 이유로 신청이나 서비스를 거절하면 안 됩니다(개인정보 보호법 제16조 제3항·제22조 제5항). 문서에 "동의하지 않아도 불이익이 없다"는 문장이 들어갑니다.</p>' +
+      rows('B', 2, [['예: 만족도 조사', '예: 이메일', '예: 조사 종료 후 3개월']]) +
+      '</div>';
+    h += '<div class="form-sec"><h2>더 넣을 칸</h2>' +
+      '<div class="aw-chips small">' + pick('pvSens', 'on', '민감정보·고유식별정보') + pick('pvShare', 'on', '제3자 제공') + pick('pvAd', 'on', '홍보·광고 연락') + (kind === 'child' || kind === 'job' ? '' : pick('pvChild', 'on', '만 14세 미만 (법정대리인)')) + '</div>' +
+      '<div id="pvSensBox"><p class="field-help pt-gap">건강·병력·장애·종교 같은 <b>민감정보</b>와 여권·운전면허·외국인등록번호 같은 <b>고유식별정보</b>는 다른 정보와 따로 동의를 받습니다(제23조·제24조). <b>주민등록번호는 동의를 받아도 처리할 수 없고</b>, 법령에 근거가 있을 때만 처리합니다(제24조의2).</p>' +
+        rows('D', 2, [['예: 응급 상황 대처와 간식 관리', '예: 알레르기, 복용하는 약', '예: 수강 종료 시까지']]) +
+        lf('pvDDeny', '동의하지 않으면 어떻게 되나요 (선택)', '비우면 "이 정보를 처리하지 않습니다"') + '</div>' +
+      '<div id="pvShareBox"><p class="field-help pt-gap">다른 회사·기관에 넘길 때 받는 동의입니다. 제공받는 자·목적·항목·기간과 거부할 권리를 알려야 합니다(제17조 제2항). 우리 일을 맡겨 처리하는 업체(인쇄·발송·전산 등)는 제3자 제공이 아니라 처리 위탁이라 이 표에 넣지 않습니다.</p>';
+    for (var ci = 1; ci <= 2; ci++) h += '<div class="row2 pv-row">' + lf('pvC' + ci + 'to', '제공받는 자 ' + ci, ci === 1 ? '예: ○○보험(주)' : '') + lf('pvC' + ci + 'p', '제공 목적 ' + ci, ci === 1 ? '예: 행사 상해보험 가입' : '') + '</div><div class="row2 pv-row">' + lf('pvC' + ci + 'i', '제공 항목 ' + ci, ci === 1 ? '예: 이름, 생년월일' : '') + lf('pvC' + ci + 't', '보유 기간 ' + ci, ci === 1 ? '예: 보험 기간 종료 시까지' : '') + '</div>';
+    h += lf('pvCDeny', '동의하지 않으면 어떻게 되나요 (선택)', '비우면 "거부해도 불이익은 없습니다"') + '</div>' +
+      '<div id="pvAdBox"><p class="field-help pt-gap">홍보·판매 권유에 개인정보를 쓰려면 따로 동의를 받고, 거부해도 서비스를 거절할 수 없습니다(제22조 제1항 제7호·제5항). 문자·이메일로 광고를 보내려면 정보통신망법 제50조의 수신 동의도 받아야 합니다. 문자를 밤 9시부터 아침 8시 사이에 보내려면 별도 동의가 더 필요하고(이메일은 제외), 동의한 사람에게는 2년마다 수신 동의 여부를 확인해야 합니다.</p>' +
+        '<div class="row2">' + lf('pvAdI', '홍보에 쓸 항목', '이름, 휴대전화번호') + lf('pvAdT', '보유·이용 기간', '동의를 철회할 때까지') + '</div></div>' +
+      '</div>';
+    if (kind === 'job') h += '<div class="form-sec"><h2>채용 서류 반환</h2>' + lf('pvJobRet', '반환을 청구할 수 있는 기간 (선택)', '예: 30일') +
+      '<p class="field-help">상시 30명 이상 사업장은 채용 여부가 확정된 뒤 지원자가 채용 서류의 반환을 청구할 수 있게 하고, 그 기간을 14일~180일 안에서 정해 미리 알려야 합니다(채용절차의 공정화에 관한 법률 제11조, 시행령 제4조). 홈페이지·이메일로 받은 서류와 스스로 낸 서류는 반환 대상이 아니고, 반환 비용은 원칙적으로 회사가 부담하되 회사가 정해 알리면 지원자에게 부담시킬 수 있습니다(같은 조 제5항·제6항). 비우면 문서에서 빠집니다.</p></div>';
+    h += '<div class="form-sec"><h2>마무리</h2>' + lf('pvContact', '문의·동의 철회 연락처 (선택)', '예: 운영팀 02-000-0000') +
+      lf('date', '날짜 (선택)', '', 'date') + '<p class="field-help">날짜를 비우면 "　년　월　일" 빈칸으로 나와, 받는 사람이 서명할 때 직접 적습니다. 서명란에는 이름과 서명만 둡니다(생년월일처럼 동의서에서 받지 않는 정보를 증빙용으로 더 적게 하지 않는 것이 안내서 권고입니다).</p></div>';
+    h += '<div class="form-sec"><h2>내기 전에 꼭 확인하세요</h2>' + warn('pvWarnRrn') + warn('pvWarnForever') + warn('pvWarnSens') + warn('pvWarnJob') + '<ul class="np-warn">' +
+      '<li>동의 칸은 <b>빈칸으로 둔 채</b> 나눠 주세요. 받는 사람이 직접 표시해야 하며, 개인정보보호위원회 안내서는 "동의함"을 미리 체크해 두지 말라고 합니다.</li>' +
+      '<li>보유 기간은 "영구"처럼 끝이 없게 쓰지 말고 날짜나 기준(행사 종료 후 1년, 퇴원 시 등)으로 적으세요. 목적을 이루면 지체 없이 파기해야 합니다(개인정보 보호법 제21조). 다른 법령이 보관을 요구하는 서류만 그 기간 따로 보관합니다.</li>' +
+      '<li>받은 목적 밖으로 쓰거나 남에게 주면 안 됩니다(제18조). 새 목적이 생기면 다시 동의를 받으세요.</li>' +
+      '<li>친목 동호회·동창회가 회원 명부를 만드는 데에는 수집·이용 동의 규정이 적용되지 않습니다(제58조 제3항). 명부를 다른 곳에 넘기거나 민감정보를 받을 때는 동의가 필요하고, 그 회원이 만 14세 미만이면 그 동의를 법정대리인에게 받습니다.</li>' +
+      '</ul></div>';
+    return h;
   }
   // 12/09 탄원서(선처·엄벌). 틀 = 법원 [형사] 탄원서(사건·피고인·탄원인·날짜·서명·받는 곳). 본문은 단락별 질문형 안내만(완성 예문 없음)
   var PT_PARAS = {
@@ -2251,6 +2423,7 @@
     if (cfg.variant === 'nonpros') return nonprosForm(cfg);
     if (cfg.variant === 'petition') return petitionForm(cfg);
     if (cfg.variant === 'reflection') return reflectionForm(cfg);
+    if (cfg.variant === 'privacy') return privacyForm(cfg);
     if (cfg.variant === 'pledge') {
       return '' +
         '<div class="form-sec"><h2>채권자 (받는 사람)</h2>' +
@@ -2309,20 +2482,21 @@
     if (cfg.variant === 'mandate') return mandateForm(cfg);
     if (cfg.variant === 'contentproof') {
       return '' +
-        '<div class="form-sec"><h2>발신인 (통고인)</h2>' +
+        (cfg.lpKind ? lpTopSection(cfg) : '') +
+        '<div class="form-sec"><h2 id="cpSrH">발신인 (통고인)</h2>' +
           '<div class="row2">' + lf('srName', '성명', '홍길동') + lf('srId', '주민등록번호 (선택)', '600101-1******') + '</div>' +
           lf('srAddr', '주소', '서울시 ...') +
           lf('srTel', '연락처', '010-0000-0000') +
           sealField(cfg, '발신인 도장·서명 이미지 (선택)') +
         '</div>' +
-        '<div class="form-sec"><h2>수신인 (피통고인)</h2>' +
+        '<div class="form-sec"><h2 id="cpRcH">수신인 (피통고인)</h2>' +
           '<div class="row2">' + lf('rcName', '성명 (필수)', '김철수') + lf('rcId', '주민등록번호 (선택)', '900101-1******') + '</div>' +
           lf('rcAddr', '주소', '서울시 ...') +
           lf('rcTel', '연락처 (선택)', '010-0000-0000') +
-          '<p class="field-help">' + (cfg.nzKind ? '소음을 내는 사람은 실제로 사는 사람이라 <b>소음을 내는 세대의 거주자</b>에게 보내는 것이 기본입니다(공동주택관리법 제20조의 "입주자등"에는 임차인도 들어갑니다). 주소에는 <b>동·호수</b>까지 적으세요. ' : '') +
+          '<p class="field-help">' + (cfg.lpKind ? '계약서에 적힌 상대방 이름으로 보내세요. <span id="lpRcHelp">집주인 주소를 모르면 등기사항증명서(등기부)의 소유자 주소를 확인합니다.</span> ' : '') + (cfg.nzKind ? '소음을 내는 사람은 실제로 사는 사람이라 <b>소음을 내는 세대의 거주자</b>에게 보내는 것이 기본입니다(공동주택관리법 제20조의 "입주자등"에는 임차인도 들어갑니다). 주소에는 <b>동·호수</b>까지 적으세요. ' : '') +
             '문서와 봉투에 적는 수신인 <b>성명·주소가 같아야</b> 하므로(우편법 시행규칙 제51조) 성명을 적는 것이 안전합니다. 모르면 발송 전에 우체국에 접수 방법을 물어보세요.</p>' +
         '</div>' +
-        (cfg.nzKind ? nzSection(cfg) : '<div class="form-sec"><h2>통고 내용</h2>' +
+        (cfg.lpKind ? lpSection(cfg) : cfg.nzKind ? nzSection(cfg) : '<div class="form-sec"><h2>통고 내용</h2>' +
           lf('subject', '제목', '물품대금 지급 최고') +
           '<div class="field"><label>청구 금액 (원, 선택)</label>' +
             '<input id="f-amount" inputmode="numeric" placeholder="3,000,000" oninput="Formda.app.onMoney(\'amount\', this)">' +
@@ -2962,6 +3136,7 @@
     qRows: qRows,
     careerExpRows: careerExpRows,
     nzLogRows: nzLogRows,
+    lpArrRows: lpArrRows,   // 12/21 임대차 내용증명
     NZ_MAX: NZ_MAX,
     enExpRows: enExpRows,
     enEduRows: enEduRows,

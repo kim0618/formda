@@ -69,6 +69,7 @@
     // 12/09 사고경위서 종류에만 있는 칸
     // 12/17 납품확인서(거래명세서 도구) 종류에만 있는 칸
     LC_KEYS: ['lcCrType', 'lcDbType', 'lcCrCeo', 'lcDbCeo', 'lcPay', 'lcDbBank', 'lcDbAcct', 'lcBank', 'lcAcct', 'lcHolder', 'lcMort', 'lcMgName', 'lcMgId', 'lcMgAddr', 'lcMgTel', 'lcMgProp', 'lcMgRank', 'lcSp', 'lcUse', 'lcAgent'],   // 12/18 금전소비대차 계약서
+    LP_KEYS: ['lpWho', 'lpWhat', 'lpType', 'lpAddr', 'lpStart', 'lpEnd', 'lpDep', 'lpRent', 'lpPayDay', 'lpArr', 'lpDenyWhy', 'lpMove', 'lpBank'],   // 12/21 임대차 내용증명
     CI_KEYS: ['ciName', 'ciPlace', 'ciStart', 'ciEnd', 'ciLic', 'ciSplit', 'ciOver', 'ciProfit', 'ciPay1', 'ciPay1When', 'ciPay2', 'ciPay2When', 'ciPay3', 'ciPay3When', 'ciAcct', 'ciWarr', 'ciExcl'],   // 12/18 공사·인테리어 견적서
     NB_KEYS: ['nbTitle', 'nbWhat', 'nbToWho', 'nbPlace', 'nbRef', 'nbPrice', 'nbVat', 'nbCheck', 'nbIssue', 'nbChkDate'],
     // 12/17 인수증 종류에만 있는 칸
@@ -151,6 +152,8 @@
       var kind = this.kindOf(id);
       if (kind.id === this.kind) return;
       var cur = this.state || {}, oldSample = this.sampleState || {}, prevKindId = this.kind;
+      // 12/21 임대차에서 집주인으로 맞바꾼 예시 이름·주소는 다른 종류로 옮길 때 원래 자리로 되돌려 비교한다(예시 그대로로 본다)
+      if (this.cfg && this.cfg.lpKind && this.lpSwapped(cur, oldSample)) { cur = JSON.parse(JSON.stringify(cur)); this.lpSwap(cur); }
       this.kind = kind.id;
       this.cfg = this.kindCfg(kind);
       this.MAX_ITEMS = this.cfg.maxItems || 14;
@@ -164,6 +167,18 @@
       });
       // 12/18 반성문: 전체 지우기 뒤에는 종류를 바꿔도 새 종류 예시(받는 사람·소속)를 채우지 않는다
       if (this.cfg.variant === 'reflection' && this._rfCleared) (this.cfg.kindKeep || []).forEach(function (k) { if (k !== 'date') next[k] = cur[k] == null ? '' : cur[k]; });
+      // 12/21 개인정보 동의서: 전체 지우기 뒤에는 종류를 바꿔도 새 종류 예시를 채우지 않는다(아동 종류의 법정대리인 칸은 문서가 늘 넣는다)
+      if (this.cfg.variant === 'privacy' && this._pvCleared) (this.cfg.kindKeep || []).forEach(function (k) { next[k] = cur[k] == null ? '' : cur[k]; });
+      // 12/21 재검증: 사용자가 직접 고친 칸은 값이 다른 종류 예시와 같아도(예: 민감정보 켬 = 아동 예시) 그대로 옮기고,
+      // 한 줄(목적·항목·기간·제공받는 자)은 한 칸이라도 옮기면 줄 전체를 옮겨 사용자 값과 새 예시가 섞이지 않게 한다
+      else if (this.cfg.variant === 'privacy') {
+        var pvT = this._pvTouched || {};
+        (this.cfg.kindKeep || []).forEach(function (k) { if (pvT[k] && cur[k] !== undefined) next[k] = cur[k]; });
+        (this.cfg.kindKeep || []).forEach(function (k) {
+          var m = /^(pv[KABCD]\d)(to|p|i|t)$/.exec(k); if (!m || next[k] === this.sampleState[k]) return;
+          ['to', 'p', 'i', 't'].forEach(function (x) { var rk = m[1] + x; if (rk in cur || rk in next) next[rk] = cur[rk] == null ? '' : cur[rk]; });
+        }, this);
+      }
       // 12/10 급여명세서: 귀속 연월·지급일을 옮겨 왔으면 그 연도 요율로 예시 공제를 다시 계산한다
       if (this.docType === 'payslip' && (next.payMonth !== this.sampleState.payMonth || next.payDate !== this.sampleState.payDate)) { var pk = this.psCalcDed(next); if (pk.deductions) next.deductions = pk.deductions; }
       next.sealImg = cur.sealImg || null;
@@ -341,7 +356,7 @@
       var emptied = false;
       if (this.cfg.empKind === 'en') {
         var base = this.baseSample || {}, ex = this.sampleState;
-        var drop = function (ko, ens) { if (next[ko] != null && next[ko] !== base[ko]) ens.forEach(function (e) { if (next[e] === ex[e] && next[e]) { next[e] = ''; emptied = true; } }); };
+        var drop = function (ko, ens) { if (next[ko] != null && next[ko] !== base[ko] && next[ko] !== ex[ko]) ens.forEach(function (e) { if (next[e] === ex[e] && next[e]) { next[e] = ''; emptied = true; } }); };
         drop('name', ['nameEn']); drop('dept', ['deptEn']); drop('position', ['posEn']);
         drop('orgName', ['orgNameEn', 'orgEmail', 'orgAddrEn', 'signName']); drop('orgCeo', ['signName']); drop('orgAddr', ['orgAddrEn']); drop('orgTel', ['orgEmail']);
       }
@@ -415,17 +430,23 @@
       }
       // 12/14 내용증명 일반 ↔ 층간소음: 제목·본문·기한·유의사항·맺음과 층간소음 칸은 종류마다 보관했다가 돌아오면 되살린다
       if (this.cfg.variant === 'contentproof') {
-        var cps = this.sampleState, CPK = ['subject', 'amount', 'content', 'deadline', 'special', 'lead', 'nzType', 'nzLog', 'nzDone', 'nzDoneNote', 'nzAsk', 'nzAskEtc'];
+        var cps = this.sampleState, CPK = ['subject', 'amount', 'content', 'deadline', 'special', 'lead', 'nzType', 'nzLog', 'nzDone', 'nzDoneNote', 'nzAsk', 'nzAskEtc'].concat(this.LP_KEYS);
         this._cpKeep = this._cpKeep || {};
         var cpSv = {}; CPK.forEach(function (k) { cpSv[k] = JSON.parse(JSON.stringify(cur[k] === undefined ? null : cur[k])); }); this._cpKeep[prevKindId] = cpSv;
         var cpBack = this._cpKeep[kind.id];
         if (cpBack) CPK.forEach(function (k) { if (cpBack[k] !== null) next[k] = cpBack[k]; });
-        else if (this._cpCleared) CPK.forEach(function (k) { next[k] = k === 'amount' ? 0 : k === 'nzLog' ? [{ d: '', t1: '', t2: '', w: '', n: '' }] : ''; });
+        else if (this._cpCleared) CPK.forEach(function (k) {
+          next[k] = k === 'amount' ? 0 : k === 'nzLog' ? [{ d: '', t1: '', t2: '', w: '', n: '' }] : k === 'lpArr' ? [{ m: '', a: 0 }]
+            : k === 'lpWho' ? 'tenant' : k === 'lpWhat' ? 'end' : k === 'lpType' ? 'home' : k === 'lpDenyWhy' ? 'none' : '';
+        });
         // 이름을 바꿔 왔으면 새 종류 예시의 주소·연락처·주민번호를 붙이지 않는다(내 이름 옆에 예시 아파트 주소가 붙지 않게)
         ['sr', 'rc'].forEach(function (p) {
           if (next[p + 'Name'] !== cps[p + 'Name']) ['Id', 'Addr', 'Tel'].forEach(function (f) { if (next[p + f] === cps[p + f]) next[p + f] = ''; });
         });
         if (this.cfg.nzKind && (!Array.isArray(next.nzLog) || !next.nzLog.length)) next.nzLog = [{ d: '', t1: '', t2: '', w: '', n: '' }];
+        if (this.cfg.lpKind && (!Array.isArray(next.lpArr) || !next.lpArr.length)) next.lpArr = [{ m: '', a: 0 }];
+        // 집주인 쪽으로 돌아왔는데 발신인·수신인이 예시 그대로면 다시 맞바꾼다
+        if (this.cfg.lpKind && next.lpWho === 'landlord' && ['Name', 'Id', 'Addr', 'Tel'].every(function (f) { return (next['sr' + f] || '') === (cps['sr' + f] || '') && (next['rc' + f] || '') === (cps['rc' + f] || ''); }) && cps.srName) this.lpSwap(next);
       }
       this.applyState(next);
       if (this._lsMgBack) { var mgb = this._lsMgBack; this._lsMgBack = null; if (this.overflowing()) { Object.keys(mgb).forEach(function (k) { if (mgb[k] !== undefined) next[k] = mgb[k]; }); this.applyState(next); } }
@@ -452,6 +473,10 @@
       // 예시 날짜·번호 규칙(오늘 기준, 사용자 기기 날짜): engine/calc.js resolveSampleDates
       F.calc.resolveSampleDates(s, new Date());
       if (Array.isArray(s.nzLog)) s.nzLog.forEach(function (r) { F.calc.resolveSampleDates(r, new Date()); });   // 12/14 층간소음 기록 날짜('{iso:-12d}')
+      // 12/21 임대차 예시 계약 시작일 = 만료일 2년 전 다음 날(2년 계약)
+      if (s.lpStart === 'lpEnd-2y') { var lpm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.lpEnd || ''); var lpd0 = lpm ? new Date(+lpm[1] - 2, +lpm[2] - 1, +lpm[3] + 1) : null, p2 = function (n) { return (n < 10 ? '0' : '') + n; }; s.lpStart = lpd0 ? lpd0.getFullYear() + '-' + p2(lpd0.getMonth() + 1) + '-' + p2(lpd0.getDate()) : ''; }
+      // 12/21 임대차 내용증명 밀린 달('mon:-2' = 두 달 전, YYYY-MM)
+      if (Array.isArray(s.lpArr)) s.lpArr.forEach(function (r) { var mm = /^mon:(-?\d+)$/.exec(r.m || ''); if (mm) { var d0 = new Date(), d = new Date(d0.getFullYear(), d0.getMonth() + parseInt(mm[1], 10), 1); r.m = d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1); } });
       if (this.docType === 'cover-letter') {
         if (!s.items || !s.items.length) s.items = [{ heading: '', body: '' }];
       } else if (this.docType === 'career') {
@@ -638,7 +663,8 @@
       ['hireDate', 'endDate', 'lastPay', 'duty', 'pay', 'income', 'recDate', 'recBy', 'recReason', 'rsTerms'].forEach(function (k) { this.setVal(k, s[k]); }, this);
       // 12/02 재직증명서 종류(알바 근무시간·고용·임금확인서·영문) 칸
       ['wkStart', 'wkEnd', 'breakMin', 'wkNote', 'amStart', 'amEnd', 'pmStart', 'pmEnd', 'wMonth', 'wb1', 'wa1', 'we1', 'wb2', 'wa2', 'we2', 'wb3', 'wa3', 'we3', 'dayWage', 'monthDays',
-        'nameEn', 'passNo', 'posEn', 'deptEn', 'salaryEn', 'leaveFrom', 'leaveTo', 'leaveDest', 'returnDate', 'purposeEn', 'orgNameEn', 'orgAddrEn', 'orgEmail', 'signName', 'signTitle'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        'nameEn', 'passNo', 'posEn', 'deptEn', 'salaryEn', 'leaveFrom', 'leaveTo', 'leaveDest', 'returnDate', 'purposeEn', 'orgNameEn', 'orgAddrEn', 'orgEmail', 'signName', 'signTitle',
+        'ivPurpose', 'orgFax', 'ivField', 'ivTel', 'ivDate', 'ivTime', 'ivPlace', 'ivProofEtc', 'ivWho'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);   // 12/21 면접확인서 칸
       this.syncPick();
       this.setVal('body', s.body);
       this.setVal('purpose', s.purpose);
@@ -741,6 +767,14 @@
           'rfDear', 'rfWho', 'rfG1', 'rfG2', 'rfG3', 'rfG4', 'rfGClose'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);   // 목록은 RF_TEXT와 같다(검산이 이 자리의 키 이름을 본다)
         this.syncPick();
       }
+      // 12/21 개인정보 동의서 칸(목록은 PV_TEXT와 같다: 검산이 이 자리의 키 이름을 본다)
+      if (this.cfg && this.cfg.variant === 'privacy') {
+        ['pvOrg', 'pvPurpose', 'pvContact', 'pvKBasis', 'pvADeny', 'pvDDeny', 'pvCDeny', 'pvAdI', 'pvAdT', 'pvJobRet', 'pvPhWhat', 'pvPhWhere', 'pvPhEdit', 'pvPhPay', 'pvPhT', 'pvPhOff', 'pvPhDeny',
+          'pvK1p', 'pvK1i', 'pvK1t', 'pvK2p', 'pvK2i', 'pvK2t', 'pvK3p', 'pvK3i', 'pvK3t', 'pvA1p', 'pvA1i', 'pvA1t', 'pvA2p', 'pvA2i', 'pvA2t', 'pvA3p', 'pvA3i', 'pvA3t',
+          'pvB1p', 'pvB1i', 'pvB1t', 'pvB2p', 'pvB2i', 'pvB2t', 'pvD1p', 'pvD1i', 'pvD1t', 'pvD2p', 'pvD2i', 'pvD2t',
+          'pvC1to', 'pvC1p', 'pvC1i', 'pvC1t', 'pvC2to', 'pvC2p', 'pvC2i', 'pvC2t'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        this.syncPick();
+      }
       // 내용증명 (content-proof) 필드
       this.setVal('subject', s.subject); this.setVal('deadline', s.deadline);
       this.setVal('srName', s.srName); this.setVal('srId', s.srId); this.setVal('srAddr', s.srAddr); this.setVal('srTel', s.srTel);
@@ -749,6 +783,11 @@
       if (this.cfg && this.cfg.variant === 'contentproof') {
         ['nzDoneNote', 'nzAskEtc'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
         if (this.cfg.nzKind) { this.drawNz(); this.syncPick(); }
+        if (this.cfg.lpKind) {
+          ['lpAddr', 'lpStart', 'lpEnd', 'lpPayDay', 'lpMove', 'lpBank', 'content', 'special', 'lead'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+          ['lpDep', 'lpRent'].forEach(function (k) { this.setVal(k, Number(s[k]) ? Number(s[k]).toLocaleString('ko-KR') : ''); }, this);
+          this.drawLpArr(); this.syncPick();
+        }
       }
       // 해외여행 동의서 (travel-consent) 필드
       this.setVal('parentName', s.parentName); this.setVal('parentAddr', s.parentAddr); this.setVal('parentTel', s.parentTel); this.setVal('parentPassport', s.parentPassport);
@@ -871,6 +910,7 @@
 
     loadSample: function () {
       if (F.track) F.track('load_sample', { doc_type: this.slug || this.docType });
+      if (this.cfg && this.cfg.variant === 'privacy' && this.kinds) this.sampleState = this.resolveSample(this.kindSample(this.kindOf(this.kind)));   // 상황 예시로 바꿔 둔 예시를 종류 예시로 되돌린다
       var next = JSON.parse(JSON.stringify(this.sampleState));
       if (this.cfg && this.cfg.variant === 'petition') { this._ptToPicked = false; this._ptKeep = {}; }
       this._lsKeep = null; this._lsCleared = false;   // 임대차계약서 묶음별 보관·비움 표시도 버린다
@@ -878,6 +918,7 @@
       this._tpCleared = false; this._tpKeep = {};   // 체험학습도 같다
       this._mnCleared = false; this._mnUser = false; this._mnKeep = {};   // 회의록도 같다
       this._rfCleared = false;   // 반성문도 같다
+      this._pvCleared = false; this._pvTouched = {};   // 개인정보 동의서도 같다
       this._cpCleared = false; this._cpKeep = {};   // 내용증명 일반·층간소음도 같다
       this._esCleared = false; this._esKeep = {};   // 견적서·공사 견적서(12/18)
       this._lnCleared = false; this._lcKeep = null;   // 차용증·금전소비대차 계약서도 같다(12/18)
@@ -931,6 +972,9 @@
           aRole: '', aTerm: '', aCourse: '', aPeriod: '', aHours: '', aBirth: '', workType: '', grade: '', batch: '',
           // 상장 계열: 비워도 모양(테두리·서체·방향)은 유지
           awStyle: (this.state || {}).awStyle || (this.sampleState || {}).awStyle, awFont: (this.state || {}).awFont, awOrient: (this.state || {}).awOrient,
+          // 12/21 면접확인서: 문서·제출처는 지금 고른 그대로, 적는 칸만 비운다
+          ivDoc: (this.state || {}).ivDoc, ivUse: (this.state || {}).ivUse,
+          ivPurpose: '', orgFax: '', ivField: '', ivRoute: '', ivTel: '', ivDate: '', ivTime: '', ivPlace: '', ivWho: '', ivProof: '', ivProofEtc: '',
         });
         return;
       }
@@ -1075,6 +1119,9 @@
             subject: '', amount: 0, content: '', deadline: '', special: '', lead: '', date: this.today(),
             srName: '', srId: '', srAddr: '', srTel: '', rcName: '', rcId: '', rcAddr: '', rcTel: '', sealImg: null,
             nzType: '', nzLog: [{ d: '', t1: '', t2: '', w: '', n: '' }], nzDone: '', nzDoneNote: '', nzAsk: '', nzAskEtc: '',
+            // 12/21 임대차: 고르는 칸(보내는 사람·용건·건물)은 지금 고른 그대로, 적는 칸만 비운다
+            lpWho: this.state.lpWho || 'tenant', lpWhat: this.state.lpWhat || 'end', lpType: this.state.lpType || 'home', lpDenyWhy: 'none',
+            lpAddr: '', lpStart: '', lpEnd: '', lpDep: 0, lpRent: 0, lpPayDay: '', lpArr: [{ m: '', a: 0 }], lpMove: '', lpBank: '',
           });
         } else if (this.cfg.variant === 'incident') {
           this._acKeep = null;   // 경위서에서 지웠는데 사고경위서로 가면 보관해 둔 예시 차량·관련자가 되살아나지 않게(12/09 재검증)
@@ -1085,6 +1132,11 @@
             acType: '', acCar1: '', acCar2: '', acIns: '', acR1: '', acN1: '', acC1: '', acH1: '', acR2: '', acN2: '', acC2: '', acH2: '',
             acR3: '', acN3: '', acC3: '', acH3: '', acDmg: '', acPrev: '', acChk: '', acChkName: '',
           });
+        } else if (this.cfg.variant === 'privacy') {
+          var pvE = { pvNotice: '', pvSens: '', pvShare: '', pvAd: '', pvChild: '', pvEx: '', date: '' };
+          this.PV_TEXT.forEach(function (k) { pvE[k] = ''; });
+          this.applyState(pvE);
+          this._pvCleared = true;
         } else if (this.cfg.variant === 'reflection') {
           // 제출처·인정 여부는 지금 고른 그대로 둔다(칸 이름·안내가 그 선택에 맞춰져 있음)
           var rfE = { rfTo: this.state.rfTo || 'court', rfAdmit: this.state.rfAdmit || 'yes', rfAtt: '', rfParent: '', date: this.today(), sealImg: null };
@@ -1240,8 +1292,10 @@
     pickVal: function (id, v) {
       this.markInput();
       if (this._reqWarned) for (var rq in this._reqWarned) { if (rq.split('|').indexOf(id) >= 0) { delete this._reqWarned[rq]; var rqe = document.getElementById('f-' + rq.split('|')[0]); if (rqe) rqe.classList.remove('need'); } }   // 칩으로 필수 칸(고소장 죄명 등)을 채우면 빨간 표시를 지운다
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'tkPrice' || id === 'tkCheck' || id === 'nbPrice' || id === 'nbVat' || id === 'lcMort' || id === 'lcAgent' || id === 'ciSplit' || id === 'tkHidden' || id === 'tkFromSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || id === 'rfParent' || /^cp[DO][1-5]S$/.test(id) || /^mnA[1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'tkPrice' || id === 'tkCheck' || id === 'nbPrice' || id === 'nbVat' || id === 'lcMort' || id === 'lcAgent' || id === 'ciSplit' || id === 'tkHidden' || id === 'tkFromSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || id === 'rfParent' || id === 'pvNotice' || id === 'pvSens' || id === 'pvShare' || id === 'pvAd' || id === 'pvChild' || /^cp[DO][1-5]S$/.test(id) || /^mnA[1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
       if (id === 'lcCrType' || id === 'lcDbType') this.lcTypeSample(id, v);
+      if (id === 'pvEx') { this.pvPreset(v); return; }   // 12/21 개인정보 동의서 상황 예시
+      if (this.cfg && this.cfg.variant === 'privacy') (this._pvTouched || (this._pvTouched = {}))[id] = 1;
       var prev = this.state[id], ov0 = this.overflowPages();
       this.state[id] = v; this.setVal(id, v); this.renderDoc();
       // 버튼으로 칸·확인란을 넣다가 한 장을 넘기면 되돌린다(입력칸의 onField와 같은 규칙). 이미 넘친 상태에서 줄이는 선택은 허용
@@ -1280,6 +1334,19 @@
         }
         this.drawRows();
       }
+      // 12/21 임대차: 유의사항·계좌가 예시 그대로면 보내는 사람·용건에 맞는 예시로 바꾼다
+      // 12/21 임대차 내용증명: 보내는 사람을 바꾸면 용건을 그쪽 첫 칸으로, 발신인·수신인이 예시 그대로면 서로 바꾼다
+      if (this.cfg && this.cfg.lpKind && id === 'lpWho' && this.state.lpWho !== prev) {
+        var lpS = this.state, lpEx = this.sampleState || {}, lpW = F.docRender.LP_WHAT[lpS.lpWho === 'landlord' ? 'landlord' : 'tenant'].map(function (x) { return x[0]; });
+        if (lpW.indexOf(lpS.lpWhat) < 0) lpS.lpWhat = lpW[0];
+        var lpF = ['Name', 'Id', 'Addr', 'Tel'], lpExA = lpF.every(function (f) { return (lpS['sr' + f] || '') === (lpEx['sr' + f] || '') && (lpS['rc' + f] || '') === (lpEx['rc' + f] || ''); });
+        var lpExB = lpF.every(function (f) { return (lpS['sr' + f] || '') === (lpEx['rc' + f] || '') && (lpS['rc' + f] || '') === (lpEx['sr' + f] || ''); });
+        if ((lpExA || lpExB) && lpEx.srName) lpF.forEach(function (f) { var t = lpS['sr' + f]; lpS['sr' + f] = lpS['rc' + f]; lpS['rc' + f] = t; this.setVal('sr' + f, lpS['sr' + f] || ''); this.setVal('rc' + f, lpS['rc' + f] || ''); }, this);
+        var lpOv = this.overflowPages(); this.renderDoc(); this.syncPick();
+        if (this.overflowing() && this.overflowGrew(lpOv)) this.toast('이 통지로 바꾸면 한 장을 넘어요. 긴 칸을 줄여 주세요.');
+      }
+      // 12/21 임대차: 유의사항·계좌가 예시 그대로면 보내는 사람·용건에 맞는 예시로 바꾼다
+      if (this.cfg && this.cfg.lpKind && (id === 'lpWho' || id === 'lpWhat') && this.state[id] !== prev) { this.lpSampleFix(this.state); this.renderDoc(); this.syncPick(); }
       if (this.cfg && this.cfg.ciKind && id === 'ciSplit' && this.state[id] !== prev) {
         // 나눠 적던 금액을 잃지 않게: 끄면 자재비+인건비를 단가로, 켜면 단가만 있던 줄은 자재비로 옮겨 합계가 그대로 남는다
         var on = this.state.ciSplit === 'on';
@@ -1937,7 +2004,10 @@
       if (this.cfg && this.cfg.variant === 'trip') this.syncTrip(st);
       if (this.cfg && this.cfg.variant === 'minutes') this.syncMinutes(st);
       if (this.cfg && this.cfg.variant === 'reflection') this.syncReflection(st);
-      if (this.cfg && this.cfg.ciKind) this.syncCi(st);   // 12/18 공사·인테리어 견적서
+      if (this.cfg && this.cfg.variant === 'privacy') this.syncPrivacy(st);
+      if (this.cfg && this.cfg.ciKind) this.syncCi(st);
+      if (this.cfg && this.cfg.lpKind) this.syncLp(st);   // 12/21 임대차 내용증명
+      if (this.cfg && this.cfg.empKind === 'interview') this.syncInterview(st);   // 12/21 면접확인서
       if (this.cfg && this.cfg.lcKind) this.syncLoan();   // 12/18 금전소비대차 계약서 칩(개인·회사, 지급, 저당권, 특약)
       var bs = document.querySelectorAll('[data-pick]');
       for (var i = 0; i < bs.length; i++) { var pk = bs[i].getAttribute('data-pick'), pv = st[pk]; if (pk === 'cpCrime') pv = String(pv || '').trim().replace(/죄$/, '');   // 고소장: "사기죄"로 직접 적어도 사기 칩에 불
@@ -2002,6 +2072,7 @@
       if (this._reqWarned) for (var rk in this._reqWarned) { if (rk.split('|').indexOf(id) >= 0) { delete this._reqWarned[rk]; var ne = document.getElementById('f-' + rk.split('|')[0]); if (ne) ne.classList.remove('need'); } }
       var prev = this.state[id], wasOver = this.overflowing(), ov0 = wasOver ? this.overflowPages() : null;
       // 12/18 공사 견적서 % 칸: 숫자와 소수점 하나(둘째 자리까지)만, 100 넘으면 100. 입력칸에도 고친 값을 보여 문서와 같게 한다
+      if (id === 'lpPayDay') { var lpd = String(v).replace(/[^0-9]/g, '').slice(0, 2); if (+lpd > 31) lpd = '31'; if (lpd !== v) { v = lpd; var lpe = document.getElementById('f-lpPayDay'); if (lpe) lpe.value = lpd; } }
       if (/^ci(Over|Profit|Pay[123])$/.test(id)) {
         var pv = String(v).replace(/[^0-9.]/g, ''), pd = pv.indexOf('.');
         if (pd >= 0) pv = pv.slice(0, pd + 1) + pv.slice(pd + 1).replace(/\./g, '').slice(0, 2);
@@ -2009,20 +2080,21 @@
         if (pv !== v) { v = pv; var pe = document.getElementById('f-' + id); if (pe) pe.value = pv; }
       }
       this.state[id] = v;
+      if (this.cfg && this.cfg.variant === 'privacy') (this._pvTouched || (this._pvTouched = {}))[id] = 1;   // 종류를 바꿔도 옮길 칸
       if (this.docType === 'payslip' && (id === 'psWage' || id === 'payMonth' || id === 'payDate' || id === 'psDayH')) this.psHint();
-      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime' || id === 'ptListN' || /^p(Day|S|E|Bs|Be)\d$/.test(id) || id === 'payType' || id === 'startDate' || id === 'endDate' || id === 'wBirth' || id === 'pHol' || id === 'pmDue' || id === 'kpRetDate' || id === 'birth' || id === 'availTime') this.syncPick();
+      if (id === 'purpose' || id === 'hireDate' || id === 'endDate' || id === 'lastPay' || id === 'date' || id === 'lastDay' || id === 'body' || id === 'recReason' || id === 'decDate' || id === 'wMonth' || id === 'breakMin' || id === 'leaveFrom' || id === 'leaveTo' || id === 'returnDate' || id === 'birth' || /^(wk|am|pm)(Start|End)$/.test(id) || id === 'wkNote' || id === 'npCrime' || id === 'ptListN' || /^p(Day|S|E|Bs|Be)\d$/.test(id) || id === 'payType' || id === 'startDate' || id === 'endDate' || id === 'wBirth' || id === 'pHol' || id === 'pmDue' || id === 'kpRetDate' || id === 'birth' || id === 'availTime' || id === 'ivDate') this.syncPick();
       this.renderDoc();
       // 캡(max-height) 걸린 본문이 넘치면 입력 거부 → 문서가 밀려 내려가지 않음
       // 단 글자를 줄이는 입력은 허용(종류 전환 등으로 이미 넘친 상태에서 지우는 것까지 막지 않게, 12/01)
       // 안 넘친 상태에서 줄 수가 늘어난 입력(짧은 줄 여러 개 붙여 넣기)도 거부한다(12/09 재검증: 글자 수가 줄어 통과하던 문제)
       var sv = String(v == null ? '' : v), sp = String(prev == null ? '' : prev), nl = function (t) { return t.split('\n').length; };
-      if (this.overflowing() && (wasOver ? this.overflowGrew(ov0) : (sv.length >= sp.length || nl(sv) > nl(sp) || (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'trip' || this.cfg.variant === 'minutes'))))) {   // 임대차·고소장·체험학습은 글자 수가 줄어도 넘치면 거부(붙여넣기 교체로 넘김 방지)
+      if (this.overflowing() && (wasOver ? this.overflowGrew(ov0) : (sv.length >= sp.length || nl(sv) > nl(sp) || (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'trip' || this.cfg.variant === 'minutes' || this.cfg.variant === 'privacy'))))) {   // 임대차·고소장·체험학습·개인정보 동의서는 글자 수가 줄어도 넘치면 거부(붙여넣기 교체로 넘김 방지)
         this.state[id] = prev;
         this.setVal(id, prev == null ? '' : prev);
         this.renderDoc();
-        this.toast(this.cfg && this.cfg.flow ? '한 번에 넣기엔 너무 긴 글이에요. 나눠서 넣거나 줄여 주세요.' : '문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.');
+        this.toast(this.cfg && this.cfg.flow ? '한 번에 넣기엔 너무 긴 글이에요. 나눠서 넣거나 줄여 주세요.' : this.cfg && this.cfg.variant === 'privacy' ? '문서 두 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.' : '문서 한 장 분량을 넘어 더 입력할 수 없어요. 다른 칸을 줄이면 더 쓸 수 있어요.');
       }
-      if (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'parentconsent' || this.cfg.variant === 'trip' || this.cfg.variant === 'minutes' || (this.cfg.variant === 'reflection' && id === 'rfAgency') || (this.cfg.variant === 'complaint' && id === 'cpCrime'))) this.syncPick();
+      if (this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'parentconsent' || this.cfg.variant === 'trip' || this.cfg.variant === 'minutes' || this.cfg.variant === 'privacy' || (this.cfg.variant === 'reflection' && id === 'rfAgency') || (this.cfg.variant === 'complaint' && id === 'cpCrime'))) this.syncPick();
       // 12/18 반성문: 적은 기관 이름이 분명히 다른 단계 기관이면(예: 법원을 고른 채 "강남경찰서") 내는 곳을 그 단계로 바꾼다.
       // 바꾸면 호칭·받는 곳·칸 이름이 함께 맞춰지고, 예시 그대로인 담당·번호는 pickVal의 규칙대로 비워진다
       if (this.cfg && this.cfg.variant === 'reflection' && id === 'rfAgency' && this.state.rfAgency === v) {
@@ -2045,7 +2117,10 @@
       }
       // 경위 문서(시말서 등)는 칸이 3~4개라 칸별 캡 안에서도 합계가 A4를 넘어 날짜·서명이 잘린다 → 페이지 전체도 검사
       var pg = document.querySelector('#doc .doc-page');
-      if (pg && (pg.querySelector('.lg-incident') || pg.querySelector('.rs-page') || pg.querySelector('.kp-page') || pg.querySelector('.ls-farm') || pg.querySelector('.lg-pc') || pg.querySelector('.lg-trip') || pg.querySelector('.lg-reflection')) && pg.scrollHeight > pg.clientHeight + 2) return true;   // 농지임대차(12/11): 아래 여백까지 밀리면 서명표 끝이 종이 끝에 닿아 잘린다
+      if (pg && (pg.querySelector('.lg-incident') || pg.querySelector('.rs-page') || pg.querySelector('.kp-page') || pg.querySelector('.ls-farm') || pg.querySelector('.lg-pc') || pg.querySelector('.lg-trip') || pg.querySelector('.lg-reflection') || pg.querySelector('.lg-privacy')) && pg.scrollHeight > pg.clientHeight + 2) return true;
+      // 12/21 개인정보 동의서 둘째 장도 아래 여백까지 검사(서명·귀하가 둘째 장에 있다)
+      var pv2 = document.querySelectorAll('#doc .doc-page .pv-p2');
+      for (var q = 0; q < pv2.length; q++) { var p2 = pv2[q].closest('.doc-page'); if (p2 && p2.scrollHeight > p2.clientHeight + 2) return true; }   // 농지임대차(12/11): 아래 여백까지 밀리면 서명표 끝이 종이 끝에 닿아 잘린다
       // 모든 문서: 칸별 캡 안이어도 합계가 A4 아래 끝을 넘으면 맨 아래 줄(날짜·서명·안내)이 PDF에서 잘린다(11/27 점검:
       // 청구서·발주서 비고, 합의서). scrollHeight에는 아래 여백(padding-bottom)이 포함되므로 빼고 실제 잘림만 본다.
       var pages = document.querySelectorAll('#doc .doc-page');
@@ -2306,6 +2381,132 @@
     },
     // 경력기술서 경력 항목
     // 12/14 내용증명 층간소음 기록 행(날짜·시작·끝·소음 종류·지속시간이나 횟수)
+    LP_SP: { rent: '기한까지 이행하지 않으면 차임 지급 청구나 건물 인도 청구 소송 등 법적 절차를 진행할 수 있음을 알려 드립니다.',
+      deny: '기간이 끝난 뒤에도 비워 주지 않으면 건물 인도 청구 소송 등 법적 절차를 진행할 수 있음을 알려 드립니다.' },
+    LP_BANK_L: '폼다은행 987-654-321098 (예금주 김철수)',
+    lpSampleFix: function (st) {
+      var ex = this.sampleState || {}, who = F.docRender.lpWho(st), what = F.docRender.lpWhat(st), set = function (k, v) { st[k] = v; this.setVal(k, v); }.bind(this);
+      var sp = [ex.special, this.LP_SP.rent, this.LP_SP.deny];
+      if (ex.special && st.special && sp.indexOf(st.special) >= 0) set('special', who === 'tenant' ? ex.special : what === 'deny' ? this.LP_SP.deny : this.LP_SP.rent);
+      if (ex.lpBank && st.lpBank && [ex.lpBank, this.LP_BANK_L].indexOf(st.lpBank) >= 0) set('lpBank', who === 'tenant' ? ex.lpBank : this.LP_BANK_L);
+    },
+    // 발신인·수신인이 예시를 맞바꾼 그대로인지(집주인으로 바꾼 상태)
+    lpSwapped: function (st, ex) {
+      return !!ex.srName && ['Name', 'Id', 'Addr', 'Tel'].every(function (f) { return (st['sr' + f] || '') === (ex['rc' + f] || '') && (st['rc' + f] || '') === (ex['sr' + f] || ''); });
+    },
+    lpSwap: function (st) { ['Name', 'Id', 'Addr', 'Tel'].forEach(function (f) { var t = st['sr' + f]; st['sr' + f] = st['rc' + f]; st['rc' + f] = t; }); },
+    // 12/21 면접확인서: 문서(확인서/대체서약서)·제출처에 따라 칸·안내를 바꾸고, 날짜 앞뒤를 알린다
+    syncInterview: function (st) {
+      var show = function (id, on) { var e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
+      var txt = function (id, t) { var e = document.getElementById(id); if (e) e.innerHTML = t; };
+      var pledge = st.ivDoc === 'pledge', etc = st.ivUse === 'etc';
+      show('ivPurposeBox', etc); show('ivRegBox', !pledge); show('ivFaxBox', !pledge); show('ivTelBox', pledge); show('ivProofSec', pledge);
+      show('ivCeoBox', !pledge); show('ivWhoBox', !pledge);
+      txt('ivOrgH', pledge ? '면접 본 회사' : '사업장 (면접 본 회사)');
+      txt('ivWhoH', pledge ? '서약자 (구직자)와 면접' : '지원자 (구직자)와 면접');
+      txt('ivSignH', pledge ? '서약' : '확인');
+      var ol = document.querySelector('label[for="f-orgName"]'); if (ol) ol.textContent = pledge ? '회사명' : '사업장명';
+      var tl = document.querySelector('label[for="f-orgTel"]'); if (tl) tl.textContent = pledge ? '회사 연락처' : '사업장 전화번호';
+      txt('ivDocHelp', pledge
+        ? '면접을 봤는데 회사가 면접확인서를 써 주지 않았을 때 <b>본인이 작성하고 서명</b>하는 서약서입니다.'
+        : '면접 본 <b>회사가 작성하고 서명하는</b> 서류입니다. 지원자가 칸을 채워 출력해 가면 면접관이나 인사담당자가 확인하고 서명(또는 도장)합니다.');
+      txt('ivUseHelp', etc
+        ? (pledge ? '제출처가 <b>대체서약서 양식을 정해 두었는지</b> 먼저 확인하세요. 경기도 청년 면접수당은 정해 둔 양식만 받고, 면접 증빙도 2종을 요구했습니다(2025년 공고 양식 기준).' : '학교·지자체 수당 등 제출처가 정한 양식이 있으면 그 양식을 우선 쓰세요. 경기도 청년 면접수당은 회사 자체 양식도 받되 면접자 정보·면접일·회사 정보·서명은 꼭 들어가야 하고, 면접전형이 보이는 채용공고문을 함께 내야 했습니다(2025년 공고 양식 기준).')
+        : (pledge ? '회사가 면접확인서를 써 주지 않았다면 이 대체서약서와 아래 증빙자료 중 하나 이상을 함께 고용센터에 냅니다(고용노동부 상담 답변). 인정 여부는 관할 고용센터 실업인정 담당자가 판단합니다.'
+          : '실업인정 때 면접 사실을 증명하는 서류입니다. 고용노동부 상담 답변은 이 확인서와 채용담당자 명함을 내라고 하고, 서식은 첨부 서류로 구인공고와 명함을 적고 있습니다. 문서는 고용24 서식자료실의 「실업급여 수급자 면접확인서」(2026. 5. 28. 등록) 칸을 그대로 따랐습니다.'));
+      txt('ivRouteHelp', st.ivRoute === 'friend' ? '구인공고 없이 지인 소개로 면접을 봤다면 면접확인서와 명함을 함께 냅니다. 실제로 사람을 뽑지 않는 사업장의 명함만으로는 원칙적으로 인정되지 않습니다(고용노동부 상담 답변).'
+        : st.ivRoute === 'w24' ? '고용24로 지원한 건은 지원 증빙을 따로 내지 않아도 됩니다. 다만 온라인 실업인정 때 고용24 구직활동 불러오기로 활동 내역을 넣어 전송해야 합니다(고용노동부 상담 답변).' : '');
+      txt('ivSignHelp', pledge ? '서약자 칸에는 본인이 직접 서명합니다.' : '면접관이나 인사담당자가 서명하거나 도장을 찍습니다. 회사 직인 이미지를 올리면 (서명 또는 인) 자리에 찍힙니다.');
+      txt('ivProofHelp', etc ? '제출처가 요구하는 증빙의 종류와 개수를 확인하세요. 경기도 청년 면접수당은 면접 대상자임을 보여 주는 자료와 면접 당일 응시를 보여 주는 자료 2종을 요구했습니다(2025년 공고 양식 기준).' : '고른 자료를 출력하거나 캡처해 서약서와 함께 내세요.');
+      var w = '', hasD = /^\d{4}-\d{2}-\d{2}$/.test(st.date || ''), today = hasD ? st.date : this.today();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(st.ivDate || '') && st.ivDate > today) w = '면접일이 ' + (hasD ? '작성일' : '오늘') + '보다 뒤입니다. 면접을 본 뒤에 작성하는 서류입니다.';
+      var we = document.getElementById('ivWarn'); if (we) { we.textContent = w; we.style.display = w ? '' : 'none'; }
+    },
+    // 12/21 임대차 내용증명 밀린 달(YYYY-MM, 금액)
+    drawLpArr: function () {
+      var h = document.getElementById('lpArrRows'); if (!h) return;
+      if (!Array.isArray(this.state.lpArr) || !this.state.lpArr.length) this.state.lpArr = [{ m: '', a: 0 }];
+      h.innerHTML = F.formEngine.lpArrRows(this.state.lpArr);
+      var b = document.getElementById('lpArrAdd'); if (b) b.disabled = this.state.lpArr.length >= F.docRender.LP_ARR_MAX;
+    },
+    addLpArr: function () {
+      this.markInput();
+      var a = this.state.lpArr; if (a.length >= F.docRender.LP_ARR_MAX) return;
+      // 다음 달과 같은 월세를 미리 채운다
+      var last = a[a.length - 1] || {}, mm = /^(\d{4})-(\d{2})$/.exec(last.m || ''), nx = '';
+      if (mm) { var d = new Date(+mm[1], +mm[2], 1); nx = d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1); }
+      var ov0 = this.overflowPages();
+      a.push({ m: nx, a: Number(this.state.lpRent) || 0 });
+      this.drawLpArr(); this.renderDoc();
+      if (this.overflowing() && this.overflowGrew(ov0)) { a.pop(); this.drawLpArr(); this.renderDoc(); this.toast('문서 한 장 분량을 넘어 더 넣을 수 없어요.'); }
+    },
+    delLpArr: function (i) {
+      this.markInput();
+      this.state.lpArr.splice(i, 1);
+      this.drawLpArr(); this.renderDoc();
+    },
+    onLpArr: function (i, f, el) {
+      this.markInput();
+      var r = this.state.lpArr[i]; if (!r) return;
+      if (f === 'a') { var c = F.calc.cleanInt(el.value, F.calc.MAX_PRICE_DIGITS); r.a = c.value; el.value = c.digits ? c.value.toLocaleString('ko-KR') : ''; }
+      else r.m = el.value;
+      this.renderDoc();
+    },
+    syncLp: function (st) {
+      var R = F.docRender, show = function (id, on) { var e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
+      var txt = function (id, t) { var e = document.getElementById(id); if (e) e.innerHTML = t; };
+      var lab = function (fid, t) { var e = document.querySelector('label[for="f-' + fid + '"]'); if (e) e.textContent = t; };
+      var who = R.lpWho(st), what = R.lpWhat(st), shop = st.lpType === 'shop', T = who === 'tenant', I = R.lpInfo(st);
+      var place = shop ? '점포' : '집', placeO = shop ? '점포를' : '집을', LL = shop ? '임대인' : '집주인', TT = shop ? '임차인' : '세입자', TTg = shop ? '임차인이' : '세입자가', law = shop ? '상가건물 임대차보호법' : '주택임대차보호법';
+      var kd = function (iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[1] + '년 ' + (+m[2]) + '월 ' + (+m[3]) + '일' : ''; };
+      var won = function (n) { return Number(n).toLocaleString('ko-KR') + '원'; };
+      show('lpWhatT', T); show('lpWhatL', !T);
+      // 칩 켜짐 표시: 보내는 사람이 바뀌어 용건 값이 다른 쪽이면 첫 칸이 켜진 것으로 보이게
+      if (st.lpWhat !== what) st.lpWhat = what;   // syncPick 칩 표시 앞에서 불리므로 여기서 맞추면 칩도 맞는다
+      var e1 = document.getElementById('cpSrH'), e2 = document.getElementById('cpRcH');
+      if (e1) e1.textContent = '발신인 (' + (T ? '임차인' : '임대인') + ')'; if (e2) e2.textContent = '수신인 (' + (T ? '임대인' : '임차인') + ')';
+      var WH = { end: '계약을 갱신하지 않고 만료일에 보증금을 돌려 달라고 미리 알리는 통지입니다.', cancel: shop ? '임대인이 만료 6개월 전부터 1개월 전까지 아무 통지를 하지 않아 같은 조건으로 1년 갱신된(묵시적 갱신) 계약을 끝내는 통지입니다. 계약갱신요구로 갱신된 상가 계약은 이 방법으로 해지할 수 없습니다(상가건물 임대차보호법 제10조 제5항).' : '기간이 끝난 뒤 같은 조건으로 자동 갱신(묵시적 갱신)됐거나 계약갱신요구로 갱신된 계약을 끝내는 통지입니다.', over: '계약은 끝났는데 보증금을 아직 못 받았을 때 반환을 청구하는 통지입니다.',
+        rent: '밀린 월세를 기한까지 내 달라고 요청하는 통지입니다.', term: '밀린 월세가 법이 정한 만큼 쌓여 계약을 해지하는 통지입니다.', deny: '기간이 끝나면 계약을 갱신하지 않겠다고 알리는 통지입니다.' };
+      txt('lpWhatHelp', WH[what]);
+      txt('lpRcHelp', T ? LL + ' 주소를 모르면 등기사항증명서(등기부)의 소유자 주소를 확인합니다.' : '보통 임대한 ' + place + ' 주소로 보냅니다.');
+      txt('lpTypeHelp', shop ? '상가는 환산보증금이 지역별 기준을 넘으면 묵시적 갱신(제10조 제4항·제5항), 보증금을 돌려받을 때까지 임대차 존속(제9조 제2항), 임차권등기명령(제6조) 조항이 적용되지 않습니다. 월세 3기 연체 해지와 갱신 요구는 금액과 상관없이 적용됩니다(상가건물 임대차보호법 제2조 제1항 단서·제3항).' : '');
+      show('lpArrSec', !T && (what === 'rent' || what === 'term'));
+      show('lpDenySec', what === 'deny'); show('lpDenyLive', !shop);
+      show('lpMoveBox', what === 'end');
+      show('lpDlBox', what === 'over' || what === 'rent' || what === 'term');
+      show('lpBankBox', T || what === 'rent');
+      lab('deadline', what === 'over' ? '반환 기한' : what === 'rent' ? '지급 기한' : placeO + ' 비워 줄 기한');
+      lab('lpBank', T ? '돌려받을 계좌' : '월세 받을 계좌');
+      var sj = document.getElementById('f-subject'); if (sj) sj.placeholder = R.LP_SUBJ[what];
+      var arrBtn = document.querySelector('#lpDenySec [data-v="arrear"]'); if (arrBtn) arrBtn.textContent = '밀린 월세가 ' + I.k + '기분 금액에 이른 적이 있음';
+      // 통지 기간(만료일 기준)
+      var end = st.lpEnd, endOk = /^\d{4}-\d{2}-\d{2}$/.test(end || ''), d6 = R.lpMonths(end, -6), d2 = R.lpMonths(end, -2), d1 = R.lpMonths(end, -1);
+      var today = /^\d{4}-\d{2}-\d{2}$/.test(st.date || '') ? st.date : '';
+      var margin = ' 날짜 계산은 하루 차이가 날 수 있으니 며칠 여유를 두고 보내세요.';
+      var when = '';
+      if (endOk && what === 'end') when = shop ? '상가는 임대인이 만료 6개월 전부터 1개월 전까지 갱신 거절이나 조건 변경을 알리지 않으면 1년 갱신된 것으로 봅니다(상가건물 임대차보호법 제10조 제4항, 환산보증금이 지역별 기준 이하인 계약). 갱신하지 않을 생각이면 미리 알려 두세요.'
+        : '세입자는 만료 2개월 전(' + kd(d2) + ')까지 갱신하지 않겠다는 뜻이 집주인에게 도달해야 같은 조건 갱신을 막을 수 있습니다(주택임대차보호법 제6조 제1항).' + margin;
+      if (endOk && what === 'deny') when = LL + '의 갱신 거절은 만료 6개월 전(' + kd(d6) + ')부터 ' + (shop ? '1개월 전(' + kd(d1) + ')' : '2개월 전(' + kd(d2) + ')') + '까지 ' + TT + '에게 도달해야 합니다(' + law + ' ' + (shop ? '제10조 제4항, 환산보증금이 지역별 기준 이하인 계약' : '제6조 제1항') + ').' + margin;
+      if (what === 'cancel') when = LL + '이 이 통지를 받은 날부터 3개월이 지나면 해지됩니다(' + (shop ? '상가건물 임대차보호법 제10조 제5항' : '주택임대차보호법 제6조의2, 계약갱신요구로 갱신된 경우도 같습니다. 제6조의3 제4항') + '). 받은 날을 남기려면 배달증명을 함께 신청하세요.';
+      if (what === 'over') when = '임대차가 끝난 뒤 보증금을 못 받으면 법원에 임차권등기명령을 신청할 수 있고, 등기를 마치면 ' + (shop ? '점포를 비우거나 사업자등록을 옮겨도' : '이사해도') + ' 대항력과 우선변제권을 취득하거나 유지합니다(' + (shop ? '상가건물 임대차보호법 제6조, 환산보증금이 지역별 기준 이하인 계약' : '주택임대차보호법 제3조의3') + '). 신청 비용도 ' + LL + '에게 청구할 수 있습니다(같은 조 제8항).';
+      txt('lpWhen', when);
+      txt('lpArrHelp', '밀린 달마다 금액을 적으면 합계가 문서에 표로 들어갑니다(' + R.LP_ARR_MAX + '줄까지). 연체액이 ' + (shop ? '3기' : '2기') + '의 차임액에 이르면 ' + LL + '은 계약을 해지할 수 있습니다(' + (shop ? '상가건물 임대차보호법 제10조의8' : '민법 제640조') + '). 꼭 연달아 밀릴 필요는 없고 밀린 금액의 합으로 봅니다.' +
+        (I.rows.length ? ' 지금 합계 <b>' + won(I.sum) + '</b>' + (I.rent ? ', ' + I.k + '기 차임액 ' + won(I.need) + (I.reach ? '에 이르렀습니다.' : '에 아직 이르지 않았습니다.') : '.') : ''));
+      txt('lpDenyHelp', TTg + ' 계약갱신을 요구하면 ' + LL + '은 법이 정한 사유가 있을 때만 거절할 수 있습니다(' + (shop ? '상가건물 임대차보호법 제10조 제1항' : '주택임대차보호법 제6조의3 제1항') + '). 다만 ' + TTg + ' 갱신요구권을 이미 다 쓴 경우(' + (shop ? '처음 계약부터 전체 10년, 제10조 제2항' : '1회, 제6조의3 제2항') + ')는 그렇지 않습니다. ' +
+        (shop ? '' : '"직접 살 예정"은 집주인 본인과 직계존속·직계비속이 실제로 살려는 경우이고, 거절한 뒤 갱신됐을 기간 안에 정당한 사유 없이 다른 사람에게 세를 주면 손해를 배상해야 합니다(같은 조 제5항). ') + '사유가 없으면 "적지 않음"을 고르세요.');
+      // 경고
+      var w = '';
+      if ((what === 'end' || what === 'deny') && endOk && today && today > end) w = '계약 만료일이 이미 지났습니다.' + (T ? ' 「끝났는데 보증금을 안 돌려줌」을 고르세요.' : '');
+      else if (what === 'end' && !shop && endOk && today && today > d2) w = '작성일이 만료 2개월 전(' + kd(d2) + ')보다 늦습니다. 집주인도 갱신 거절을 알리지 않았다면 만료일에 같은 조건으로 갱신된 것으로 봅니다(주택임대차보호법 제6조 제1항). 그 뒤에는 언제든 해지를 통지할 수 있고, 받은 날부터 3개월 뒤 효력이 생깁니다(제6조의2). 만료일이 지나면 「갱신된 계약 해지 통지」를 고르세요.';
+      else if (what === 'deny' && endOk && today && today < d6) w = '아직 만료 6개월 전(' + kd(d6) + ')이 되지 않았습니다. 너무 일찍 보내면 법이 정한 기간 안의 통지로 인정되지 않을 수 있어요.';
+      else if (what === 'deny' && endOk && today && today > (shop ? d1 : d2)) w = '만료 ' + (shop ? '1' : '2') + '개월 전(' + kd(shop ? d1 : d2) + ')이 지났습니다. 이 기간 안에 알리지 않으면 같은 조건으로 갱신된 것으로 봅니다(' + law + ' ' + (shop ? '제10조 제4항' : '제6조 제1항') + ').';
+      else if (what === 'cancel' && endOk && today && today <= end) w = '계약 만료일(' + kd(end) + ')이 아직 지나지 않아 갱신 전입니다. 갱신하지 않으려면 「계약 만료, 보증금 반환 요청」을 고르고, 이 통지는 갱신된 뒤에 보내세요.';
+      else if (what === 'over' && endOk && today && today < end) w = '계약 만료일이 아직 지나지 않았습니다. 만료 전이면 「계약 만료, 보증금 반환 요청」을 고르세요.';
+      else if (what === 'term' && !I.rent) w = '월세를 적어 주세요. 연체액이 몇 기의 차임액에 이르렀는지 이 금액으로 판단합니다.';
+      else if (what === 'term' && !I.reach) w = '밀린 금액 ' + won(I.sum) + '이 아직 ' + I.k + '기의 차임액(' + won(I.need) + ')에 이르지 않았습니다. ' + (shop ? '상가건물 임대차보호법 제10조의8' : '민법 제640조') + '는 연체액이 ' + I.k + '기의 차임액에 이르렀을 때 해지할 수 있다고 정합니다. 지금은 「밀린 월세 지급 요청」으로 보내세요.';
+      txt('lpWarn', w);
+      var lw = document.getElementById('lpWarn'); if (lw) lw.style.color = w ? '#b45309' : '';
+    },
     drawNz: function () {
       var h = document.getElementById('nzRows'); if (!h) return;
       if (!Array.isArray(this.state.nzLog) || !this.state.nzLog.length) this.state.nzLog = [{ d: '', t1: '', t2: '', w: '', n: '' }];
@@ -2719,6 +2920,27 @@
     //        모바일 입력 탭에서는 미리보기가 숨겨져 높이 0으로 재지므로 재는 동안만 화면 밖 렌더(export-render).
     // 12/18 금전소비대차 계약서: 조항이 길어 첫 장 아래를 넘으면 촘촘한 배치(lg-compact → lc-dense)로 바꿔 다시 잰다.
     // 내려받기·인쇄도 이 화면(#doc)을 그대로 쓰므로 같은 배치가 나간다. 그래도 넘치면 입력 쪽 넘침 검사가 되돌린다
+    // 12/21 개인정보 동의서: 넘치면 간격을 줄이고(pv-dense), 그래도 넘치면 글씨를 한 단계 줄인다(pv-dense2). 내려받기도 같은 #doc
+    pvFit: function () {
+      var pg = document.querySelector('#doc .doc-page'), lp = pg && pg.querySelector('.lg-privacy');
+      if (!lp) return;
+      var pv = document.querySelector('.pane-preview.hide');
+      if (pv) pv.classList.add('export-render');
+      try {
+        var over = function (g) { return g.scrollHeight > g.clientHeight + 2; };
+        if (over(pg)) lp.classList.add('pv-dense');
+        if (over(pg)) lp.classList.add('pv-dense2');
+        if (!over(pg)) return;
+        // 촘촘하게 해도 넘치면 두 장: 첫 장에 들어갈 때까지 뒤 구획을 둘째 장으로 넘긴다(서명·귀하는 둘째 장)
+        var total = +lp.getAttribute('data-secs') || 0, docEl = document.getElementById('doc');
+        for (var k = total - 1; k >= 0; k--) {
+          this.state._pvSplit = k;
+          docEl.innerHTML = '<div class="doc-sizer">' + F.docRender[this.docType](this.state, this.cfg) + '</div>';
+          var p1 = docEl.querySelector('.doc-page');
+          if (p1 && !over(p1)) break;
+        }
+      } finally { delete this.state._pvSplit; if (pv) pv.classList.remove('export-render'); }
+    },
     lcFit: function () {
       var pg = document.querySelector('#doc .doc-page'), lp = pg && pg.querySelector('.lc-page');
       if (!lp) return;
@@ -2888,6 +3110,8 @@
       document.getElementById('doc').innerHTML = '<div class="doc-sizer">' + html + '</div>';
       this.trimFillerRows();
       if (this.cfg.lcKind) this.lcFit();
+      if (this.cfg.variant === 'privacy') this.pvFit();
+      if (this.cfg.lpKind) this.syncLp(this.state);   // 12/21 임대차 내용증명: 금액·날짜·밀린 달이 바뀔 때마다 안내를 다시 적는다
       if (this.cfg.ciKind) this.syncCi(this.state);   // 12/18 공사 견적서: 금액이 바뀔 때마다 대금 지급 금액·등록 업체 안내를 다시 적는다
       if (this.cfg.flow) this.paginateFlow();
       if (this.cfg.enKind) this.enCheck();
@@ -2944,10 +3168,12 @@
       if (this.cfg.variant === 'resignation' && !this.cfg.rsRec && /^(사직원|퇴직원)$/.test(this.state.rsTitle || '')) base = this.state.rsTitle;
       if (this.cfg.variant === 'nonpros' && F.docRender.npTitle) base = F.docRender.npTitle(this.state, this.cfg);
       if (this.cfg.ecKind === 'daily' && this.state.dSite === 'gen') base = '일용근로자_근로계약서';
+      if (this.cfg.empKind === 'interview' && this.state.ivDoc === 'pledge') base = '면접_대체서약서';   // 12/21
       if (this.cfg.pmKind && /^(품의서|지출품의서|구매품의서)$/.test(this.state.pmType || '')) base = this.state.pmType;
       if (this.cfg.variant === 'trip') { base = (this.state.tpName === 'field' ? '현장' : '교외') + '체험학습_' + (this.cfg.tpKind === 'report' ? '결과보고서' : '신청서'); var tsn = String(this.state.tpStu || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); if (tsn) base += '_' + tsn; }   // 12/14 체험학습: 고른 제목 단어 + 학생 이름
       if (this.cfg.variant === 'minutes') { base = this.cfg.mnKind === 'resolution' ? ({ board: '이사회_의사록', gm: '주주총회_의사록', assoc: '총회_의사록', coop: '총회_의사록', bldg: '관리단집회_의사록', labor: '노사협의회_회의록', etc: '회의록' })[this.state.mnBody] || '의사록' : '회의록'; if (/^\d{4}-\d{2}-\d{2}$/.test(this.state.date || '')) base += '_' + this.state.date.replace(/-/g, ''); }   // 12/16 회의록: 회의 종류 + 날짜
       if (this.cfg.variant === 'reflection') { var rfn = String(this.state.rfName || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); if (rfn) base += '_' + rfn; }   // 12/18 반성문_이름
+      if (this.cfg.variant === 'privacy') { base = this.cfg.pvKind === 'photo' ? '사진영상_촬영동의서' : (this.cfg.pvKind === 'job' ? '채용_개인정보동의서' : this.cfg.pvKind === 'child' ? '아동_개인정보동의서' : this.state.pvShare === 'on' && F.docRender.pvHasShare(this.state) ? '개인정보_수집이용_제3자제공_동의서' : '개인정보_수집이용_동의서'); var pvo = String(this.state.pvOrg || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); if (pvo && pvo.indexOf('○') < 0) base += '_' + pvo; }   // 12/21
       if (this.cfg.variant === 'award') {
         var title = String(this.state.docTitle || '').replace(/\s+/g, '') || base;
         var n = String(this.state.batch || '').split('\n').filter(function (l) { return l.trim(); }).length;
@@ -2989,6 +3215,51 @@
     RF_TEXT: ['rfAgency', 'rfDept', 'rfCaseNo', 'rfCrime', 'rfName', 'rfBirth', 'rfAddr', 'rfTel', 'rfP1', 'rfP2', 'rfP3', 'rfP4', 'rfP5', 'rfClose', 'rfAttEtc',
       'rfDear', 'rfWho', 'rfG1', 'rfG2', 'rfG3', 'rfG4', 'rfGClose'],
     // 반성문: 제출처에 따른 칸 이름·안내, 인정 여부 안내
+    // 12/21 개인정보 동의서: 입력 화면에 넣는 칸(applyState·clearAll 공용)
+    PV_TEXT: ['pvOrg', 'pvPurpose', 'pvContact', 'pvKBasis', 'pvADeny', 'pvDDeny', 'pvCDeny', 'pvAdI', 'pvAdT', 'pvJobRet', 'pvPhWhat', 'pvPhWhere', 'pvPhEdit', 'pvPhPay', 'pvPhT', 'pvPhOff', 'pvPhDeny',
+      'pvK1p', 'pvK1i', 'pvK1t', 'pvK2p', 'pvK2i', 'pvK2t', 'pvK3p', 'pvK3i', 'pvK3t', 'pvA1p', 'pvA1i', 'pvA1t', 'pvA2p', 'pvA2i', 'pvA2t', 'pvA3p', 'pvA3i', 'pvA3t',
+      'pvB1p', 'pvB1i', 'pvB1t', 'pvB2p', 'pvB2i', 'pvB2t', 'pvD1p', 'pvD1i', 'pvD1t', 'pvD2p', 'pvD2i', 'pvD2t',
+      'pvC1to', 'pvC1p', 'pvC1i', 'pvC1t', 'pvC2to', 'pvC2p', 'pvC2i', 'pvC2t'],
+    // 일반 종류의 상황 예시: 목적·표·켜는 칸을 그 상황 예시로 바꾼다(받는 곳·연락처·날짜는 그대로). 넘치면 되돌린다
+    PV_PRESET: {
+      event: { pvPurpose: '{Y+1} 봄 걷기 행사 참가 신청과 운영', pvA1p: '참가 신청 확인·행사 안내 연락', pvA1i: '이름, 휴대전화번호', pvA1t: '행사 종료 후 6개월', pvADeny: '참가 신청을 처리할 수 없습니다',
+        pvB1p: '행사 만족도 조사', pvB1i: '이메일', pvB1t: '조사 종료 후 3개월',
+        pvShare: 'on', pvC1to: '○○보험(주)', pvC1p: '행사 참가자 상해보험 가입', pvC1i: '이름, 생년월일', pvC1t: '보험 계약 종료 후 ○년 (보험사가 정한 기간)', pvCDeny: '보험에 가입되지 않아 행사에 참가할 수 없습니다' },
+      survey: { pvPurpose: '고객 만족도 설문과 경품 발송', pvA1p: '설문 응답 분석', pvA1i: '연령대, 이용 지역, 설문 응답', pvA1t: '분석 완료 후 1개월', pvADeny: '설문에 참여할 수 없습니다',
+        pvB1p: '경품 발송 (응모를 원하는 분만)', pvB1i: '이름, 휴대전화번호', pvB1t: '경품 발송 후 3개월' },
+      'class': { pvPurpose: '{Y+1} 봄 문화강좌 수강 신청과 운영', pvA1p: '수강 신청 확인·수업 안내 연락', pvA1i: '이름, 휴대전화번호', pvA1t: '강좌 종료 후 1년', pvADeny: '수강 신청을 처리할 수 없습니다',
+        pvB1p: '수업 만족도 조사', pvB1i: '이메일', pvB1t: '조사 종료 후 3개월' },
+      club: { pvPurpose: '동호회 회원 명부 작성과 모임 연락', pvA1p: '회원 명부 작성·모임 연락', pvA1i: '이름, 휴대전화번호', pvA1t: '탈퇴 시까지', pvADeny: '회원 명부에 올릴 수 없습니다' },
+    },
+    pvPreset: function (id) {
+      var P = this.PV_PRESET[id]; if (!P) return;
+      var keep = JSON.parse(JSON.stringify(this.state)), ov0 = this.overflowPages(), now = new Date(), st = this.state;
+      ['pvNotice', 'pvKBasis', 'pvADeny', 'pvSens', 'pvShare', 'pvCDeny', 'pvDDeny', 'pvAd', 'pvAdI', 'pvAdT'].concat(this.PV_TEXT.filter(function (k) { return /^pv[KABCD]\d/.test(k); }))
+        .forEach(function (k) { st[k] = ''; });
+      Object.keys(P).forEach(function (k) { st[k] = F.calc.sampleText(P[k], now); });
+      st.pvEx = id;
+      // 12/21 재검증: 상황 예시도 예시다. 종류를 바꾸면 새 종류 예시로 바뀌게, 지우기 표시와 고친 칸 표시를 풀고 지금 예시로 삼는다
+      var kSam = JSON.parse(JSON.stringify(this.sampleState)), kT = JSON.parse(JSON.stringify(this._pvTouched || {})), kC = this._pvCleared, T = this._pvTouched || (this._pvTouched = {}), S = this.sampleState;
+      Object.keys(st).forEach(function (k) { if (/^pv/.test(k) && k !== 'pvOrg' && k !== 'pvContact') { delete T[k]; S[k] = st[k]; } });
+      this._pvCleared = false;
+      this.applyState(st);
+      if (this.overflowing() && this.overflowGrew(ov0)) { this.state = keep; this.sampleState = kSam; this._pvTouched = kT; this._pvCleared = kC; this.applyState(keep); this.toast('문서 분량을 넘어 예시로 바꿀 수 없어요.'); }
+    },
+    syncPrivacy: function (st) {
+      var box = function (id, on) { var e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
+      if (!document.getElementById('pvWarnRrn')) return;
+      box('pvNoticeBox', st.pvNotice === 'on'); box('pvSensBox', st.pvSens === 'on'); box('pvShareBox', st.pvShare === 'on'); box('pvAdBox', st.pvAd === 'on');
+      var w = F.docRender.pvScan(st, this.cfg || {});
+      var W = function (id, on, t) { var e = document.getElementById(id); if (e) { e.style.display = on ? '' : 'none'; e.innerHTML = on ? t : ''; } };
+      W('pvWarnRrn', w.rrn, '항목에 주민등록번호가 있어요. 주민등록번호는 동의를 받아도 처리할 수 없고, 법령에 근거가 있을 때만 처리합니다(개인정보 보호법 제24조의2). 그런 경우라면 동의서가 아니라 근거 법령을 알리는 안내로 처리하세요.');
+      W('pvWarnForever', w.forever, '보유 기간이 끝이 없게 적혀 있어요. 목적을 이루면 지체 없이 파기해야 하므로(제21조) "행사 종료 후 1년"처럼 날짜나 기준으로 적으세요.');
+      W('pvWarnSens', w.sens, '일반 표에 건강·종교 같은 민감정보나 여권·운전면허·외국인등록번호 같은 고유식별정보가 있어요. 이런 정보는 "더 넣을 칸"의 민감정보·고유식별정보 칸으로 옮겨 따로 동의를 받으세요(제23조·제24조).');
+      W('pvWarnJob', w.job, '상시 30명 이상 사업장은 직무 수행에 필요하지 않은 신체 조건(키·체중 등), 출신 지역, 혼인 여부, 재산, 가족의 학력·직업·재산을 요구할 수 없습니다(채용절차법 제4조의3).');
+      var eh = document.getElementById('pvExHelp');
+      if (eh) eh.innerHTML = st.pvEx === 'club'
+        ? '친목 동호회·동창회가 회원 명부를 만드는 데에는 수집·이용 동의 규정이 적용되지 않아(개인정보 보호법 제58조 제3항) 이 동의서 없이도 됩니다. 명부를 다른 곳에 넘기거나, 민감정보를 받거나, 회원 사진을 밖에 올릴 때는 동의를 받고, 그 회원이 만 14세 미만이면 법정대리인에게 받으세요.'
+        : '누르면 목적·항목·기간 칸이 그 상황의 예시로 바뀝니다. 실제로 받는 것에 맞게 고쳐 쓰세요.';
+    },
     syncReflection: function (st) {
       var T = function (id, t) { var e = document.getElementById(id); if (e) e.innerHTML = t; };
       var P = function (id, t) { var e = document.getElementById('f-' + id); if (e) e.placeholder = t; };
@@ -3016,8 +3287,8 @@
     },
     // 임대차계약서: 종류를 바꿔 한 장을 넘긴 채로 저장하면 아래가 잘린 계약서가 나온다 → 줄일 때까지 저장을 막는다(12/09)
     lsOverBlock: function () {
-      if (!(this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'parentconsent' || this.cfg.variant === 'trip' || this.cfg.variant === 'minutes' || this.cfg.variant === 'reflection')) || !this.overflowing()) return false;
-      this.toast(this.cfg.variant === 'lease' ? '문서가 A4 한 장을 넘어 아래가 잘립니다. 특약이나 내용 칸을 줄인 뒤 저장해 주세요.' : '문서가 A4 한 장을 넘어 아래가 잘립니다. 긴 칸을 줄인 뒤 저장해 주세요.');
+      if (!(this.cfg && (this.cfg.variant === 'lease' || this.cfg.variant === 'complaint' || this.cfg.variant === 'parentconsent' || this.cfg.variant === 'trip' || this.cfg.variant === 'minutes' || this.cfg.variant === 'reflection' || this.cfg.variant === 'privacy')) || !this.overflowing()) return false;
+      this.toast(this.cfg.variant === 'lease' ? '문서가 A4 한 장을 넘어 아래가 잘립니다. 특약이나 내용 칸을 줄인 뒤 저장해 주세요.' : this.cfg.variant === 'privacy' ? '문서가 A4 두 장을 넘어 아래가 잘립니다. 긴 칸을 줄인 뒤 저장해 주세요.' : '문서가 A4 한 장을 넘어 아래가 잘립니다. 긴 칸을 줄인 뒤 저장해 주세요.');
       return true;
     },
     downloadPDF: function (btn) { if (!this.checkRequired()) return; if (this.lsOverBlock()) return; this.recordDocNo(); if (F.track) F.track('download_pdf', { doc_type: this.slug || this.docType }); this.trackCreate(); F.exporter.downloadPDF(this.dlName(), btn, (this.cfg.variant === 'award' && this.state.awOrient === 'land') ? [297, 210] : this.cfg.pageSize); },

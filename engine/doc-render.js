@@ -670,11 +670,85 @@
     if (m) out.push(m[1] + (m[1] === '1' ? ' month' : ' months'));
     return out.join(' and ');
   }
+  // 12/21 면접확인서: 고용24 서식자료실 「실업급여 수급자 면접확인서, 면접사실확인서(서식)」(2026. 5. 28. 등록) 칸·안내 문구 그대로.
+  // 면접 대체서약서는 고용센터가 임의 서식으로 받는다(고용노동부 상담 2025-12). 근거 ~/notes/formda-interview/조사요약_1221.md
+  var IV_ROUTE = [['w24', '고용24'], ['portal', '타 취업포털사이트'], ['paper', '생활정보지(교차로 등)'], ['friend', '지인소개'], ['center', '고용센터 알선'], ['local', '지자체 일자리센터 알선']];
+  var IV_PROOF = [['notice', '면접 참석 통보(문자·이메일 등)'], ['result', '면접결과 통보'], ['ticket', '면접 수험표']];
+  function ivWhen(s) {
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(s.ivDate || '') ? korDate(s.ivDate) : '', t = korTime(s.ivTime);
+    return [d, t].filter(Boolean).join(' ');
+  }
+  function renderEmpInterview(s, cfg) {
+    var pledge = s.ivDoc === 'pledge', etc = s.ivUse === 'etc';
+    var bx = function (on) { return on ? '■' : '□'; };
+    var v = function (x) { return String(x || '').trim() ? esc(x) : ''; };
+    var when = ivWhen(s), place = v(s.ivPlace);
+    var whenCell = bx(!!when) + '면접일시: ' + (when || '<span class="iv-gap"></span>') + '　　' + bx(!!place) + '장소: ' + place;
+    var route = '<div class="iv-route">' + IV_ROUTE.map(function (r) { return '<span>' + bx(s.ivRoute === r[0]) + r[1] + '</span>'; }).join('') + '</div>';
+    var purpose = etc ? '<tr><th>용　　도</th><td colspan="3">' + v(s.ivPurpose) + '</td></tr>' : '';
+    var dateTxt = s.date ? korDate(s.date) : '년　　　월　　　일';
+    if (pledge) {
+      var pf = String(s.ivProof || '').split('|');
+      var proofs = IV_PROOF.map(function (r) { return '<span>' + bx(pf.indexOf(r[0]) >= 0) + r[1] + '</span>'; }).join('') +
+        '<span>' + bx(!!String(s.ivProofEtc || '').trim()) + '기타' + (String(s.ivProofEtc || '').trim() ? '(' + esc(s.ivProofEtc) + ')' : '') + '</span>';
+      return '<div class="lg-page of-page of-iv">' +
+        '<div class="iv-title">면접 대체서약서</div>' +
+        '<div class="iv-sub">(면접확인서를 발급받지 못한 경우 작성합니다)</div>' +
+        '<table class="of-tbl"><colgroup><col style="width:13%"><col style="width:18%"><col style="width:29%"><col style="width:16%"><col style="width:24%"></colgroup><tbody>' +
+          '<tr><th class="of-v" rowspan="5">면접<br>회사</th><th>회사명</th><td>' + v(s.orgName) + '</td><th>연락처</th><td>' + v(s.orgTel) + '</td></tr>' +
+          '<tr><th>주소</th><td colspan="3">' + v(s.orgAddr) + '</td></tr>' +
+          '<tr><th>모집분야<br><small>(구체적 업무 내용)</small></th><td colspan="3">' + v(s.ivField) + '</td></tr>' +
+          '<tr><th>면접 경로</th><td colspan="3">' + route + '</td></tr>' +
+          '<tr><th>면접일시<br>및 장소</th><td colspan="3">' + whenCell + '</td></tr>' +
+          '<tr><th class="of-v" rowspan="' + (etc ? 3 : 2) + '">서약자<br>(구직자)</th><th>성명</th><td>' + v(s.name) + '</td><th>생년월일</th><td>' + ofBirth(s.birth) + '</td></tr>' +
+          '<tr><th>연락처</th><td colspan="3">' + v(s.ivTel) + '</td></tr>' +
+          purpose +
+          '<tr><th colspan="2">첨부 증빙자료</th><td colspan="3"><div class="iv-route iv-proof">' + proofs + '</div></td></tr>' +
+        '</tbody></table>' +
+        '<p class="iv-body">본인은 위 회사에 입사하기 위하여 위 일시에 면접에 응시하였으나 면접확인서를 발급받지 못하여, 면접 사실을 확인할 수 있는 위 증빙자료를 첨부합니다. 위 기재 내용과 첨부한 증빙자료에 거짓이 없음을 서약합니다.</p>' +
+        '<div class="iv-date">' + dateTxt + '</div>' +
+        '<div class="iv-signs"><div class="iv-sl"><span class="iv-sk">서 약 자:</span> <span class="iv-sv">' + v(s.name) + '</span><span class="iv-seal">(서명 또는 인)' + (s.sealImg ? sealHTML(s, cfg) : '') + '</span></div></div>' +
+        '<div class="iv-notes">' +
+          (etc ? '<p>※ 면접 사실이 없거나 증빙자료를 위조·변조해 제출하면 제출처가 정한 바에 따라 불이익을 받을 수 있고, 관계 법령에 따라 처벌받을 수 있습니다.</p>'
+            : '<p>※ 면접 사실을 확인할 수 있는 증빙자료(면접 참석 통보, 면접결과 통보, 면접 수험표 등) 중 하나 이상을 함께 제출하십시오.</p>' +
+              '<p>※ 거짓이나 그 밖의 부정한 방법으로 실업급여를 받으면 받은 금액의 반환과 함께 그 금액의 2배 이하를 추가로 징수당할 수 있으며, 형사처벌을 받을 수 있습니다(고용보험법 제62조·제116조).</p>') +
+        '</div>' +
+      '</div>';
+    }
+    return '<div class="lg-page of-page of-iv">' +
+      '<div class="iv-title">면접사실 확인서</div>' +
+      '<div class="iv-sub">(현재 직원을 모집 중인 경우에만 작성하여 주시기 바랍니다)</div>' +
+      '<table class="of-tbl"><colgroup><col style="width:13%"><col style="width:18%"><col style="width:29%"><col style="width:16%"><col style="width:24%"></colgroup><tbody>' +
+        '<tr><th class="of-v" rowspan="5">사업장</th><th>사업장명</th><td>' + v(s.orgName) + '</td><th>사업자<br>등록번호</th><td>' + v(s.orgReg) + '</td></tr>' +
+        '<tr><th>주소</th><td colspan="3">' + v(s.orgAddr) + '</td></tr>' +
+        '<tr><th>사업장<br>전화번호</th><td>' + v(s.orgTel) + '</td><th>사업장<br>팩스</th><td>' + v(s.orgFax) + '</td></tr>' +
+        '<tr><th>모집분야<br><small>(구체적 업무 내용)</small></th><td colspan="3">' + v(s.ivField) + '</td></tr>' +
+        '<tr><th>면접 경로</th><td colspan="3">' + route + '</td></tr>' +
+        '<tr><th class="of-v" rowspan="' + (etc ? 3 : 2) + '">지원자<br>(구직자)</th><th>성명</th><td>' + v(s.name) + '</td><th>생년월일</th><td>' + ofBirth(s.birth) + '</td></tr>' +
+        '<tr><th>면접일시<br>및 장소</th><td colspan="3">' + whenCell + '</td></tr>' +
+        purpose +
+      '</tbody></table>' +
+      '<p class="iv-body">당사는 현재 위 모집분야에 직원을 구인 중이며, 위 사람(지원자)은 당사에 입사하기 위하여 서류 제출 및 면접 응시 사실이 있음을 확인합니다.</p>' +
+      '<div class="iv-date">' + dateTxt + '</div>' +
+      '<div class="iv-signs">' +
+        '<div class="iv-sl"><span class="iv-sk">사업장명:</span> <span class="iv-sv">' + v(s.orgName) + '</span></div>' +
+        '<div class="iv-sl"><span class="iv-sk">대 표 자:</span> <span class="iv-sv">' + v(s.orgCeo) + '</span></div>' +
+        '<div class="iv-sl iv-sl-w"><span class="iv-sk">면접관 또는 인사담당자:</span> <span class="iv-sv">' + v(s.ivWho) + '</span><span class="iv-seal">(서명 또는 인)' + (s.sealImg ? sealHTML(s, cfg) : '') + '</span></div>' +
+      '</div>' +
+      '<div class="iv-notes">' +
+        (etc ? '<p>※ 본 확인서는 위 용도의 면접 사실 확인에만 사용되며, 그 외 용도로는 사용되지 않으니 사실에 근거하여 작성해 주시기 바랍니다.</p>'
+          : '<p>※ 첨부 서류: 구인공고, 명함</p>' +
+            '<p>※ 별도의 구인공고 없이 지인 소개로 면접에 응시한 경우, 인사담당자(면접관)께서는 반드시 위 사항을 충실하게 기재한 후 서명하여 주시기 바랍니다.</p>' +
+            '<p class="iv-cut">※ 본 면접확인서는 고용센터에 면접 사실을 확인하는 용도로 사용되며, 그 외 용도로는 사용되지 않으니 사실에 근거하여 작성해 주시기 바랍니다.</p>') +
+      '</div>' +
+    '</div>';
+  }
   function renderEmployment(state, cfg) {
     var s = state;
     if (cfg.empKind === 'daycare') return renderEmpDaycare(s, cfg);
     if (cfg.empKind === 'wage') return renderEmpWage(s, cfg);
     if (cfg.empKind === 'en') return renderEmpEn(s, cfg);
+    if (cfg.empKind === 'interview') return renderEmpInterview(s, cfg);   // 12/21 면접확인서
     var en = cfg.empV2 && cfg.entrust;
     var v2 = '';
     if (cfg.empV2) {
@@ -1782,6 +1856,105 @@
     '</div>';
     return [page1, page2];
   }
+  // 12/21 임대차 내용증명(보증금 반환·월세 미납). 근거 ~/notes/formda-leaseproof/조사요약_1221.md
+  // 주택임대차보호법 제4조②·제6조·제6조의2·제6조의3·제3조의3, 상가건물 임대차보호법 제2조③·제6조·제9조②·제10조·제10조의8, 민법 제640조
+  var LP_WHAT = {
+    tenant: [['end', '계약 만료, 보증금 반환 요청'], ['cancel', '갱신된 계약 해지 통지'], ['over', '끝났는데 보증금을 안 돌려줌']],
+    landlord: [['rent', '밀린 월세 지급 요청'], ['term', '월세 연체로 계약 해지'], ['deny', '계약 갱신 거절 통지']],
+  };
+  var LP_SUBJ = { end: '임대차 계약 만료에 따른 보증금 반환 요청', cancel: '임대차계약 해지 통지', over: '임대차 보증금 반환 청구',
+    rent: '밀린 차임(월세) 지급 요청', term: '차임 연체에 따른 임대차계약 해지 통지', deny: '임대차계약 갱신 거절 통지' };
+  var LP_ARR_MAX = 6;   // 밀린 달은 6줄까지(한 장 안)
+  function lpWho(s) { return s.lpWho === 'landlord' ? 'landlord' : 'tenant'; }
+  function lpWhat(s) { var l = LP_WHAT[lpWho(s)].map(function (x) { return x[0]; }); return l.indexOf(s.lpWhat) >= 0 ? s.lpWhat : l[0]; }
+  function lpShop(s) { return s.lpType === 'shop'; }
+  function lpArrFilled(s) { return (s.lpArr || []).filter(function (r) { return r && (String(r.m || '').trim() || Number(r.a)); }); }
+  // 밀린 월세 합계와 해지할 수 있는 연체액(주택 2기 민법 제640조, 상가 3기 상가법 제10조의8)에 이르렀는지
+  function lpInfo(s) {
+    var rows = lpArrFilled(s), sum = rows.reduce(function (a, r) { return a + (Number(r.a) || 0); }, 0), rent = Number(s.lpRent) || 0, k = lpShop(s) ? 3 : 2;
+    return { rows: rows, sum: sum, rent: rent, k: k, need: rent * k, reach: rent > 0 && sum >= rent * k };
+  }
+  // 날짜에서 n개월 앞뒤(그 달에 같은 날이 없으면 그 달 말일). 통지 기간 안내용
+  function lpMonths(iso, n) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return '';
+    var t = new Date(+m[1], +m[2] - 1 + n, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    var d = Math.min(+m[3], last), p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(d);
+  }
+  function lpMonthLabel(m) { var x = /^(\d{4})-(\d{2})$/.exec(String(m || '')); return x ? x[1] + '년 ' + (+x[2]) + '월분' : esc(m); }
+  function renderLeaseProof(s, cfg) {
+    var who = lpWho(s), what = lpWhat(s), shop = lpShop(s), T = who === 'tenant';
+    var law = shop ? '상가건물 임대차보호법' : '주택임대차보호법', bld = shop ? '상가건물' : '주택', place = shop ? '점포' : '집';
+    var won = function (n) { return comma(n) + '원'; };
+    var party = function (title, p, idFirst) {
+      var rows = [['성　명', vOr(s[p + 'Name'])], ['주　소', vOr(s[p + 'Addr'])]];
+      if (String(s[p + 'Tel'] || '').trim()) rows.push(['연　락　처', esc(s[p + 'Tel'])]);
+      if (String(s[p + 'Id'] || '').trim()) rows.push(['주민등록번호', esc(s[p + 'Id'])]);
+      return lgParty(title, rows);
+    };
+    var sender = party('발신인 (' + (T ? '임차인' : '임대인') + ')', 'sr'), receiver = party('수신인 (' + (T ? '임대인' : '임차인') + ')', 'rc');
+    var dep = Number(s.lpDep) || 0, rent = Number(s.lpRent) || 0, pd = parseInt(s.lpPayDay, 10), I = lpInfo(s);
+    var endOk = /^\d{4}-\d{2}-\d{2}$/.test(s.lpEnd || ''), endK = endOk ? korDate(s.lpEnd) : '　　년　월　일';
+    var dk = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? korDate(v) : '　　년　월　일'; };
+    var period = (s.lpStart || s.lpEnd) ? dk(s.lpStart) + ' ~ ' + dk(s.lpEnd) : '&nbsp;';
+    var contract = [['임대 목적물', vOr(s.lpAddr)], ['계 약 기 간', period], ['보　증　금', dep ? won(dep) : '&nbsp;']];
+    if (rent) contract.push(['차　　임', '월 ' + won(rent) + (pd >= 1 && pd <= 31 ? ' (매월 ' + pd + '일 지급)' : '')]);
+    var depT = dep ? '보증금 ' + won(dep) : '보증금';
+    var rentT = rent ? '차임(월세) ' + won(rent) + '을' + (pd >= 1 && pd <= 31 ? ' 매월 ' + pd + '일에' : '') : '차임(월세)을';
+    var placeO = shop ? '점포를' : '집을';
+    var toBank = String(s.lpBank || '').trim() ? '아래 계좌로 ' : '', byDl = s.deadline ? '아래 기한까지 ' : '';
+    var P = ['발신인과 수신인은 위 ' + bld + '에 관하여 임대차계약을 맺었습니다.'];
+    if (what === 'end') {
+      P.push('위 임대차는 ' + endK + '에 기간이 끝납니다. 발신인은 계약을 갱신하지 않을 것임을 알려 드리며, 기간이 끝나는 날 ' + depT + '을 ' + toBank + '돌려주시기 바랍니다.' +
+        (s.lpMove ? ' 발신인은 ' + lgDate(s.lpMove) + '에 ' + placeO + ' 비워 드릴 예정입니다.' : ''));
+    } else if (what === 'cancel') {
+      P.push(shop ? '위 임대차는 임대인이 기간 안에 갱신 거절이나 조건 변경을 통지하지 않아, 기간이 끝난 때 같은 조건으로 다시 임대차한 것으로 보게 되었습니다(' + law + ' 제10조 제4항). 발신인은 같은 조 제5항에 따라 이 통지로 계약 해지를 알려 드립니다.'
+        : '위 임대차는 기간이 끝난 뒤 갱신되었습니다. 발신인은 ' + law + ' 제6조의2(계약갱신요구로 갱신된 경우 제6조의3 제4항)에 따라 이 통지로 계약 해지를 알려 드립니다.');
+      P.push('해지는 수신인이 이 통지를 받은 날부터 3개월이 지나면 효력이 생기므로, 그날 ' + depT + '을 ' + toBank + '돌려주시기 바랍니다.');
+    } else if (what === 'over') {
+      P.push('위 임대차는 ' + endK + '에 기간이 끝났으나, 발신인은 아직 ' + depT + '을 돌려받지 못했습니다.' + (shop ? '' : ' ' + law + ' 제4조 제2항에 따라 임차인이 보증금을 돌려받을 때까지 임대차 관계는 이어지는 것으로 봅니다.'));
+      P.push(byDl + '보증금을 ' + toBank + '돌려주시기 바랍니다.');
+    } else if (what === 'rent' || what === 'term') {
+      var arrT = I.rows.length ? '아래와 같이 ' + I.rows.length + '개월분 합계 ' + won(I.sum) + '을 지급하지 않았습니다' : '차임을 지급하지 않았습니다';
+      if (what === 'rent') {
+        P.push('수신인은 ' + rentT + ' 지급하기로 하였으나, ' + arrT + '. ' + byDl + '밀린 차임을 ' + toBank + '지급하여 주시기 바랍니다.');
+        if (I.reach) P.push('현재 연체액이 ' + I.k + '기의 차임액에 이르렀으며, 이 경우 임대인은 계약을 해지할 수 있습니다(' + (shop ? '상가건물 임대차보호법 제10조의8' : '민법 제640조') + ').');
+      } else {
+        P.push('수신인은 ' + rentT + ' 지급하기로 하였으나, ' + arrT + (I.reach ? '. 연체액이 ' + I.k + '기의 차임액에 이르렀으므로 발신인은 ' + (shop ? '상가건물 임대차보호법 제10조의8' : '민법 제640조') + '에 따라' : '. 이에 발신인은') + ' 이 통지로 위 임대차계약을 해지합니다.');
+        P.push(byDl + placeO + ' 비워 주시기 바랍니다. 보증금은 밀린 차임 등을 뺀 나머지를 ' + placeO + ' 비워 주실 때 돌려드리겠습니다.');
+      }
+    } else if (what === 'deny') {
+      P.push('위 임대차는 ' + endK + '에 기간이 끝납니다. 발신인은 ' + (shop ? '' : law + ' 제6조 제1항에 따라 ') + '계약을 갱신하지 않는다는 뜻을 알려 드리며, 기간이 끝나는 날 ' + placeO + ' 비워 주시기 바랍니다. ' + depT + '은 ' + placeO + ' 비워 주실 때 돌려드리겠습니다.');
+      if (s.lpDenyWhy === 'live' && !shop) P.push('수신인이 계약갱신을 요구하더라도, 임대인(직계존속·직계비속 포함)이 위 주택에 실제 거주하려 하므로 갱신을 거절합니다(같은 법 제6조의3 제1항 제8호).');
+      if (s.lpDenyWhy === 'arrear') P.push('수신인은 ' + I.k + '기의 차임액에 해당하는 금액에 이르도록 차임을 연체한 사실이 있으므로, 계약갱신을 요구하더라도 거절합니다(' + law + ' ' + (shop ? '제10조 제1항 제1호' : '제6조의3 제1항 제1호') + ').');
+    }
+    var extra = String(s.content || '').trim();
+    var arrHtml = (what === 'rent' || what === 'term') && I.rows.length ? '<table class="lg-nzlog lp-arr"><thead><tr><th>밀린 달</th><th>미납 금액</th></tr></thead><tbody>' +
+      I.rows.map(function (r) { return '<tr><td>' + (lpMonthLabel(r.m) || '&nbsp;') + '</td><td class="r">' + (Number(r.a) ? won(Number(r.a)) : '&nbsp;') + '</td></tr>'; }).join('') +
+      '<tr class="lp-sum"><td>합　계</td><td class="r">' + won(I.sum) + '</td></tr></tbody></table>' : '';
+    var terms = [], bank = String(s.lpBank || '').trim(), dl = s.deadline ? lgDate(s.deadline) + ' 까지' : '';
+    if (what === 'end') { terms.push(['반 환 일', endOk ? korDate(s.lpEnd) + ' (계약 만료일)' : '&nbsp;']); if (bank) terms.push(['반 환 계 좌', esc(bank)]); }
+    if (what === 'cancel') { terms.push(['해 지 효 력', '이 통지를 받은 날부터 3개월이 지난 날']); if (bank) terms.push(['반 환 계 좌', esc(bank)]); }
+    if (what === 'over') { if (dl) terms.push(['반 환 기 한', dl]); if (bank) terms.push(['반 환 계 좌', esc(bank)]); }
+    if (what === 'rent') { if (dl) terms.push(['지 급 기 한', dl]); if (bank) terms.push(['입 금 계 좌', esc(bank)]); }
+    if (what === 'term' && dl) terms.push(['비워 줄 기한', dl]);
+    if (what === 'deny' && endOk) terms.push(['계약 만료일', korDate(s.lpEnd)]);
+    if (String(s.special || '').trim()) terms.push(['유 의 사 항', esc(s.special).replace(/\n/g, '<br>')]);
+    var LEAD = { end: '위와 같이 통지하오니 보증금 반환에 협조하여 주시기 바랍니다.', cancel: '위와 같이 계약 해지를 통지하오니 보증금 반환에 협조하여 주시기 바랍니다.', over: '위와 같이 보증금 반환을 청구하오니 ' + (s.deadline ? '기한 안에' : '조속히') + ' 돌려주시기 바랍니다.',
+      rent: '위와 같이 밀린 차임의 지급을 요청하오니 ' + (s.deadline ? '기한 안에' : '조속히') + ' 지급하여 주시기 바랍니다.', term: '위와 같이 임대차계약 해지를 통지합니다.', deny: '위와 같이 임대차계약 갱신 거절을 통지합니다.' };
+    return '<div class="lg-page lg-lease">' +
+      '<div class="lg-title">' + esc(cfg.docTitle) + '</div>' +
+      '<div class="lg-parties">' + sender + receiver + '</div>' +
+      '<div class="lg-sec">' + (esc(s.subject) || LP_SUBJ[what]) + '</div>' +
+      '<table class="lg-terms lp-contract"><tbody>' + lgRows(contract) + '</tbody></table>' +
+      '<div class="lg-content">' + P.join('\n') + (extra ? '\n' + esc(extra) : '') + '</div>' +
+      arrHtml +
+      (terms.length ? '<table class="lg-terms"><tbody>' + lgRows(terms) + '</tbody></table>' : '') +
+      '<div class="lg-decl">' + (esc(s.lead) || LEAD[what]) + '</div>' +
+      '<div class="lg-date">' + korDate(s.date) + '</div>' +
+      '<div class="lg-signline">발신인　<span class="lg-sign">' + vOr(s.srName) + sealHTML(s, cfg) + '</span></div>' +
+    '</div>';
+  }
   function renderContentProof(state, cfg) {
     var s = state;
     var amount = Number(s.amount) || 0;
@@ -2671,6 +2844,133 @@
       '<div class="np-recv">' + esc(rfRecv(s)) + '</div>' +
     '</div>';
   }
+  // ===== 12/21 개인정보 동의서(privacy-consent). 종류 pvKind: general(일반) / job(채용·직원) / child(아동, 법정대리인) / photo(사진·영상) =====
+  // 근거 ~/notes/formda-privacy/조사요약_1221.md(끝 절이 확정안)·법령재확인_1221.md·재검증_법령_1221.md. 법정 표준 서식 없음 → 통합 안내서(2025.7.) 예시 틀:
+  // 목적 넣은 머리 문장 → 동의 없이 처리하는 항목(제15조①4호 고지, 제22조③) → 필수·선택 수집·이용 표(제15조②) → 민감·고유식별 별도(제23·24조)
+  // → 제3자 제공(제17조②) → 홍보(제22조①7호) → 철회(제37조) → 날짜·서명·귀하. 동의 칸은 늘 빈칸(통합 안내서 120쪽), 서명란에 생년월일·연락처 칸 없음(132쪽).
+  // 중요 내용(시행령 제17조③: 보유 기간·제공받는 자와 목적·민감/고유식별 항목·홍보 연락)은 굵게
+  var PV_ROWS = { K: 3, A: 3, B: 2, C: 2, D: 2 };
+  function pvRows(s, g) {
+    var out = [];
+    for (var i = 1; i <= PV_ROWS[g]; i++) {
+      var r = { to: String(s['pv' + g + i + 'to'] || '').trim(), p: String(s['pv' + g + i + 'p'] || '').trim(), i: String(s['pv' + g + i + 'i'] || '').trim(), t: String(s['pv' + g + i + 't'] || '').trim() };
+      if (r.to || r.p || r.i || r.t) out.push(r);
+    }
+    return out;
+  }
+  function pvOn(s, k) { return s[k] === 'on'; }
+  function pvTitle(s, cfg) {
+    if (cfg.pvKind === 'photo') return '사진·영상 촬영 및 이용 동의서';
+    return pvOn(s, 'pvShare') && pvRows(s, 'C').length ? '개인정보 수집·이용 및 제3자 제공 동의서' : '개인정보 수집·이용 동의서';
+  }
+  function pvCk(q) { return '<div class="pv-ck"><span>' + q + '</span><span class="pv-box">□ 동의함　　□ 동의하지 않음</span></div>'; }
+  function pvTbl(head, rows, cols, boldCols) {
+    return '<table class="pv-tbl"><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr>' + cols.map(function (c) { var v = esc(r[c]) || '&nbsp;'; return '<td>' + (boldCols.indexOf(c) >= 0 && r[c] ? '<b>' + v + '</b>' : v) + '</td>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody></table>';
+  }
+  function renderPrivacy(state, cfg, opts) {
+    // 12/21 재검증: 문장 중간에 들어가는 칸은 끝 마침표를 떼고, "위하여"로 끝나면 "에"를 붙이지 않는다
+    var cut = function (v) { return String(v || '').trim().replace(/[\s.。…]+$/, ''); };
+    var eo = function (v) { return /(위하여|위해서?|위한)$/.test(v) ? ' ' : '에 '; };
+    var s = state, kind = cfg.pvKind || 'general', purpose = cut(s.pvPurpose);
+    var orgT = esc(String(s.pvOrg || '').trim()) || '○○', n = 0, secs = [];
+    var add = function (t, body) { n++; secs.push('<div class="pv-sec"><div class="pv-h">' + n + '. ' + t + '</div>' + body + '</div>'); };
+    var dot = function (t) { return /[.!?…]$/.test(t) ? '' : '.'; };
+    var head = '<div class="lg-title">' + pvTitle(s, cfg) + '</div>';
+    if (kind === 'photo') head += '<p class="pv-lead">' + orgT + '에서 ' + (purpose ? esc(purpose) + eo(purpose) : '　　　　에 ') + '쓸 사진·영상을 아래와 같이 촬영하고 이용하려고 합니다. 내용을 읽고 동의 여부를 표시해 주세요.</p>';
+    else head += '<p class="pv-lead">' + orgT + '에서 ' + (purpose ? esc(purpose) + eo(purpose) : '　　　　에 ') + '필요한 개인정보를 아래와 같이 처리하려고 합니다. 내용을 읽고 항목마다 동의 여부를 표시해 주세요.</p>';
+    if (kind === 'child') head += '<div class="pv-kid"><b>어린이에게</b>　이 종이는 ' + orgT + '에서 여러분의 이름이나 연락처 같은 정보를 어디에, 얼마 동안 쓰는지 알려 주는 안내문이에요. 보호자와 함께 읽고, 동의는 보호자가 해 주세요.</div>';
+    var K = pvRows(s, 'K');
+    if (pvOn(s, 'pvNotice') && K.length) {
+      var basis = cut(s.pvKBasis);
+      add('동의 없이 처리하는 개인정보 (알려 드리는 사항)', pvTbl(['목적', '항목', '보유·이용 기간'], K, ['p', 'i', 't'], ['t']) +
+        '<p class="pv-note">위 정보는 ' + (basis ? esc(basis) + eo(basis) : '계약 체결과 이행에 ') + '꼭 필요하여 개인정보 보호법 제15조 제1항 제4호에 따라 동의 없이 처리합니다. 따로 동의를 표시하지 않아도 됩니다.</p>');
+    }
+    if (kind === 'photo') {
+      var ph = [['촬영 대상', s.pvPhWhat], ['쓰는 곳', s.pvPhWhere], ['편집 범위', s.pvPhEdit], ['대가', s.pvPhPay], ['보유·이용 기간', s.pvPhT]].filter(function (r) { return String(r[1] || '').trim() || r[0] === '보유·이용 기간'; });   // 기간은 비워도 빈칸으로 남긴다(알릴 사항, 손으로 적게)
+      var pd = String(s.pvPhDeny || '').trim();
+      add('사진·영상 촬영·이용 동의',
+        (ph.length ? '<table class="lg-terms pv-kv"><tbody>' + ph.map(function (r) { return '<tr><td class="k">' + r[0] + '</td><td>' + (r[0] === '보유·이용 기간' ? '<b>' + esc(r[1]) + '</b>' : esc(r[1])) + '</td></tr>'; }).join('') + '</tbody></table>' : '') +
+        '<p class="pv-note">동의하지 않을 수 있으며, ' + (pd ? '동의하지 않으면 ' + esc(pd) + dot(pd) : '동의하지 않아도 불이익은 없습니다.') + '</p>' +
+        pvCk('위와 같이 사진·영상을 촬영하고 이용하는 데 동의합니까?'));
+    }
+    var A = pvRows(s, 'A');
+    if (A.length) {
+      var ad = String(s.pvADeny || '').trim();
+      add('개인정보 수집·이용 동의 (필수)', pvTbl(['목적', '항목', '보유·이용 기간'], A, ['p', 'i', 't'], ['t']) +
+        '<p class="pv-note">동의를 거부할 수 있으며, 거부하면 ' + (ad ? esc(ad) + dot(ad) : '신청을 처리하기 어렵습니다.') + '</p>' + pvCk('위와 같이 개인정보를 수집·이용하는 데 동의합니까?'));
+    }
+    var B = pvRows(s, 'B');
+    if (B.length) add('개인정보 수집·이용 동의 (선택)', pvTbl(['목적', '항목', '보유·이용 기간'], B, ['p', 'i', 't'], ['t']) +
+      '<p class="pv-note">선택 항목은 동의하지 않아도 ' + (kind === 'job' ? '채용 전형' : '신청과 이용') + '에 불이익이 없습니다.</p>' + pvCk('선택 항목을 수집·이용하는 데 동의합니까?'));
+    var D = pvRows(s, 'D');
+    if (pvOn(s, 'pvSens') && D.length) {
+      var dd = String(s.pvDDeny || '').trim();
+      add('민감정보·고유식별정보 처리 동의 (별도)', pvTbl(['항목', '목적', '보유·이용 기간'], D, ['i', 'p', 't'], ['i', 't']) +
+        '<p class="pv-note">위 정보는 다른 개인정보와 구별하여 따로 동의를 받습니다(개인정보 보호법 제23조·제24조). 동의를 거부할 수 있으며, 거부하면 ' + (dd ? esc(dd) + dot(dd) : '이 정보를 처리하지 않습니다.') + '</p>' + pvCk('위 정보를 처리하는 데 동의합니까?'));
+    }
+    var C = pvRows(s, 'C');
+    if (pvOn(s, 'pvShare') && C.length) {
+      var cd = String(s.pvCDeny || '').trim();
+      add('개인정보 제3자 제공 동의', pvTbl(['제공받는 자', '제공 목적', '제공 항목', '보유·이용 기간'], C, ['to', 'p', 'i', 't'], ['to', 'p', 't']) +
+        '<p class="pv-note">동의를 거부할 수 있으며, ' + (cd ? '거부하면 ' + esc(cd) + dot(cd) : '거부해도 불이익은 없습니다.') + '</p>' + pvCk('위와 같이 개인정보를 제공하는 데 동의합니까?'));
+    }
+    if (pvOn(s, 'pvAd')) {
+      var ai = cut(s.pvAdI), at = cut(s.pvAdT);
+      add('홍보·광고 연락 동의 (선택)',
+        '<p class="pv-note"><b>' + orgT + '의 행사·상품·서비스 안내 등 홍보에 개인정보(' + (esc(ai) || '이름, 휴대전화번호') + ')를 이용하고 연락할 수 있습니다.</b> 보유·이용 기간: <b>' + (esc(at) || '동의를 철회할 때까지') + '</b>. 동의하지 않아도 불이익은 없고, 동의한 뒤에도 언제든 연락을 그만 받겠다고 할 수 있습니다.</p>' +
+        '<div class="pv-ck"><span>받을 방법 (모두 고를 수 있음)</span><span class="pv-box">□ 문자　□ 이메일　□ 전화</span></div>' + pvCk('홍보·광고 연락을 받는 데 동의합니까?'));
+    }
+    var tail = [];
+    var ret = cut(s.pvJobRet).replace(/\s*(이내|안에|내|까지)$/, '');
+    if (kind === 'job' && ret) tail.push('채용되지 않은 지원자는 ' + (/(부터|후|뒤)/.test(ret) ? '' : '채용 여부가 확정된 뒤 ') + esc(ret) + ' 안에, 우편이나 방문으로 제출한 채용 서류의 반환을 청구할 수 있습니다(홈페이지·이메일로 제출한 서류는 제외, 채용절차의 공정화에 관한 법률 제11조).');
+    var off = String(s.pvPhOff || '').trim();
+    if (kind === 'photo' && off) tail.push('동의는 언제든 철회할 수 있으며, 철회하면 새로 게시하지 않고 이미 게시한 사진·영상은 ' + esc(cut(off)) + (/(다|요)$/.test(cut(off)) ? '.' : ' 처리합니다.'));
+    else tail.push('동의한 뒤에도 언제든 동의를 철회할 수 있습니다(개인정보 보호법 제37조).');
+    if (String(s.pvContact || '').trim()) tail.push('문의·동의 철회: ' + esc(String(s.pvContact).trim()));
+    var foot = '<div class="pv-tail">' + tail.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>' +
+      '<div class="lg-date">' + (s.date ? korDate(s.date) : blankDate()) + '</div>';
+    if ((pvOn(s, 'pvChild') && kind !== 'job') || kind === 'child') {   // 채용 종류에는 법정대리인 서명을 두지 않는다
+      foot += '<div class="pv-kidline">만 14세 미만 아동의 법정대리인으로서 위 내용을 확인하고 동의 여부를 표시합니다.</div>' +
+        '<div class="lg-signline">아동 성명　<span class="lg-sign"><span class="rf-blank"></span></span></div>' +
+        '<div class="lg-signline">법정대리인 성명　<span class="lg-sign"><span class="rf-blank"></span>　(관계:<span class="pv-rel"></span>)　<span class="np-sg">(서명 또는 인)</span></span></div>';
+    } else {
+      foot += '<div class="lg-signline">' + (kind === 'job' ? '지원자' : '정보주체') + ' 성명　<span class="lg-sign"><span class="rf-blank"></span><span class="np-sg">(서명 또는 인)</span></span></div>';
+    }
+    foot += '<div class="np-recv">' + orgT + ' 귀하</div>';
+    // 한 장에 안 들어가면 app.pvFit이 s._pvSplit(첫 장에 둘 구획 수)을 정해 다시 그린다. 서명·귀하는 늘 마지막 장
+    var k = s._pvSplit;
+    if (!(opts && opts.single) && typeof k === 'number' && k >= 0 && k < secs.length)
+      return ['<div class="lg-page lg-privacy" data-secs="' + secs.length + '">' + head + secs.slice(0, k).join('') + '<div class="pv-cont">다음 장에 이어집니다</div></div>',
+        '<div class="lg-page lg-privacy pv-p2"><div class="pv-cont pv-cont2">' + esc(pvTitle(s, cfg)) + ' (이어서)</div>' + secs.slice(k).join('') + foot + '</div>'];
+    return ['<div class="lg-page lg-privacy" data-secs="' + secs.length + '">' + head + secs.join('') + foot + '</div>'];
+  }
+  // 입력 화면 경고용: 항목에 주민등록번호, 끝 없는 기간, 민감정보가 일반 표에, 채용 금지 항목
+  function pvScan(s, cfg) {
+    var all = ['K', 'A', 'B', 'C', 'D'].map(function (g) { return pvRows(s, g).map(function (r) { r.g = g; return r; }); }).reduce(function (a, b) { return a.concat(b); }, []);
+    var on = function (g) { return g === 'K' ? pvOn(s, 'pvNotice') : g === 'C' ? pvOn(s, 'pvShare') : g === 'D' ? pvOn(s, 'pvSens') : true; };
+    all = all.filter(function (r) { return on(r.g); });
+    // 12/21 재검증: 홍보 칸이 꺼져 있으면 숨은 홍보 칸 값은 보지 않는다
+    var ad = pvOn(s, 'pvAd');
+    var items = all.map(function (r) { return r.i; }).concat([ad ? s.pvAdI || '' : '']).join(' ');
+    var times = all.map(function (r) { return r.t; }).concat([ad ? s.pvAdT || '' : '', cfg.pvKind === 'photo' ? s.pvPhT || '' : '']).join(' ');
+    var plain = all.filter(function (r) { return r.g !== 'D'; }).map(function (r) { return r.i; }).join(' ');
+    // 채용 금지 항목은 행마다, 항목을 쉼표 등으로 나눈 낱말마다 본다(다른 행끼리 이어 붙어 걸리던 오탐, "키워드"·"스키" 같은 오탐을 막는다)
+    var jobBad = function (w) {
+      w = w.replace(/\s+/g, ' ').trim();
+      return /^(키|신장|체중|몸무게|키[·\/]\s*체중|신장[·\/]\s*체중)(\s*\(.*\))?$/.test(w) || /^(키|신장)\s*(와|과|및|·)\s*(체중|몸무게)/.test(w) ||
+        /출신\s*지|출신\s*지역|출신\s*학교\s*소재지|본적|고향|혼인|결혼|재산/.test(w) ||
+        /(가족|부모|형제|자매|배우자)\S*\s*(의\s*)?(학력|직업|재산)/.test(w);
+    };
+    var jobWords = all.map(function (r) { return r.i; }).concat([ad ? s.pvAdI || '' : '']).join(',').split(/[,，、\/\n]+/);
+    return {
+      rrn: /주민\s*(등록)?\s*번호|주민번호|주민등록증/.test(items),
+      forever: /영구|무기한|무제한|기한\s*없이|폐쇄\s*시|폐업\s*시|사업\s*종료|계속\s*(보관|보유)|평생(?!\s*회원)/.test(times),
+      sens: /건강(?!\s*보험)|병력|질병|진단|장애|복용|알레르기|알러지|종교|신앙|정당(?!\s*한)|노동조합|노조|성생활|유전|범죄\s*경력|전과(?!\s*목)|지문|홍채|얼굴\s*인식|안면\s*인식|여권\s*번호|운전\s*면허\s*번호|외국인\s*등록\s*번호/.test(plain),
+      job: cfg.pvKind === 'job' && jobWords.some(jobBad),
+    };
+  }
   // ===== 12/09 주택임대차계약서(전세·월세) + 무상임대차(사용대차) =====
   // 전세·월세 = 법무부 주택임대차표준계약서(2023.10.6. 개정, 공공누리 제1유형, 원본 ~/notes/formda-realestate/housing.pdf) 조항·특약·별지 문구 그대로.
   // 폼다가 바꾼 곳: ① 직거래면 제12조(중개보수)·제13조(확인설명서 교부)·개업공인중개사 칸을 빼고 맺음 문장에서 개업공인중개사를 뺌,
@@ -3401,12 +3701,19 @@
     }
     else if (cfg.variant === 'minutes') inner = renderMinutes(state, cfg);
     else if (cfg.variant === 'reflection') inner = renderReflection(state, cfg);
+    else if (cfg.variant === 'privacy') {
+      // 12/21 개인정보 동의서: 보통 한 장, 칸을 많이 켜 넘치면 두 장(서명·귀하는 마지막 장). 썸네일은 첫 장만
+      var pvp = renderPrivacy(state, cfg, opts);
+      if (pvp.length === 1) return wrap(pvp[0], opts);
+      return '<div class="doc-pages">' + pvp.map(function (h) { return pageEl(h); }).join('') + '</div>';
+    }
     else if (cfg.variant === 'contentproof' && cfg.nzKind) {
       // 12/14 층간소음: 기록이 많으면 붙임 둘째 장. 썸네일은 첫 장만
       var nzp = renderNoiseProof(state, cfg, opts);
       if (nzp.length === 1) return wrap(nzp[0], opts);
       return '<div class="doc-pages">' + nzp.map(function (h) { return pageEl(h); }).join('') + '</div>';
     }
+    else if (cfg.variant === 'contentproof' && cfg.lpKind) inner = renderLeaseProof(state, cfg);   // 12/21 임대차 내용증명
     else if (cfg.variant === 'contentproof') inner = renderContentProof(state, cfg);
     else if (cfg.variant === 'travelconsent') inner = renderTravelConsent(state, cfg);
     else if (cfg.variant === 'parentconsent') inner = renderParentConsent(state, cfg);
@@ -4026,8 +4333,12 @@
     ecPartInfo: ecPartInfo, hmText: hmText, ecMinor: ecMinor, ecAge: ecAge, albaNight: albaNight,   // 근로계약서 알바: 요일별 근로시간·주 합계   // 증여세 미리 보기에서 일정표 첫 1년 이자 합 계산용
     npGuide: npGuide, npTitle: npTitle,
     pcAge: pcAge,   // 부모 동의서: 만 나이(입력칸 안내와 같은 값)
+    IV_ROUTE: IV_ROUTE, IV_PROOF: IV_PROOF,   // 12/21 면접확인서
+    LP_WHAT: LP_WHAT, LP_SUBJ: LP_SUBJ, LP_ARR_MAX: LP_ARR_MAX, lpWho: lpWho, lpWhat: lpWhat, lpInfo: lpInfo, lpMonths: lpMonths,   // 12/21 임대차 내용증명
     NZ_TYPE: NZ_TYPE, NZ_DONE: NZ_DONE, NZ_ASK: NZ_ASK, NZ_ASK_SHORT: NZ_ASK_SHORT, NZ_BODY: NZ_BODY, nzDayNight: nzDayNight,   // 12/14 층간소음
     mnNum: mnNum,     mnQuorumNums: function (s) { return { T: mnNum(s.mnTotal), P: mnNum(s.mnPresent) }; }, mnVoteSum: mnVoteSum, mnPeople: mnPeople, mnSignList: mnSignList,   // 회의록: 입력칸 경고
+    pvScan: pvScan,
+    pvHasShare: function (s) { return pvRows(s, 'C').length > 0; },   // 12/21 개인정보 동의서: 입력 화면 경고
     rfAgKind: rfAgKind,   // 12/18 반성문: 기관 이름의 단계 판정(제출처 바꿀 때·경고)
     tpWeekdays: tpWeekdays,   // 체험학습: 평일 수(입력칸 안내)
     lsFmTerm: lsFmTerm,   // 농지 임대차: 기간 "( )년" 계산(입력칸 안내와 같은 값)

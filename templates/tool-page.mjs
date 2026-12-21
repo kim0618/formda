@@ -226,13 +226,15 @@ const SAVE_FAQ = [
 // 민감 문서(법률·노무) 안내: 법률 자문이 아님을 명시해 분쟁 리스크를 차단한다.
 // 법률형(차용증·합의서·내용증명·지불각서·위임장·프리랜서계약서) vs 노무형(근로계약서)로 문구 구분.
 const LEGAL_NOTE_LABOR = new Set(['employment-contract']);
-const LEGAL_NOTE_LEGAL = new Set(['loan', 'agreement', 'content-proof', 'payment-pledge', 'mandate', 'freelance-contract', 'apology-letter', 'incident-report', 'reason-statement', 'written-statement', 'non-punishment', 'petition', 'reflection-letter', 'lease-contract', 'criminal-complaint', 'parent-consent']);
+const LEGAL_NOTE_LEGAL = new Set(['loan', 'agreement', 'content-proof', 'payment-pledge', 'mandate', 'freelance-contract', 'apology-letter', 'incident-report', 'reason-statement', 'written-statement', 'non-punishment', 'petition', 'reflection-letter', 'privacy-consent', 'lease-contract', 'criminal-complaint', 'parent-consent']);
 function legalNoteHTML(tool) {
   const isLabor = LEGAL_NOTE_LABOR.has(tool.slug);
   const isLegal = LEGAL_NOTE_LEGAL.has(tool.slug);
   if (!isLabor && !isLegal) return '';
   const body = tool.slug === 'criminal-complaint'
     ? '이 도구는 경찰 고소장 표준서식 양식을 제공할 뿐, 법률 자문이 아닙니다. 고소가 받아들여질지와 수사 결과는 사건 내용과 증거에 따라 달라지니, 중요한 사안은 변호사 등 전문가의 검토를 받으시길 권합니다.'
+    : tool.slug === 'privacy-consent'
+    ? '이 도구는 개인정보 동의서 양식을 제공할 뿐, 법률 자문이 아닙니다. 받을 수 있는 항목과 보유 기간, 동의가 필요한지는 하는 일과 관련 법령에 따라 달라지니, 판단이 어려우면 개인정보보호위원회 안내서나 개인정보 침해 신고센터(국번 없이 118)에 확인하세요.'
     : tool.slug === 'parent-consent'
     ? '이 도구는 부모(친권자) 동의서 양식을 제공할 뿐, 법률 자문이 아닙니다. 회사·숙소·업소마다 요구하는 서식과 함께 낼 서류가 다를 수 있으니, 내기 전에 받는 곳에 확인하세요.'
     : isLabor
@@ -296,6 +298,7 @@ const HOWTO_INPUT_SLUG = {
   'written-statement': '진술인 정보와 사건 일시·장소, 직접 본 사실과 확인하지 못한 부분을 나눠 입력합니다.',
   'non-punishment': '내는 곳(경찰서·공소청·법원)과 사건번호·죄명, 피해자와 상대방 정보, 처벌을 원하지 않는 이유를 입력합니다.',
   'petition': '내는 곳(경찰서·공소청·법원)과 사건번호, 피고인과 탄원인 정보를 입력하고 단락마다 질문에 답하듯 탄원 내용을 씁니다.',
+  'privacy-consent': '어떤 동의서인지 고르고, 받는 곳과 목적을 적은 뒤 필수·선택 항목마다 목적·항목·보유 기간을 입력합니다. 민감정보·제3자 제공·홍보·만 14세 미만 칸은 필요할 때만 켭니다.',
   'reflection-letter': '어디에 내는 반성문인지 고르고, 사건번호와 쓰는 사람 정보(학교·가정용은 받는 사람과 이름)를 입력한 뒤 단락마다 질문에 답하듯 본문을 씁니다.',
   'lease-contract': '직거래인지, 당사자와 빌려줄 집·상가·농지 정보, 보증금·월세·임차료, 기간과 특약을 입력합니다.',
   'meeting-minutes': '일반 회의록인지 의사록인지 고르고, 회의명·일시·장소·참석자, 안건별 논의와 결정(의사록은 출석 수와 찬성·반대·기권), 할 일을 입력합니다.',

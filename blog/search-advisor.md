@@ -11,6 +11,7 @@ formda.kr 사이트 검색 성과(네이버) 원본 기록. **캡처를 받을 �
 
 | 수확일 | 기간 | 총 클릭 | 총 노출 | 평균 CTR | 요약 |
 |---|---|---|---|---|---|
+| 2026-12-21 | 최근 30일(화면 최근 업데이트 12-20) | 약 630(6.3백) | 약 43,000(4.3만) | 1.4% | 9차 수확(Aside 자동 읽기). 화면 지난달 대비 클릭 +74.9%·노출 +79.2%. resignation-certificate 82 → 109로 1위 유지, documents-when-leaving-job 9 → 27, payslip 4 → 12, travel-consent 63 → 69. 검색어 '퇴직증명서 양식 무료' 26 → 45·'퇴직증명서 양식' 5 → 19·'사람인 경력증명서 양식' 신규 7. 줄어든 것 agreement 17 → 10·payment-pledge 10 → 5. 진단 색인 61·소프트404 1 그대로. 원본 ~/jsb/collect/naver/sa-2026-12-21.json |
 | 2026-12-14 | 최근 30일(약 2026-11-13~12-12, 화면 최근 업데이트 12-13) | 약 560(5.6백) | 약 41,000(4.1만) | 1.4% | 8차 수확(Aside 자동 읽기). 7차와 거의 같은 수준(기간이 4일만 밀림, 화면 지난달 대비 클릭 +87.2%·노출 +107.3%, CTR -0.1%p). resignation-certificate 클릭 82로 1위, award 노출 8,148(상장 시즌 정점 진입)·CTR 1.0%, '상장 만들기' 1,738·0.2%·'상장 양식' 882·0.2%로 헤드텀은 여전히 낮음. handover 3,248·0.2% 최저 CTR. 사이트 진단에 **소프트 404 1건 신규**(색인 61 유지) |
 | 2026-12-09 | 최근 30일(약 2026-11-09~12-08, 화면 최근 업데이트 12-08) | 약 560(5.6백) | 약 41,000(4.1만) | 1.4% | 7차 수확. 6차 대비 **클릭 약 +30%·노출 약 +32%**(화면 지난달 대비 클릭 +167%·노출 +176.5%, CTR 0%p). 평일 노출 **2,000대 진입**(12/1~3 약 2,250~2,350, 12/7~8 약 2,480~2,510). '퇴직증명서 양식 무료' 클릭 26으로 1위, 브랜드 '폼다' 22. award 노출 7,724(상장 시즌), '상장 만들기' 1,542·0.2%. 청구서 589·0.7% 신규 상위 |
 | 2026-11-30 | 최근 30일(약 2026-10-31~11-29, 화면 최근 업데이트 11-29) | 약 430(4.3백) | 약 31,000(3.1만) | 1.4% | 6차 수확. 5차 대비 **클릭 약 +10%·노출 약 +19%**(화면 지난달 대비 클릭 +181.6%·노출 +245%, CTR -0.3%p). 평일 노출 1,300~1,440대로 한 단계 올라감, **11/27 약 2,030 최고**. resignation-certificate 클릭 64로 1위 유지, award 노출 5,007(상장 시즌), travel-consent 1,841. '상장 만들기' 878·0.5%, '퇴직증명서 양식' 521·0.4%로 헤드텀 순위는 여전히 낮음. handover 2,374·0.3% |
@@ -881,3 +882,73 @@ TOP30 클릭 합계 58건 = 전체 150건의 39%. **나머지 92건(61%)은 TOP3
 | 28 | /guides/how-to-romanize-address | 3 | 2589 | 0.1 |
 | 29 | /guides/how-to-count-characters | 3 | 439 | 0.7 |
 | 30 | /tools/receipt | 3 | 206 | 1.5 |
+
+## 스냅샷 2026-12-21 (최근 30일 / PC+Mobile / 업데이트 2026-12-20, Aside)
+
+### 검색 키워드 TOP 30
+| 키워드 | 클릭 | 노출 | CTR |
+|---|---|---|---|
+| 퇴직증명서 양식 무료 | 45 | 213 | 21.1 |
+| 폼다 | 26 | 51 | 51 |
+| 퇴직증명서 양식 | 19 | 610 | 3.1 |
+| 미성년자 해외여행 동의서 | 9 | 176 | 5.1 |
+| 퇴직증명서 양식 pdf | 9 | 35 | 25.7 |
+| 폼다 퇴직증명서 | 7 | 14 | 50 |
+| 사람인 경력증명서 양식 | 7 | 9 | 77.8 |
+| 상장 양식 무료 | 6 | 162 | 3.7 |
+| 퇴직증명서 양식 다운 | 5 | 223 | 2.2 |
+| 상장 만들기 사이트 | 5 | 37 | 13.5 |
+| 프리랜서 급여명세서 양식 | 5 | 21 | 23.8 |
+| 무료 견적서 만들기 | 5 | 6 | 83.3 |
+| 청구서 | 4 | 672 | 0.6 |
+| 퇴사 시 챙길 서류 | 4 | 223 | 1.8 |
+| 퇴사시 챙겨야 할 서류 | 4 | 34 | 11.8 |
+| 청구서 양식 다운로드 | 4 | 23 | 17.4 |
+| 미성년자 해외여행 동의서 양식 | 4 | 6 | 66.7 |
+| 이력서 핸드폰 기재 방법 | 4 | 6 | 66.7 |
+| 표창장 양식 | 3 | 400 | 0.8 |
+| 가정통신문 양식 | 3 | 199 | 1.5 |
+| 해외여행 부모 동의서 양식 pdf | 3 | 18 | 16.7 |
+| 상장 양식 파일 | 3 | 17 | 17.6 |
+| pdf 한장 빼는 법 | 3 | 6 | 50 |
+| 모바일용 무료 견적서 작성하기 | 3 | 5 | 60 |
+| 상장 만들기 | 2 | 1632 | 0.1 |
+| 상장 양식 | 2 | 882 | 0.2 |
+| 퇴직확인서 | 2 | 272 | 0.7 |
+| 부모 여행 동의서 양식 | 2 | 140 | 1.4 |
+| 퇴직확인서 양식 | 2 | 118 | 1.7 |
+| 프리랜서 근로계약서 양식 | 2 | 44 | 4.5 |
+
+### 검색 웹문서 TOP 30
+| 주소 | 클릭 | 노출 | CTR |
+|---|---|---|---|
+| https://formda.kr/tools/resignation-certificate | 109 | 2493 | 4.4 |
+| https://formda.kr/tools/award | 82 | 8433 | 1 |
+| https://formda.kr/tools/travel-consent | 69 | 2805 | 2.5 |
+| https://formda.kr/tools/resume | 38 | 1737 | 2.2 |
+| https://formda.kr/guides/documents-when-leaving-job | 27 | 1340 | 2 |
+| https://formda.kr/tools/freelance-contract | 22 | 979 | 2.2 |
+| https://formda.kr/guides/how-to-choose-pdf-tool | 19 | 1250 | 1.5 |
+| https://formda.kr/tools/career-certificate | 19 | 1186 | 1.6 |
+| https://formda.kr/tools/estimate | 18 | 304 | 5.9 |
+| https://formda.kr/tools/invoice | 17 | 1519 | 1.1 |
+| https://formda.kr/pages/about | 17 | 76 | 22.4 |
+| https://formda.kr/tools/employment | 16 | 946 | 1.7 |
+| https://formda.kr/tools/cover-letter | 15 | 698 | 2.1 |
+| https://formda.kr/tools/notice | 14 | 592 | 2.4 |
+| https://formda.kr/guides/how-to-write-handover | 13 | 1639 | 0.8 |
+| https://formda.kr/tools/payslip | 12 | 184 | 6.5 |
+| https://formda.kr/tools/id-photo | 11 | 916 | 1.2 |
+| https://formda.kr/guides/how-to-write-travel-consent | 11 | 807 | 1.4 |
+| https://formda.kr/tools/agreement | 10 | 663 | 1.5 |
+| https://formda.kr/tools/mandate | 10 | 435 | 2.3 |
+| https://formda.kr/tools/handover | 8 | 3557 | 0.2 |
+| https://formda.kr/guides/how-to-romanize-korean-name | 8 | 1774 | 0.5 |
+| https://formda.kr/guides/how-to-get-resignation-certificate | 7 | 729 | 1 |
+| https://formda.kr/guides/how-to-write-expense-report | 6 | 621 | 1 |
+| https://formda.kr/tools/pdf-rotate | 6 | 184 | 3.3 |
+| https://formda.kr/tools/payment-pledge | 5 | 480 | 1 |
+| https://formda.kr/tools/receipt | 5 | 266 | 1.9 |
+| https://formda.kr/tools/statement | 4 | 189 | 2.1 |
+| https://formda.kr/guides/how-to-write-statement | 3 | 677 | 0.4 |
+| https://formda.kr/tools/content-proof | 3 | 246 | 1.2 |

@@ -4,20 +4,20 @@
   "aba7cca65ede"
  ],
  "category/job.html": [
-  "2026-12-09",
-  "125dc05ee588"
+  "2026-12-21",
+  "38da8fdccb02"
  ],
  "category/life.html": [
-  "2026-12-18",
-  "fd559429a586"
+  "2026-12-21",
+  "43b068856cad"
  ],
  "category/text.html": [
   "2026-12-10",
   "3b5c9944e3cd"
  ],
  "index.html": [
-  "2026-12-18",
-  "30123b8e0ad7"
+  "2026-12-21",
+  "e512f5921b7c"
  ],
  "pages/about.html": [
   "2026-12-01",
@@ -72,8 +72,8 @@
   "00d90187460a"
  ],
  "tools/content-proof.html": [
-  "2026-12-14",
-  "123ed0ef3fc0"
+  "2026-12-21",
+  "1b64fdfde7b0"
  ],
  "tools/cover-letter.html": [
   "2026-12-10",
@@ -84,12 +84,12 @@
   "7668889403b0"
  ],
  "tools/employment-contract.html": [
-  "2026-12-03",
-  "beb0acebef71"
+  "2026-12-21",
+  "3445c363a237"
  ],
  "tools/employment.html": [
-  "2026-12-02",
-  "dad2b40401b0"
+  "2026-12-21",
+  "3a41b6fea2d3"
  ],
  "tools/estimate.html": [
   "2026-12-18",
@@ -160,8 +160,8 @@
   "6f0c75150a74"
  ],
  "tools/parent-consent.html": [
-  "2026-12-11",
-  "34db6eb009ce"
+  "2026-12-21",
+  "f498d3ef9f30"
  ],
  "tools/payment-pledge.html": [
   "2026-12-10",
@@ -190,6 +190,10 @@
  "tools/petition.html": [
   "2026-12-11",
   "1ccb63cd67c9"
+ ],
+ "tools/privacy-consent.html": [
+  "2026-12-21",
+  "5a49453d829d"
  ],
  "tools/qr.html": [
   "2026-08-25",
