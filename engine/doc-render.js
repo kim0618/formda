@@ -743,6 +743,9 @@
       '</div>' +
     '</div>';
   }
+  // 12/22 퇴직확인서 종류: 고른 제목(퇴직확인서·퇴사확인서·퇴사증명서)
+  var RT_TITLES = ['퇴직확인서', '퇴사확인서', '퇴사증명서'];
+  function rtTitle(s) { return RT_TITLES.indexOf(s.rtTitle) >= 0 ? s.rtTitle : RT_TITLES[0]; }
   function renderEmployment(state, cfg) {
     var s = state;
     if (cfg.empKind === 'daycare') return renderEmpDaycare(s, cfg);
@@ -796,8 +799,8 @@
     return '<div class="ct-page">' +
       '<div class="ct-top">' +
         (String(s.docNo || '').trim() ? '<div class="ct-docno">' + esc(docNoText(s.docNo)) + '</div>' : '') +
-        '<div class="ct-title">' + esc(cfg.docTitle) + '</div>' + info +
-        '<div class="ct-body">' + (esc(s.body) || (cfg.haechok ? '위 사람은 당사와 위촉계약을 맺고 업무를 수행하다가 ' + (s.endDate ? korDate(s.endDate) + '자로 ' : '') + '해촉되었음을 증명합니다.' : en ? (ended ? '위 사람은 당사와 위촉계약을 맺고 위와 같이 업무를 수행하였음을 증명합니다.' : '위 사람은 당사와 위촉계약을 맺고 위와 같이 업무를 수행하고 있음을 증명합니다.') : '') || cfg.bodyDefault || '위 사람은 당사에 위와 같이 재직하고 있음을 증명합니다.') +
+        '<div class="ct-title">' + esc(cfg.rtKind ? rtTitle(s).split('').join(' ') : cfg.docTitle) + '</div>' + info +
+        '<div class="ct-body">' + (esc(s.body) || (cfg.haechok ? '위 사람은 당사와 위촉계약을 맺고 업무를 수행하다가 ' + (s.endDate ? korDate(s.endDate) + '자로 ' : '') + '해촉되었음을 증명합니다.' : en ? (ended ? '위 사람은 당사와 위촉계약을 맺고 위와 같이 업무를 수행하였음을 증명합니다.' : '위 사람은 당사와 위촉계약을 맺고 위와 같이 업무를 수행하고 있음을 증명합니다.') : '') || (cfg.rtKind ? '위 사람은 당사에 위와 같이 재직하다가 퇴직하였음을 ' + (rtTitle(s) === '퇴사증명서' ? '증명' : '확인') + '합니다.' : '') || cfg.bodyDefault || '위 사람은 당사에 위와 같이 재직하고 있음을 증명합니다.') +
           (cfg.haechok && s.noPayAfter === 'on' ? '<br>해촉일 이후 당사가 위 사람에게 지급할 보수는 없습니다.' : '') + '</div>' +
         (s.purpose ? '<div class="ct-purpose">용　도 : ' + esc(s.purpose) + '</div>' : '') +
       '</div>' +
@@ -4334,6 +4337,7 @@
     npGuide: npGuide, npTitle: npTitle,
     pcAge: pcAge,   // 부모 동의서: 만 나이(입력칸 안내와 같은 값)
     IV_ROUTE: IV_ROUTE, IV_PROOF: IV_PROOF,   // 12/21 면접확인서
+    rtTitle: rtTitle,   // 12/22 퇴직확인서
     LP_WHAT: LP_WHAT, LP_SUBJ: LP_SUBJ, LP_ARR_MAX: LP_ARR_MAX, lpWho: lpWho, lpWhat: lpWhat, lpInfo: lpInfo, lpMonths: lpMonths,   // 12/21 임대차 내용증명
     NZ_TYPE: NZ_TYPE, NZ_DONE: NZ_DONE, NZ_ASK: NZ_ASK, NZ_ASK_SHORT: NZ_ASK_SHORT, NZ_BODY: NZ_BODY, nzDayNight: nzDayNight,   // 12/14 층간소음
     mnNum: mnNum,     mnQuorumNums: function (s) { return { T: mnNum(s.mnTotal), P: mnNum(s.mnPresent) }; }, mnVoteSum: mnVoteSum, mnPeople: mnPeople, mnSignList: mnSignList,   // 회의록: 입력칸 경고

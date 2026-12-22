@@ -458,6 +458,7 @@
       if (albaWrote) this.toast('쓴 자기소개는 종류마다 따로 보관돼요. 다시 돌아오면 그대로 있어요.');
       var nm = document.getElementById('sealName');
       if (nm && next.sealImg) nm.textContent = '도장 적용됨';
+      this.rtVerbFix();   // 12/22 퇴직증명서↔퇴직확인서: 옮겨 온 문구 끝을 새 제목에 맞춤
       this.markKindBar();
       try {
         var u = new URL(window.location.href);
@@ -974,6 +975,7 @@
           awStyle: (this.state || {}).awStyle || (this.sampleState || {}).awStyle, awFont: (this.state || {}).awFont, awOrient: (this.state || {}).awOrient,
           // 12/21 면접확인서: 문서·제출처는 지금 고른 그대로, 적는 칸만 비운다
           ivDoc: (this.state || {}).ivDoc, ivUse: (this.state || {}).ivUse,
+          rtTitle: (this.state || {}).rtTitle, rtReason: '',   // 12/22 퇴직확인서: 고른 제목은 그대로
           ivPurpose: '', orgFax: '', ivField: '', ivRoute: '', ivTel: '', ivDate: '', ivTime: '', ivPlace: '', ivWho: '', ivProof: '', ivProofEtc: '',
         });
         return;
@@ -1304,6 +1306,8 @@
         this.toast(this.cfg && this.cfg.variant === 'resignation' ? '문서 한 장 분량을 넘어 넣을 수 없어요. 인수인계나 합의 사항을 줄이면 넣을 수 있어요.' : '문서 한 장 분량을 넘어 바꿀 수 없어요. 다른 칸을 줄이면 바꿀 수 있어요.');
       }
       this.syncPick();
+      // 12/22 퇴직확인서: 퇴사증명서를 고르면 확인 문구 끝을 "증명합니다"로, 다른 제목은 "확인합니다"로(문구 끝이 이 형태일 때만)
+      if (id === 'rtTitle') this.rtVerbFix();
       if (id === 'prCorp' && this.state.prCorp !== prev) {
         // 주민번호↔법인등록번호, 관계↔소속은 뜻이 달라 비운다. 이름·첨부가 예시 그대로면 법인용 예시로 바꾼다
         var ex = this.sampleState || {}, on = this.state.prCorp === 'on';
@@ -2396,6 +2400,15 @@
     },
     lpSwap: function (st) { ['Name', 'Id', 'Addr', 'Tel'].forEach(function (f) { var t = st['sr' + f]; st['sr' + f] = st['rc' + f]; st['rc' + f] = t; }); },
     // 12/21 면접확인서: 문서(확인서/대체서약서)·제출처에 따라 칸·안내를 바꾸고, 날짜 앞뒤를 알린다
+    // 12/22 퇴직증명서 도구: 문구 끝이 "…하였음을 확인/증명합니다."이면 제목에 맞춘다(퇴직증명서·퇴사증명서는 증명, 퇴직확인서·퇴사확인서는 확인). 직접 쓴 다른 끝은 그대로
+    rtVerbFix: function () {
+      if (!this.kinds || !this.kinds.some(function (k) { return k.doc && k.doc.rtKind; })) return;
+      var b = this.state.body || '';
+      if (!/하였음을 (확인|증명)합니다\.$/.test(b)) return;
+      var verb = this.cfg.rtKind && F.docRender.rtTitle(this.state) !== '퇴사증명서' ? '확인' : '증명';
+      var nb = b.replace(/(확인|증명)합니다\.$/, verb + '합니다.');
+      if (nb !== b) { this.state.body = nb; this.setVal('body', nb); this.renderDoc(); }
+    },
     syncInterview: function (st) {
       var show = function (id, on) { var e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
       var txt = function (id, t) { var e = document.getElementById(id); if (e) e.innerHTML = t; };
@@ -3169,6 +3182,7 @@
       if (this.cfg.variant === 'nonpros' && F.docRender.npTitle) base = F.docRender.npTitle(this.state, this.cfg);
       if (this.cfg.ecKind === 'daily' && this.state.dSite === 'gen') base = '일용근로자_근로계약서';
       if (this.cfg.empKind === 'interview' && this.state.ivDoc === 'pledge') base = '면접_대체서약서';   // 12/21
+      if (this.cfg.rtKind) base = F.docRender.rtTitle(this.state);   // 12/22 고른 제목 그대로
       if (this.cfg.pmKind && /^(품의서|지출품의서|구매품의서)$/.test(this.state.pmType || '')) base = this.state.pmType;
       if (this.cfg.variant === 'trip') { base = (this.state.tpName === 'field' ? '현장' : '교외') + '체험학습_' + (this.cfg.tpKind === 'report' ? '결과보고서' : '신청서'); var tsn = String(this.state.tpStu || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); if (tsn) base += '_' + tsn; }   // 12/14 체험학습: 고른 제목 단어 + 학생 이름
       if (this.cfg.variant === 'minutes') { base = this.cfg.mnKind === 'resolution' ? ({ board: '이사회_의사록', gm: '주주총회_의사록', assoc: '총회_의사록', coop: '총회_의사록', bldg: '관리단집회_의사록', labor: '노사협의회_회의록', etc: '회의록' })[this.state.mnBody] || '의사록' : '회의록'; if (/^\d{4}-\d{2}-\d{2}$/.test(this.state.date || '')) base += '_' + this.state.date.replace(/-/g, ''); }   // 12/16 회의록: 회의 종류 + 날짜

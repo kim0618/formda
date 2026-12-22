@@ -907,16 +907,20 @@
         '</div>';
     }
     if (cfg.empV2) return employmentForm(cfg, sealBlock);
+    // 12/22 퇴직확인서: 제출처가 부르는 이름으로 제목을 고른다
+    var rtPick = function (v) { return '<button type="button" data-pick="rtTitle" data-v="' + v + '" onclick="Formda.app.pickVal(\'rtTitle\', \'' + v + '\')">' + v + '</button>'; };
     return '' +
+      (cfg.rtKind ? '<div class="form-sec"><h2>문서 제목</h2><div class="field"><div class="aw-chips small">' + rtPick('퇴직확인서') + rtPick('퇴사확인서') + rtPick('퇴사증명서') + '</div>' +
+        '<p class="field-help">셋 다 근로기준법 제39조의 사용증명서(퇴직증명서)에 해당하는 같은 서류입니다. 제출처가 부르는 이름에 맞춰 고르세요.</p></div></div>' : '') +
       '<div class="form-sec"><h2>대상자 정보</h2>' +
         '<div class="row2">' + lf('name', '성명') + lf('birth', '생년월일', '1990-05-20') + '</div>' +
         lf('addr', '주소') +
         '<div class="row2">' + lf('dept', '소속·부서') + lf('position', '직위') + '</div>' +
         lf('period', '재직기간', '2018년 3월 1일 ~ 현재') +
-        (cfg.extraRows || []).map(function (r) { return lf(r.k, r.label, root.Formda.calc.sampleText(r.ph || '', new Date())); }).join('') +
+        (cfg.extraRows || []).map(function (r) { return lf(r.k, r.label, root.Formda.calc.sampleText(r.ph || '', new Date())) + (r.help ? '<p class="field-help">' + r.help + '</p>' : ''); }).join('') +
       '</div>' +
-      '<div class="form-sec"><h2>증명 내용</h2>' +
-        '<div class="field"><label>증명 문구</label>' +
+      '<div class="form-sec"><h2>' + (cfg.rtKind ? '확인 내용' : '증명 내용') + '</h2>' +
+        '<div class="field"><label>' + (cfg.rtKind ? '확인 문구' : '증명 문구') + '</label>' +
           '<textarea id="f-body" rows="4" oninput="Formda.app.onField(\'body\', this.value)"></textarea>' +
           (cfg.bodyHelp ? '<p class="field-help">' + cfg.bodyHelp + '</p>' : '') + '</div>' +
         '<div class="row2">' + lf('purpose', '용도', '관공서 제출용') + lf('date', '발급일자', '', 'date') + '</div>' +
