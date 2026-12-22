@@ -2077,7 +2077,7 @@
           '<li><b>보증금이나 월세를 조금이라도 주고받았다면 이 계약서에 서명하지 마세요.</b> 보증금을 낸 상가 임차인이 은행에 "무상으로 쓴다"는 확인서를 써 주었고 경매로 산 사람이 그 확인서를 믿고 값을 정했다면, 보증금을 돌려받기 전까지 비워 줄 수 없다고 맞서는 것은 신의칙상 허용되지 않는다고 본 판결이 있습니다(대법원 2016. 12. 1. 선고 2016다228215). 그때는 전세·월세 종류로 쓰세요.</li>' +
           '<li>무상 사용(사용대차)은 주택임대차보호법의 대항력·확정일자 보호를 받지 못합니다.</li>' +
           '<li>함께 살지 않는 가족에게 시가 약 13억 원이 넘는 집을 무상으로 쓰게 하면 무상 사용 이익에 증여세가 붙을 수 있습니다(상속세 및 증여세법 제37조). 세금 판단은 세무서나 세무사에게 확인하세요.</li>' +
-          '<li>은행 대출에 내는 "무상거주 사실확인서"는 대출기관이 정한 서식이 따로 있어 이 계약서로 대신할 수 없습니다. 사업자등록이나 전입신고에도 법령상 꼭 내야 하는 서류는 아니어서, 내는 곳에서 받는 서류를 먼저 확인하세요.</li>' +
+          '<li>은행 대출에 내는 "무상거주 사실확인서"는 대출기관이 정한 서식이 따로 있어 이 계약서로 대신할 수 없습니다. 건강보험료 조정에 내는 무상거주 사실확인서는 <a href="/tools/written-statement.html?kind=freelive">진술서 만들기의 무상거주 사실확인서</a>에서 공단 서식 그대로 만들 수 있습니다. 사업자등록이나 전입신고에도 법령상 꼭 내야 하는 서류는 아니어서, 내는 곳에서 받는 서류를 먼저 확인하세요.</li>' +
         '</ul></div>'
       : '<div class="form-sec"><h2>어떻게 계약하나요</h2>' +
           '<div class="aw-chips small">' + pick('lsBroker', 'direct', '직거래 (중개사 없음)') + pick('lsBroker', 'broker', '공인중개사 통해') + '</div>' +
@@ -2597,6 +2597,45 @@
           '<p class="field-help">내용증명은 <b>동일한 내용 3부</b>(발신인 보관용·수신인 발송용·우체국 보관용)를 만들어 우체국 창구에서 등기로 발송합니다. 상대방에게 도달한 날짜까지 증명하려면 <b>배달증명</b>을 함께 신청하세요.</p>' +
         '</div>');
     }
+    // 12/22 무상거주 사실확인서: 국민건강보험공단 [별첨 9] 서식 칸 순서대로(무상거주자 → 기간·사유 → 확인자 → 신청)
+    if (cfg.variant === 'incident' && cfg.flKind) {
+      var fpick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+      return '' +
+        '<div class="form-sec"><h2>무상거주자 (신청인)</h2>' +
+          '<div class="row2">' + lf('name', '성명', '김지훈') + lf('dept', '생년월일', '', 'date') + '</div>' +
+          '<div class="row2">' + lf('flNo', '증번호 (납부자번호)', '건강보험증 번호 또는 납부자번호') + lf('tel', '연락처', '010-0000-0000') + '</div>' +
+          '<p class="field-help ec-gap">지역보험료 고지서나 건강보험증에 있는 번호입니다. 모르면 비워 두고 출력한 뒤 적어도 됩니다.</p>' +
+          lf('addr', '주소', '서울시 ○○구 ○○로 45, 302호') +
+          '<p class="field-help">지금 무상으로 살고 있는 집 주소입니다. 확인자가 건물 소유자이면 건축물대장·등기부등본의 주소와, 전월세 계약자이면 계약서의 주소와 같아야 합니다(서식 제출서류 안내).</p>' +
+        '</div>' +
+        '<div class="form-sec"><h2>거주기간·무상거주 사유</h2>' +
+          '<div class="row2">' + lf('flFrom', '무상거주 시작일', '', 'date') + lf('flTo', '끝나는 날 (선택)', '', 'date') + '</div>' +
+          '<p class="field-help need-warn" id="flToWarn" style="display:none;color:#b91c1c">끝나는 날이 시작일보다 앞입니다. 날짜를 확인하세요.</p>' +
+          '<p class="field-help">보험료는 <b>무상거주 시작일이 속한 달의 다음 달부터</b>(1일이면 그 달부터) 조정됩니다(국민건강보험공단 지역보험료 조정 안내). 끝나는 날이 정해지지 않았으면 비워 두세요. 문서에는 빈칸으로 남습니다.</p>' +
+          '<div class="field"><label>확인자와의 관계</label><div class="aw-chips small">' +
+            fpick('flRel', 'parent', '부모') + fpick('flRel', 'child', '자녀') + fpick('flRel', 'sib', '형제') + fpick('flRel', 'spouse', '배우자') + fpick('flRel', 'kin', '친척') +
+            fpick('flRel', 'friend', '친구') + fpick('flRel', 'emp', '고용') + fpick('flRel', 'etc', '기타') + '</div>' +
+            '<div id="flRelEtcBox" style="display:none">' + lf('flRelEtc', '<span id="flRelEtcL">친척 관계</span>', '예: 외삼촌') + '</div>' +
+            '<p class="field-help">고른 칸에 서식대로 √ 표시가 들어갑니다. 고르지 않으면 출력한 뒤 손으로 표시할 수 있습니다.</p></div>' +
+        '</div>' +
+        '<div class="form-sec"><h2>무상대여 확인자</h2>' +
+          '<div class="field"><label>확인자는</label><div class="aw-chips small">' + fpick('flCType', 'owner', '건물 소유자') + fpick('flCType', 'tenant', '전월세 계약자') + '</div>' +
+            '<p class="field-help" id="flCTypeHelp"></p></div>' +
+          '<div class="row2">' + lf('flCName', '확인자 성명', '김영수') + lf('flCBirth', '확인자 생년월일', '', 'date') + '</div>' +
+          '<div class="row2">' + lf('flCRel', '거주자와의 관계', '부 / 모 / 친구') + lf('flCTel', '전화번호', '010-0000-0000') + '</div>' +
+          '<div class="field"><label for="f-flReason">무상거주 사유</label><textarea id="f-flReason" rows="2" placeholder="예: 아버지 소유 주택에 세대를 나누어 보증금·월세 없이 거주" oninput="Formda.app.onField(\'flReason\', this.value)"></textarea></div>' +
+          '<p class="field-help"><b>확인자의 확인(서명 또는 도장)을 반드시 받아야</b> 합니다(서식 제출서류 ①). 확인자 서명은 출력한 뒤 확인자가 직접 하세요. 공단이 사실 확인을 위해 확인자에게 전화할 수 있습니다.</p>' +
+          '<div class="field"><label>건물 소유자 행정정보 공동이용 동의</label><div class="aw-chips small">' + fpick('flAgree', 'yes', '동의') + fpick('flAgree', 'no', '부동의') + '</div>' +
+            '<p class="field-help" id="flAgreeHelp"></p></div>' +
+        '</div>' +
+        '<div class="form-sec"><h2>신청</h2>' +
+          '<div class="row2">' + lf('date', '신청일', '', 'date') + lf('flBranch', '제출할 지사', '예: 서울강남') + '</div>' +
+          '<p class="field-help">문서 끝에 "국민건강보험공단 ○○지사장 귀하"로 들어갑니다. 비우면 ○○로 남습니다.</p>' +
+          sealField(cfg, '신청인 도장·서명 이미지 (선택)') +
+          '<p class="field-help need-warn" style="color:#b91c1c">함께 낼 서류: 대여자의 신분증 사본, 건축물대장·등기부등본(공단 전산으로 확인되거나 건물주가 동의하면 생략), 확인자가 전월세 계약자이면 확정일자가 있는 전월세계약서, 대여자가 법인·단체이면 사업자등록증, 관계 확인이 필요하면 가족관계증명서·혼인관계증명서(상세). 신고와 다른 사실이 확인되면 무상거주로 깎인 보험료가 다시 매겨집니다. 확인자의 서명을 대신 쓰지 마세요. 확인자 허락 없이 그 이름으로 서명하면 사문서위조(형법 제231조)가 될 수 있습니다.</p>' +
+          '<p class="field-help">이 서식은 국민건강보험공단 지역보험료 조정용입니다. 은행·한국주택금융공사 대출에 내는 무상거주 사실확인서는 대출기관이 정한 서식(거주자 표, 인감증명서 또는 신분증 사본 첨부)을, 개인회생은 법원 안내를 따르세요.</p>' +
+        '</div>';
+    }
     if (cfg.variant === 'incident' && cfg.factKind) {
       var fta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
       var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
@@ -2624,7 +2663,7 @@
           lf('attach', '그 밖의 첨부 (선택, 여러 개는 쉼표로)', '예: 관리비 영수증 사본 1부') +
           '<div class="field"><label>맺음 문구 (선택)</label><input id="f-lead" placeholder="비우면 표준 문구가 들어갑니다." oninput="Formda.app.onField(\'lead\', this.value)"></div>' +
           lf('date', '작성일자', '', 'date') +
-          '<p class="field-help"><b>먼저 확인하세요</b>: 실거주 의무용 「거주사실 확인서」는 지방자치단체(시·군·구청)가 발급하는 서식(주택법 시행규칙 별지 제25호의4)이라 이 양식으로 대신할 수 없습니다. 대출·건강보험 등에 내는 무상거주(사실)확인서는 은행·한국주택금융공사 등 제출처가 정한 서식이 있는지 먼저 물어보세요. 재직은 <a href="/tools/employment.html">재직증명서</a>, 경력은 <a href="/tools/career-certificate.html">경력증명서</a>를 쓰고, 법원이 내라고 한 증인진술서(민사소송규칙 제79조)는 법원 안내(대법원 증인진술서 양식 등)에 따릅니다.</p>' +
+          '<p class="field-help"><b>먼저 확인하세요</b>: 실거주 의무용 「거주사실 확인서」는 지방자치단체(시·군·구청)가 발급하는 서식(주택법 시행규칙 별지 제25호의4)이라 이 양식으로 대신할 수 없습니다. 건강보험공단에 내는 무상거주 사실확인서는 위 종류에서 <b>무상거주 사실확인서</b>를 고르면 공단 서식 그대로 만들어지고, 은행·한국주택금융공사 대출용은 대출기관 서식을 쓰세요. 재직은 <a href="/tools/employment.html">재직증명서</a>, 경력은 <a href="/tools/career-certificate.html">경력증명서</a>를 쓰고, 법원이 내라고 한 증인진술서(민사소송규칙 제79조)는 법원 안내(대법원 증인진술서 양식 등)에 따릅니다.</p>' +
           '<p class="field-help">자기 이름으로 쓴 확인서는 내용이 거짓이어도 사문서위조는 아니지만(대법원 83도332), 재산이 걸린 소송에서 거짓 확인서를 증거로 내 법원을 속이면 이를 낸 사람에게 소송사기가(대법원 97도2786), 수사기관에 내 다른 사람을 처벌받게 하려 했다면 무고(형법 제156조)가 문제될 수 있습니다. 거짓인 줄 알면서 그런 데 쓰일 것을 알고 써 준 사람도 함께 문제될 수 있습니다.</p>' +
         '</div>';
     }

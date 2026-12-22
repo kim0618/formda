@@ -2581,8 +2581,70 @@
       // 첨부는 짧은 목록이라 남는 높이를 받지 않게 표를 따로 둔다
       (String(s.attach || '').trim() ? '<table class="lg-terms lg-acc-body lg-acc-att"><tbody>' + row('첨　부', s.attach) + '</tbody></table>' : '');
   }
+  // ===== 12/22 무상거주 사실확인서 종류 =====
+  // 국민건강보험공단 [별첨 9] 무상거주사실확인서(서식자료실 articleNo=130637) 칸·순서·문구 그대로. 고른 관계·동의 칸은 서식 안내대로 √ 표시
+  var FL_REL = [['parent', '부모'], ['child', '자녀'], ['sib', '형제'], ['spouse', '배우자'], ['kin', '친척']], FL_REL2 = [['friend', '친구'], ['emp', '고용'], ['etc', '기타']];
+  function flBranch(v) { var b = String(v || '').trim().replace(/\s*지사장?\s*$/, ''); return b ? esc(b) : '○○'; }
+  function renderFreeLive(s, cfg) {
+    var ck = function (on) { return '<span class="fl-ck">' + (on ? '☑' : '□') + '</span>'; };
+    var etc = esc(String(s.flRelEtc || '').trim());
+    var rel1 = FL_REL.map(function (x) { return ck(s.flRel === x[0]) + ' ' + x[1]; }).join(' ') + ' (' + (s.flRel === 'kin' && etc ? etc : '<span class="fl-gap"></span>') + ')';
+    var rel2 = FL_REL2.map(function (x) { return ck(s.flRel === x[0]) + ' ' + x[1] + (x[0] === 'etc' ? '(' + (s.flRel === 'etc' && etc ? etc : '<span class="fl-gap"></span>') + ')' : ''); }).join(' ');
+    var d = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? korDate(v) : '　　　년　　월　　일'; };
+    var sign = cfg.showSeal && s.sealImg ? sealHTML(s, cfg) : '<span class="fl-sg">(서명 또는 인)</span>';
+    var owner = s.flCType !== 'tenant';
+    return '<div class="lg-page lg-incident fl-page">' +
+      '<div class="fl-attach">[별첨 9]</div>' +
+      '<div class="fl-title"><span>무상거주사실확인서</span></div>' +
+      '<div class="fl-h">❑ 무상거주자 인적사항</div>' +
+      '<table class="fl-tbl"><colgroup><col style="width:20%"><col style="width:30%"><col style="width:16%"><col style="width:34%"></colgroup><tbody>' +
+        '<tr><td class="k">증번호(납부자번호)</td><td>' + vOr(s.flNo) + '</td><td class="k">성　　명</td><td>' + vOr(s.name) + '</td></tr>' +
+        '<tr><td class="k">생년월일</td><td>' + lgDate(s.dept) + '</td><td class="k">연 락 처</td><td>' + vOr(s.tel) + '</td></tr>' +
+      '</tbody></table>' +
+      '<table class="fl-tbl"><colgroup><col style="width:20%"><col></colgroup><tbody>' +
+        '<tr><td class="k">주　　소</td><td>' + vOr(s.addr) + '</td></tr>' +
+      '</tbody></table>' +
+      '<div class="fl-h">❑ 거주기간 및 무상거주 사유<span class="fl-hs">(□ : 해당 칸에\'√\'표기)</span></div>' +
+      '<table class="fl-tbl"><colgroup><col style="width:22%"><col></colgroup><tbody>' +
+        '<tr><td class="k">무 상 거 주 기 간</td><td class="c">' + d(s.flFrom) + '　~　' + d(s.flTo) + '</td></tr>' +
+      '</tbody></table>' +
+      '<table class="fl-tbl"><colgroup><col style="width:14%"><col style="width:14%"><col></colgroup><tbody>' +
+        '<tr><td class="k" rowspan="2">무상거주<br>사　유<br>(관　계)</td><td class="k">친ㆍ인척</td><td>' + rel1 + '</td></tr>' +
+        '<tr><td class="k">기　타</td><td>' + rel2 + '</td></tr>' +
+      '</tbody></table>' +
+      '<table class="fl-tbl fl-cfm"><colgroup><col style="width:14%"><col style="width:14%"><col></colgroup><tbody>' +
+        '<tr><td class="k" rowspan="2">□방문여부<br><br>무상대여<br>확 인 자</td><td class="k">건물소유자<br>또는<br>전월세 계약자</td><td class="fl-lines">' +
+          '<div><span class="fl-l">성　　　명 :</span> <b class="fl-v">' + esc(s.flCName || '') + '</b><span class="fl-sg r">(서명 또는 인)</span></div>' +
+          '<div><span class="fl-l">생년월일(거주자와의관계) :</span> <span class="fl-v">' + (/^\d{4}-\d{2}-\d{2}$/.test(String(s.flCBirth || '')) ? korDate(s.flCBirth) : esc(s.flCBirth || '')) + '</span><span class="r">(관계 : ' + (esc(s.flCRel || '') || '<span class="fl-gap s"></span>') + ')</span></div>' +
+          '<div><span class="fl-l">전 화 번 호 :</span> <span class="fl-v">' + esc(s.flCTel || '') + '</span></div>' +
+        '</td></tr>' +
+        '<tr><td class="k">무상거주 사유</td><td>' + vOr(s.flReason) + '</td></tr>' +
+      '</tbody></table>' +
+      '<p class="fl-decl">위와 같이 무상거주 사실을 신고하며, 향후 신고 사실과 다름이 확인될 경우 무상거주 사유로 조정(감액)받은 보험료를 다시 적용함에 이의 없음을 확인합니다.</p>' +
+      '<div class="fl-date">' + (s.date ? korDate(s.date) : '20　　년　　월　　일') + '</div>' +
+      '<div class="fl-sign">신청인　<b>' + vOr(s.name) + '</b>　' + sign + '</div>' +
+      '<div class="fl-to">국민건강보험공단 ' + flBranch(s.flBranch) + '지사장 귀하</div>' +
+      '<div class="fl-box"><div class="fl-bh">※ 제출서류</div>' +
+        '<div>① 무상거주사실확인서〔공단 홈페이지(www.nhis.or.kr) 서식 자료실 및 지사 비치〕</div>' +
+        '<div class="i">- 건물 소유자나 전월세 계약자의 확인(서명 또는 인)을 반드시 받아야 함</div>' +
+        '<div>② 건축물관리대장, 등기부등본 등 (공단 전산상 확인 될 경우 전산화면 출력)</div>' +
+        '<div class="i">- 무상대여 확인자가 건물 소유주일 경우 건물소유자 확인용으로 무상거주자의 주소와 반드시 일치해야 함</div>' +
+        '<div class="i">- 공부상 서류 제출이 어려울시 아래 건물 소유자의 행정정보공동이용 사전동의서 작성</div>' +
+        '<div class="fl-agree">본인은 위 사무의 처리를 위하여 「전자정부법」 제36조에 따라 행정정보(<b>건축물관리대장, 건물등기부등본</b>)의 공동이용을 통해 이용기관의 업무처리담당자가 전자적으로 본인의 구비서류를 확인하는 것에 동의합니다(구비서류 정보는 해당 사무 이외의 용도로 사용될 수 없으며, 만약 전자적 확인에 대하여 본인이 동의하지 아니하는 경우에는 본인의 선택에 따라 서류로 제출할 수 있음).　' +
+          '<b>' + ck(s.flAgree === 'yes') + '동의　' + ck(s.flAgree === 'no') + '부동의</b>　건물주 성명 : <b>' + (owner && s.flAgree ? esc(s.flCName || '') : '') + '</b><span class="fl-gap"></span>(서명 또는 인)</div>' +
+        '<div>③ 대여자의 신분증사본</div>' +
+        '<div class="i">- 사실 확인을 위한 유선통화가 이루어질 수 있음.</div>' +
+        '<div>④ 전월세계약서(확정일자 필수)</div>' +
+        '<div class="i">- 무상대여 확인자가 전월세 계약자일 경우 임차권자 확인용</div>' +
+        '<div class="i">- 무상거주자의 주소와 반드시 일치해야 함.</div>' +
+        '<div>⑤ 무상 대여자가 법인 또는 단체의 경우 사업자등록증(공단 전산상 확인 될 경우 전산화면 출력)</div>' +
+        '<div>⑥ 가족관계증명서, 혼인관계증명서(상세) (무상 대여자 관계확인 등 필요 시)</div>' +
+      '</div>' +
+    '</div>';
+  }
   function renderIncident(state, cfg) {
     var s = state;
+    if (cfg.flKind) return renderFreeLive(s, cfg);
     if (cfg.factKind) return renderFact(s, cfg);
     var L = cfg.labels || {}, acc = !!cfg.accKind;
     // 작성자·제출처·발생 일시를 4열 표 하나로 모아 본문(경위·원인·다짐) 공간을 확보한다
