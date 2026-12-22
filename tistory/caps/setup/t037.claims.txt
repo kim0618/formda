@@ -1,0 +1,24 @@
+  { post: 't037', claim: '이미지 PDF 변환: 올린 순서대로 쪽이 되고(세로·가로 사진 → A4 세로·가로 쪽), 가로 고정이면 세로 사진이 142.5×190mm, 여백 없음은 가로 사진 280×210mm·넓게는 226.7×170mm, 이미지 원본을 고르면 방향·여백이 꺼지고 세로 사진 쪽이 846.7×1128.9mm(사진 1800×2400 그대로)', slug: 'image-to-pdf',
+    js: `await new Promise((r,j)=>{ if(window.jspdf) return r(); const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload=r; s.onerror=j; document.head.appendChild(s); });
+window.jspdf.jsPDF.API.save=function(n){ window.__pdf={name:n,out:this.output()}; };
+const mk=async(w,h)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.fillStyle='#eee'; x.fillRect(0,0,w,h); return new File([await new Promise(r=>c.toBlob(r,'image/jpeg',0.9))],w+'.jpg',{type:'image/jpeg'}); };
+const inp=document.getElementById('i2pFile'); const dt=new DataTransfer(); dt.items.add(await mk(3024,4032)); dt.items.add(await mk(4032,3024)); inp.files=dt.files; inp.dispatchEvent(new Event('change',{bubbles:true})); await sleep(1500);
+const pick=(n,v)=>{ const i=document.querySelector('input[name='+n+'][value="'+v+'"]'); i.checked=true; i.dispatchEvent(new Event('change',{bubbles:true})); };
+const run=async()=>{ window.__pdf=null; document.getElementById('i2pMake').click(); for(let k=0;k<60&&!window.__pdf;k++) await sleep(200); const o=window.__pdf.out; const mm=v=>+(v*25.4/72).toFixed(1);
+  return { name:window.__pdf.name, boxes:[...o.matchAll(/\\/MediaBox \\[[^\\]]*?([\\d.]+) ([\\d.]+)\\]/g)].map(m=>mm(+m[1])+'x'+mm(+m[2])).join(','), cms:[...o.matchAll(/([\\d.]+) 0 0 ([\\d.]+) [\\d.]+ [\\d.]+ cm/g)].map(m=>mm(+m[1])+'x'+mm(+m[2])).join(','), imgs:[...o.matchAll(/\\/Width (\\d+)[\\s\\S]{0,80}?\\/Height (\\d+)/g)].map(m=>m[1]+'x'+m[2]).join(',') }; };
+const auto=await run(); pick('i2pori','l'); const land=await run(); pick('i2pori','auto'); pick('i2pmar','0'); const m0=await run(); pick('i2pmar','20'); const m20=await run(); pick('i2psize','fit'); const dis=[...document.querySelectorAll('input[name=i2pori],input[name=i2pmar]')].every(e=>e.disabled); const fit=await run();
+return auto.name==='formda-images.pdf' && auto.boxes==='210x297,297x210' && auto.cms==='190x253.3,253.3x190' && land.boxes==='297x210,297x210' && land.cms==='142.5x190,253.3x190' && m0.cms==='210x280,280x210' && m20.cms==='170x226.7,226.7x170' && dis && fit.boxes==='846.7x1128.9,1128.9x846.7' && fit.imgs==='1800x2400,2400x1800';` },
+  { post: 't037', claim: '이미지 PDF 변환: 가로 픽셀(4032×3024)에 EXIF 방향 6을 붙인 사진은 A4 세로 쪽에 1800×2400 세로로 바로 서서 들어간다(헤드리스 크롬)', slug: 'image-to-pdf',
+    js: `await new Promise((r,j)=>{ if(window.jspdf) return r(); const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload=r; s.onerror=j; document.head.appendChild(s); });
+window.jspdf.jsPDF.API.save=function(n){ window.__pdf={name:n,out:this.output()}; };
+const c=document.createElement('canvas'); c.width=4032; c.height=3024; const x=c.getContext('2d'); x.fillStyle='#eee'; x.fillRect(0,0,4032,3024); x.fillStyle='#000'; x.fillRect(0,0,400,3024);
+const jb=new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',0.9))).arrayBuffer());
+const tiff=[0x4D,0x4D,0,0x2A,0,0,0,8, 0,1, 0x01,0x12, 0,3, 0,0,0,1, 0,6,0,0, 0,0,0,0]; const body=[0x45,0x78,0x69,0x66,0,0,...tiff]; const len=body.length+2;
+const app1=[0xFF,0xE1,len>>8,len&255,...body]; const out=new Uint8Array(jb.length+app1.length); out.set(jb.slice(0,2),0); out.set(app1,2); out.set(jb.slice(2),2+app1.length);
+const inp=document.getElementById('i2pFile'); const dt=new DataTransfer(); dt.items.add(new File([out],'e6.jpg',{type:'image/jpeg'})); inp.files=dt.files; inp.dispatchEvent(new Event('change',{bubbles:true})); await sleep(1500);
+window.__pdf=null; document.getElementById('i2pMake').click(); for(let k=0;k<60&&!window.__pdf;k++) await sleep(200); const o=window.__pdf.out;
+const box=[...o.matchAll(/\\/MediaBox \\[[^\\]]*?([\\d.]+) ([\\d.]+)\\]/g)].map(m=>Math.round(+m[1]*25.4/72)+'x'+Math.round(+m[2]*25.4/72)).join(',');
+const s=o.indexOf('\\xFF\\xD8'), e=o.indexOf('\\xFF\\xD9',s); const bytes=new Uint8Array(e+2-s); for(let i=0;i<bytes.length;i++) bytes[i]=o.charCodeAt(s+i)&255;
+const im=new Image(); im.src=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})); await im.decode(); const k=document.createElement('canvas'); k.width=im.naturalWidth; k.height=im.naturalHeight; const kx=k.getContext('2d'); kx.drawImage(im,0,0);
+const top=kx.getImageData(900,50,1,1).data[0], left=kx.getImageData(50,1200,1,1).data[0];
+return box==='210x297' && im.naturalWidth===1800 && im.naturalHeight===2400 && top<60 && left>180;` },

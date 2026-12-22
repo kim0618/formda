@@ -12,6 +12,7 @@
   function businessInvoiceForm(cfg) {
     if (cfg.kpKind) return keepForm(cfg);
     if (cfg.tkKind) return takeForm(cfg);
+    if (cfg.dnKind) return donationForm(cfg);
     if (cfg.nbKind) return deliveryForm(cfg);
     if (cfg.ciKind) return constructionForm(cfg);
     var dep = !!cfg.depKind;   // 12/09 입금표: 입금일·입금 방법, 내역·금액 행, 외상 잔액
@@ -403,6 +404,85 @@
         '<div class="field"><label>비고 (선택)</label><textarea id="f-note" rows="2" placeholder="예: 남은 물품 2박스는 다음 주 화요일에 받기로 함" oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
         '<p class="field-help np-guide">물건을 넘겨준 쪽(공급자)이 만들어 받은 쪽 확인을 받는 문서라면 <a href="/tools/statement.html">거래명세서</a>를, 돈을 받았다는 확인이면 이 도구의 영수증을 쓰세요.</p>' +
       '</div>';
+  }
+  // 12/22 기부금 영수증(영수증 도구 dnKind): 소득세법 시행규칙 별지 제45호의2서식(개정 2026. 1. 2.) 칸 순서 그대로.
+  // 기부자 → 기부금 단체(지점) → 기부금 모집처 → 기부내용(코드·구분·연월일·내용·금액) → 신청인·수령인
+  function donationForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var dr = root.Formda.docRender || {};
+    var laws = (dr.DN_LAWS || []).map(function (l) { return '<option value="' + l[0] + '">' + l[0] + ' · ' + l[2] + '</option>'; }).join('') + '<option value="etc">직접 입력</option>';
+    var codes = (dr.DN_CODES || []).map(function (c) { return '<option value="' + c[0] + '">' + c[0] + ' · ' + c[1] + '</option>'; }).join('');
+    return '' +
+      '<div class="form-sec"><h2>기부금 단체 (발급하는 곳)</h2>' +
+        lf('dnOrg', '단체명', '예: 폼다교회') +
+        '<div class="row2">' + lf('dnOrgNo', '사업자등록번호 (고유번호)', '000-00-00000') + '<div class="field"></div></div>' +
+        lf('dnOrgAddr', '소재지', '서울시 ○○구 ○○로 100') +
+        '<div class="field"><label for="f-dnLaw">기부금공제대상 기부금단체 근거법령</label><select id="f-dnLaw" onchange="Formda.app.pickVal(\'dnLaw\', this.value)">' + laws + '</select>' +
+          '<p class="field-help" id="dnLawHelp"></p></div>' +
+        '<div id="dnLawEtcBox">' + lf('dnLawEtc', '근거법령 직접 입력', '예: 「법인세법 시행령」 제39조제1항제1호마목') + '</div>' +
+        '<div class="field"><label>지점 (선택)</label><div class="aw-chips small">' + pick('dnBranch', 'on', '지점(분사무소)이 받은 기부금') + '</div></div>' +
+        '<div id="dnBrBox">' +
+          '<div class="row2">' + lf('dnBrName', '지점명', '예: 폼다교회 ○○지교회') + lf('dnBrNo', '지점 사업자등록번호 등', '000-00-00000') + '</div>' +
+          lf('dnBrAddr', '지점 소재지', '서울시 ○○구 ○○로 200') +
+        '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>기부자</h2>' +
+        '<div class="field"><div class="aw-chips small">' + pick('dnDonorType', 'person', '개인') + pick('dnDonorType', 'corp', '법인') + '</div>' +
+          '<p class="field-help" id="dnDonorHelp"></p></div>' +
+        '<div class="row2">' + lf('dnDonor', '<span id="dnDonorL">성명</span>', '예: 김기부') + lf('dnDonorId', '<span id="dnDonorIdL">주민등록번호</span>', '000000-0000000') + '</div>' +
+        lf('dnDonorAddr', '<span id="dnDonorAddrL">주소</span>', '서울시 ○○구 ○○로 45') +
+      '</div>' +
+      '<div class="form-sec"><h2>기부금 모집처 (언론기관 등)</h2>' +
+        '<div class="field"><div class="aw-chips small">' + pick('dnVia', 'on', '방송사·신문사 등을 거쳐 받은 기부금') + '</div>' +
+          '<p class="field-help">기부금을 대신 받아 단체에 넘긴 방송사·신문사·통신회사 등을 적는 칸입니다. 단체에 직접 기부했으면 적지 않습니다(서식 작성방법 2).</p></div>' +
+        '<div id="dnViaBox">' +
+          '<div class="row2">' + lf('dnViaName', '단체명', '예: ○○방송') + lf('dnViaNo', '사업자등록번호', '000-00-00000') + '</div>' +
+          lf('dnViaAddr', '소재지', '서울시 ○○구 ○○로 300') +
+        '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>기부내용</h2>' +
+        '<div class="field"><label for="f-dnCode">코드 (기부금 구분)</label><select id="f-dnCode" onchange="Formda.app.pickVal(\'dnCode\', this.value)">' + codes + '</select></div>' +
+        '<div class="field"><label>구분</label><div class="aw-chips small">' + pick('dnType', 'money', '금전 (돈)') + pick('dnType', 'goods', '현물 (물품)') + '</div>' +
+          '<p class="field-help" id="dnTypeHelp"></p></div>' +
+        '<div class="row2"><div class="field"><label for="f-dnYear">기부한 해</label><input id="f-dnYear" inputmode="numeric" maxlength="4" placeholder="예: 2026" oninput="Formda.app.onField(\'dnYear\', this.value)"></div><div class="field"></div></div>' +
+        '<div class="field"><label>줄 채우기</label><div class="aw-chips small">' +
+          '<button type="button" onclick="Formda.app.dnFill(\'month\')">1월~12월 월별 12줄</button>' +
+          '<button type="button" onclick="Formda.app.dnFill(\'year\')">1년 합계 한 줄</button>' +
+          '<button type="button" onclick="Formda.app.dnFill(\'clear\')">빈 줄 하나</button></div>' +
+          '<p class="field-help">연월일 칸에는 기부한 날을 적습니다. 매주 낸 헌금처럼 여러 번 낸 기부금은 월별이나 1년 합계로 한 줄에 적기도 합니다. 버튼을 누르면 위 "기부한 해"로 줄이 다시 채워지고 금액은 비워집니다.</p></div>' +
+        '<table class="items items-dn" id="dnTable"><tbody id="rows"></tbody></table>' +
+        '<button class="addrow" id="addRowBtn" type="button" onclick="Formda.app.addRow()">+ 줄 추가</button>' +
+        '<p class="field-help" id="rowLimit" style="display:none">한 장에 12줄까지 넣을 수 있어요.</p>' +
+        '<p class="field-help" id="dnSum"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>발급</h2>' +
+        '<div class="row2"><div class="field"><label for="f-date">발급일</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
+          lf('no', '일련번호', '예: 2026-0001') + '</div>' +
+        lf('dnRecv', '기부금 수령인', '예: 폼다교회 담임목사 김폼다') +
+        sealField(cfg, '단체 직인·서명 이미지 (선택)') +
+        '<div class="field"><label>신청인 칸</label><div class="aw-chips small">' + pick('dnApply', 'on', '신청인에 기부자 이름 넣기') + '</div>' +
+          '<p class="field-help">서식 가운데의 신청인 칸은 기부자가 증명을 신청하는 자리입니다. 끄면 이름을 비워 두어 기부자가 직접 쓰게 합니다.</p></div>' +
+        '<p class="field-help need-warn" style="color:#b91c1c">실제로 받은 기부금만 받은 날짜와 금액대로 적으세요. 금액을 사실과 다르게 적으면 실제와의 차액의 5%, 기부자 인적사항 등을 다르게 적으면 영수증에 적힌 금액의 5%가 발급한 단체에 가산세로 붙습니다(소득세법 제81조의7, 법인은 법인세법 제75조의4). 직전 연도(법인은 직전 사업연도) 발급 합계가 3억원을 넘은 단체는 전자기부금영수증 발급 대상입니다(소득세법 제160조의3 제4항, 법인은 법인세법 제112조의2 제4항). 전자기부금영수증을 발급한 기부금은 종이 영수증을 또 발급하지 마세요.</p>' +
+      '</div>';
+  }
+  // 기부내용 표: 금전은 연월일·금액, 현물은 연월일·품명·수량·단가(금액은 수량×단가)
+  function dnHead(st) {
+    return (st && st.dnType === 'goods')
+      ? '<colgroup><col style="width:26%"><col style="width:30%"><col style="width:12%"><col style="width:22%"><col style="width:30px"></colgroup><thead><tr><th>연월일</th><th>품명</th><th>수량</th><th>단가</th><th></th></tr></thead>'
+      : '<colgroup><col style="width:46%"><col style="width:44%"><col style="width:30px"></colgroup><thead><tr><th>연월일</th><th>금액 (원)</th><th></th></tr></thead>';
+  }
+  function dnRows(items) {
+    var calc = root.Formda.calc, st = (root.Formda.app && root.Formda.app.state) || {}, gd = st.dnType === 'goods';
+    return items.map(function (it, i) {
+      var pv = it.price ? it.price.toLocaleString('ko-KR') : '';
+      return '<tr>' +
+        '<td data-label="연월일"><input value="' + calc.esc(it.d || '') + '" placeholder="예: 2026. 3. 2." maxlength="28" oninput="Formda.app.onItemF(' + i + ', \'d\', this.value)"></td>' +
+        (gd ? '<td data-label="품명"><input value="' + calc.esc(it.name || '') + '" placeholder="품명" oninput="Formda.app.onName(' + i + ', this.value)"></td>' +
+              '<td data-label="수량"><input inputmode="numeric" value="' + (it.qty || '') + '" placeholder="수량" oninput="Formda.app.onQty(' + i + ', this)"></td>' : '') +
+        '<td data-label="' + (gd ? '단가' : '금액') + '"><input inputmode="numeric" value="' + pv + '" placeholder="' + (gd ? '단가' : '금액') + '" oninput="Formda.app.onPrice(' + i + ', this)"></td>' +
+        '<td style="text-align:center"><button class="del" type="button" onclick="Formda.app.delRow(' + i + ')">×</button></td>' +
+        '</tr>';
+    }).join('');
   }
   // 인수증 품목 표 머리: 넘겨받은 것(물품·서류·차량)과 단가 칸 여부에 따라 바뀐다
   function takeLabels(st) {
@@ -3124,6 +3204,8 @@
     depositRows: depositRows,
     takeRows: takeRows,
     takeHead: takeHead,
+    dnHead: dnHead,
+    dnRows: dnRows,
     nbHead: nbHead,
     ciHead: ciHead,
     ciRows: ciRows,

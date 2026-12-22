@@ -351,6 +351,87 @@
     return wrap(inner, opts);
   }
 
+  // ===== 12/22 기부금 영수증 (영수증 도구 dnKind) =====
+  // 소득세법 시행규칙 별지 제45호의2서식(개정 2026. 1. 2.), 법인 기부자는 법인세법 시행규칙 별지 제63호의3서식(칸 같음). 뒤쪽 작성방법의 근거법령 코드·기부금 구분 코드
+  var DN_LAWS = [
+    ['101', '「법인세법」 제24조제2항제1호가목·나목', '국가·지방자치단체, 국방헌금'],
+    ['102', '「법인세법」 제24조제2항제1호다목', '이재민 구호금품'],
+    ['103', '「법인세법」 제24조제2항제1호라목', '사립학교·비영리 교육재단 등'],
+    ['104', '「법인세법」 제24조제2항제1호마목', '병원(시설비·교육비·연구비)'],
+    ['105', '「법인세법」 제24조제2항제1호바목', '사회복지 모금·배분 법인(지정)'],
+    ['116', '「소득세법」 제34조제2항제1호나목', '특별재난지역 자원봉사 용역'],
+    ['201', '「정치자금법」에 따른 정당', '정당(후원회, 선거관리위원회 포함)'],
+    ['401', '「법인세법 시행령」 제39조제1항제1호가목', '사회복지법인'],
+    ['402', '「법인세법 시행령」 제39조제1항제1호나목', '어린이집'],
+    ['403', '「법인세법 시행령」 제39조제1항제1호다목', '유치원·학교 등'],
+    ['404', '「법인세법 시행령」 제39조제1항제1호라목', '의료법인'],
+    ['405', '「법인세법 시행령」 제39조제1항제1호마목', '종교 목적 비영리법인(소속단체 포함)'],
+    ['406', '「법인세법 시행령」 제39조제1항제1호바목', '재정경제부장관 지정 법인'],
+    ['407', '「법인세법 시행령」 제39조제1항제2호가목', '학교장 등 추천 개인 장학금'],
+    ['408', '「법인세법 시행령」 제39조제1항제2호나목', '공익신탁'],
+    ['409', '「법인세법 시행령」 제39조제1항제2호다목', '재정경제부장관 지정 기부금'],
+    ['410', '「법인세법 시행령」 제39조제1항제4호', '무료·실비 사회복지시설'],
+    ['411', '「법인세법 시행령」 제39조제1항제6호', '지정 국제기구'],
+    ['421', '「소득세법 시행령」 제80조제1항제2호', '노동조합 등 회비'],
+    ['422', '「소득세법 시행령」 제80조제1항제5호', '공익단체'],
+    ['461', '「조세특례제한법」 제88조의4', '우리사주조합'],
+    ['462', '「조세특례제한법」 제58조', '고향사랑 기부금'],
+  ];
+  var DN_CODES = [
+    ['10', '특례기부금'], ['20', '조특법 제76조 기부금(정치자금)'], ['40', '일반기부금 (종교단체 제외)'], ['41', '일반기부금 중 종교단체 기부금'],
+    ['42', '우리사주조합 기부금'], ['43', '고향사랑 기부금'], ['44', '고향사랑 기부금 (특별재난지역)'], ['50', '공제 대상 아닌 기부금'],
+  ];
+  function dnLawText(s) {
+    if (s.dnLaw === 'etc') return s.dnLawEtc || '';
+    for (var i = 0; i < DN_LAWS.length; i++) if (DN_LAWS[i][0] === s.dnLaw) return DN_LAWS[i][1];
+    return '';
+  }
+  function dnAmt(it, gd) { return gd ? (Number(it.qty) || 0) * (Number(it.price) || 0) : (Number(it.price) || 0); }
+  function renderDonation(state, cfg, opts) {
+    var s = state, corp = s.dnDonorType === 'corp', gd = s.dnType === 'goods', br = s.dnBranch === 'on', via = s.dnVia === 'on';
+    var items = (s.items || []).filter(function (it) { return it && (it.d || it.name || Number(it.price)); });
+    var k = function (t, extra) { return '<td class="k"' + (extra || '') + '>' + t + '</td>'; };
+    var v = function (t, extra) { return '<td class="v"' + (extra || '') + '>' + (t || '&nbsp;') + '</td>'; };
+    var sec = function (mark, label, rows) { return '<tr><th class="dn-side" rowspan="' + rows + '"><span class="dn-mk">' + mark + '</span><br>' + label + '</th>'; };
+    var dRows = items.map(function (it) {
+      return '<tr><td class="c">' + esc(s.dnCode || '') + '</td><td class="c">' + (gd ? '현물' : '금전') + '</td><td class="c">' + esc(it.d || '') + '</td>' +
+        '<td>' + (gd ? esc(it.name || '') : '') + '</td><td class="c">' + (gd && it.qty ? comma(it.qty) : '') + '</td><td class="r">' + (gd && it.price ? comma(it.price) : '') + '</td>' +
+        '<td class="r">' + (dnAmt(it, gd) ? comma(dnAmt(it, gd)) : '') + '</td></tr>';
+    });
+    for (var e = dRows.length; e < (corp ? 4 : 6); e++) dRows.push('<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>');
+    var inner =
+      '<div class="dn-page">' +
+        '<div class="dn-form">■ ' + (corp ? '법인세법 시행규칙 [별지 제63호의3서식]' : '소득세법 시행규칙 [별지 제45호의2서식]') + ' &lt;개정 2026. 1. 2.&gt;</div>' +
+        '<table class="dn-no"><tbody><tr><td class="k">일련번호</td><td class="v">' + vOr(s.no) + '</td></tr></tbody></table>' +
+        '<div class="rc-title dn-title">' + esc(cfg.docTitle) + '</div>' +
+        '<table class="dn-tbl"><colgroup><col style="width:11%"><col style="width:17%"><col style="width:27%"><col style="width:19%"><col style="width:26%"></colgroup><tbody>' +
+          sec('❶', '기부자', 2) + k('성명<br>(법인명)') + v(esc(s.dnDonor)) + k('주민등록번호<br>(사업자등록번호)') + v(esc(s.dnDonorId)) + '</tr>' +
+          '<tr>' + k('주소<br>(소재지)') + v(esc(s.dnDonorAddr), ' colspan="3"') + '</tr>' +
+          sec('❷', '기부금<br>단체', 4) + k('단 체 명') + v(esc(s.dnOrg)) + k('사업자등록번호<br>(고유번호)') + v(esc(s.dnOrgNo)) + '</tr>' +
+          '<tr>' + k('(지점명' + (corp ? '*' : '') + ')') + v(br ? esc(s.dnBrName) : '') + k('(지점 사업자<br>등록번호 등)') + v(br ? esc(s.dnBrNo) : '') + '</tr>' +
+          '<tr>' + k('소 재 지') + v(esc(s.dnOrgAddr)) + k(corp ? '기부금공제대상<br>공익법인등<br>근거법령' : '기부금공제대상<br>기부금단체<br>근거법령') + v('<span class="dn-law">' + esc(dnLawText(s)) + '</span>') + '</tr>' +
+          '<tr>' + k('(지점 소재지)') + v(br ? esc(s.dnBrAddr) : '', ' colspan="3"') + '</tr>' +
+          '<tr><td class="dn-note" colspan="5">* 기부금 단체의 지점(분사무소)이 기부받은 경우, 지점명 등을 추가로 기재할 수 있습니다.</td></tr>' +
+          sec('❸', '기부금<br>모집처<br><span class="dn-sm">(언론기관 등)</span>', 2) + k('단 체 명') + v(via ? esc(s.dnViaName) : '') + k('사업자등록번호') + v(via ? esc(s.dnViaNo) : '') + '</tr>' +
+          '<tr>' + k('소 재 지') + v(via ? esc(s.dnViaAddr) : '', ' colspan="3"') + '</tr>' +
+        '</tbody></table>' +
+        '<div class="dn-sec">❹ 기부내용</div>' +
+        '<table class="dn-items"><colgroup><col style="width:8%"><col style="width:10%"><col style="width:22%"><col style="width:20%"><col style="width:8%"><col style="width:13%"><col style="width:19%"></colgroup>' +
+          '<thead><tr><th rowspan="2">코 드</th><th rowspan="2">구 분<br><span class="dn-sm">(금전 또는<br>현물)</span></th><th rowspan="2">연월일</th><th colspan="3">내 용</th><th rowspan="2">금 액</th></tr>' +
+          '<tr><th>품명</th><th>수량</th><th>단가</th></tr></thead><tbody>' + dRows.join('') +
+        '</tbody></table>' +
+        '<p class="dn-ask">「소득세법」 제34조, 「조세특례제한법」 제58조ㆍ제76조ㆍ제88조의4 및 「법인세법」 제24조에 따른 기부금을 위와 같이 기부하였음을 증명하여 주시기 바랍니다.</p>' +
+        '<div class="dn-date">' + (korDate(s.date) || '년　　월　　일') + '</div>' +
+        '<div class="dn-signline">신청인　<b>' + (s.dnApply === 'on' ? vOr(s.dnDonor) : '<span class="dn-blank"></span>') + '</b>　<span class="kp-sig">(서명 또는 인)</span></div>' +
+        '<div class="dn-foot">' +
+          '<div class="dn-confirm">위와 같이 기부금을 기부받았음을 증명합니다.</div>' +
+          '<div class="dn-date">' + (korDate(s.date) || '년　　월　　일') + '</div>' +
+          '<div class="dn-signline dn-recv">기부금 수령인　<b>' + vOr(s.dnRecv) + '</b>　<span class="kp-sig">(서명 또는 인)</span>' + (s.sealImg ? '<img class="qt-seal-img" src="' + s.sealImg + '" alt="도장">' : '') + '</div>' +
+        '</div>' +
+      '</div>';
+    return wrap(inner, opts);
+  }
+
   // ===== 12/17 인수증 (영수증 도구 tkKind) =====
   // 법정 서식 없음. 받은 쪽이 써서 넘긴 쪽에 주는 확인(민법 474 변제자의 영수증청구권, 물건 인도도 변제).
   // 검수 결과 문구는 상법 69(상인간 매매: 받으면 지체없이 검사, 바로 알 수 없는 하자는 6월 안에 통지)를 바탕으로 폼다가 구성
@@ -4321,6 +4402,7 @@
     opts = opts || {};
     if (cfg.kpKind) return renderKeep(state, cfg, opts);
     if (cfg.tkKind) return renderTake(state, cfg, opts);
+    if (cfg.dnKind) return renderDonation(state, cfg, opts);
     if (cfg.nbKind) return renderDelivery(state, cfg, opts);
     if (cfg.ciKind) return renderConstruction(state, cfg, opts);
     if (cfg.depKind) return renderDeposit(state, cfg, opts);
@@ -4338,6 +4420,7 @@
     pcAge: pcAge,   // 부모 동의서: 만 나이(입력칸 안내와 같은 값)
     IV_ROUTE: IV_ROUTE, IV_PROOF: IV_PROOF,   // 12/21 면접확인서
     rtTitle: rtTitle,   // 12/22 퇴직확인서
+    DN_LAWS: DN_LAWS, DN_CODES: DN_CODES, dnAmt: dnAmt,   // 12/22 기부금 영수증
     LP_WHAT: LP_WHAT, LP_SUBJ: LP_SUBJ, LP_ARR_MAX: LP_ARR_MAX, lpWho: lpWho, lpWhat: lpWhat, lpInfo: lpInfo, lpMonths: lpMonths,   // 12/21 임대차 내용증명
     NZ_TYPE: NZ_TYPE, NZ_DONE: NZ_DONE, NZ_ASK: NZ_ASK, NZ_ASK_SHORT: NZ_ASK_SHORT, NZ_BODY: NZ_BODY, nzDayNight: nzDayNight,   // 12/14 층간소음
     mnNum: mnNum,     mnQuorumNums: function (s) { return { T: mnNum(s.mnTotal), P: mnNum(s.mnPresent) }; }, mnVoteSum: mnVoteSum, mnPeople: mnPeople, mnSignList: mnSignList,   // 회의록: 입력칸 경고

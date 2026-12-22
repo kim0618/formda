@@ -739,7 +739,7 @@
             var ctx = c.getContext('2d');
             ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
             ctx.drawImage(img, 0, 0, cw, ch);
-            resolve({ data: c.toDataURL('image/jpeg', 0.92), w: cw, h: ch });
+            resolve({ data: c.toDataURL('image/jpeg', 0.92), w: cw, h: ch, nw: img.naturalWidth, nh: img.naturalHeight });
           };
           img.onerror = function () { reject(new Error(entry.name + ' 변환 실패')); };
           img.src = entry.url;
@@ -761,11 +761,15 @@
           for (var i = 0; i < entries.length; i++) {
             var jp = await toJpeg(entries[i]);
             if (size === 'fit') {
+              // 12/22 쪽 = 이미지 비율 그대로. 크기는 원본 픽셀을 96dpi로 본 mm, A4(같은 방향 210×297) 안에 들어가게만 줄인다
+              // (예전엔 unit px로 줄인 픽셀 수를 그대로 써서 휴대폰 사진 쪽이 84.7×112.9cm가 됐다). 아주 가는 이미지도 쪽 변은 1mm 이상
               var o = jp.w >= jp.h ? 'l' : 'p';
-              var fmt = [jp.w, jp.h];
-              if (!pdf) pdf = new jsPDF({ orientation: o, unit: 'px', format: fmt });
+              var fw = jp.nw * 25.4 / 96, fh = jp.nh * 25.4 / 96, fs = Math.min(1, 297 / Math.max(fw, fh), 210 / Math.min(fw, fh));
+              fw = Math.max(1, Math.round(fw * fs * 10) / 10); fh = Math.max(1, Math.round(fh * fs * 10) / 10);
+              var fmt = [fw, fh];
+              if (!pdf) pdf = new jsPDF({ orientation: o, unit: 'mm', format: fmt });
               else pdf.addPage(fmt, o);
-              pdf.addImage(jp.data, 'JPEG', 0, 0, jp.w, jp.h, undefined, 'FAST');
+              pdf.addImage(jp.data, 'JPEG', 0, 0, fw, fh, undefined, 'FAST');
             } else {
               var fmtName = size === 'letter' ? 'letter' : 'a4';
               var dim = size === 'letter' ? [215.9, 279.4] : [210, 297]; // mm, 세로 기준

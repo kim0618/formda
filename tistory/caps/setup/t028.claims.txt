@@ -1,0 +1,6 @@
+  { post: 't028', claim: '시말서 경위 칸 안내에 "변명이나 남 탓은 빼는 것이 좋습니다"와 "날짜·시각·수량은 다른 보고서와 같아야 합니다"가 함께 있고, 칸은 경위·원인·재발 방지 다짐·첨부로 나뉜다', slug: 'apology-letter',
+    js: `const L=[...document.querySelectorAll('#formPanel label')].map(l=>l.innerText.trim()); const pt=document.getElementById('formPanel').innerText; return L.includes('경위') && L.includes('원인') && L.includes('재발 방지 다짐') && L.some(x=>x.startsWith('첨부')) && pt.includes('변명이나 남 탓은 빼는 것이 좋습니다') && pt.includes('날짜·시각·수량은 다른 보고서와 같아야 합니다');` },
+  { post: 't028', claim: '시말서 원인 칸을 비우면 문서에 "2. 원인" 제목이 빈 채로 남는다', slug: 'apology-letter',
+    js: `set('cause',''); await sleep(300); const d=doc(); const m=d.match(/2\\. 원인\\s*([\\s\\S]*?)3\\. 재발 방지 다짐/); return !!m && m[1].trim()==='';` },
+  { post: 't028', claim: '경위·원인·재발 방지 다짐은 문서에 1·2·3 번호 항목으로 나오고, 첨부 칸 내용은 다짐 아래 번호 없는 "첨부" 항목으로 들어간다', slug: 'apology-letter',
+    js: `set('attach','쿠폰 적용 주문 목록 1부(38건)'); await sleep(300); const d=doc(); const i1=d.indexOf('1. 경위'), i2=d.indexOf('2. 원인'), i3=d.indexOf('3. 재발 방지 다짐'), ia=d.indexOf('\\n첨부\\n'); return i1>=0 && i1<i2 && i2<i3 && ia>i3 && !/\\d\\. 첨부/.test(d) && d.indexOf('쿠폰 적용 주문 목록 1부(38건)')>ia;` },

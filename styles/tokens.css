@@ -388,7 +388,7 @@ body.fd-premium .doc-url { display: none; }
 
 /* ===== 명함 (card) - A4 아닌 카드 크기 ===== */
 .doc-viewport:has(.doc-page.card) { align-items: center; }   /* 짧은 카드는 미리보기 세로 중앙 */
-.doc-page.card { width: 620px; height: 344px; padding: 40px 46px; }
+.doc-page.card { width: 620px; height: 344px; padding: 40px 46px; border: 0; border-radius: 0; }   /* 12/22 공용 .card(상자 UI) 테두리·둥근 모서리가 저장본에 찍히던 것 차단 */
 .thumb-doc .doc-page.card { width: 620px; height: 344px; padding: 36px 40px; }
 .cd { display: flex; flex-direction: column; height: 100%; }
 .cd-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -2225,6 +2225,46 @@ input.need, textarea.need { border-color: #ef4444 !important; box-shadow: 0 0 0 
   .items.items-tk td[data-label="단가"] { grid-column: 1 / 4; grid-row: 3; }
   .items.items-tk input { padding: 9px 8px; }
   .items.items-tk td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; color: var(--gray); margin: 0 0 3px 2px; }
+}
+/* 12/22 기부금 영수증 (receipt 도구 dnKind): 소득세법 시행규칙 별지 제45호의2서식 칸 그대로 */
+.dn-page { display: flex; flex-direction: column; min-height: 1011px; }
+.dn-form { font-size: 11px; color: #333; margin: -8px 0 4px; }
+.dn-no { border-collapse: collapse; font-size: 11.5px; margin-bottom: 6px; }
+.dn-no td { border: 1px solid #c6cad1; padding: 3px 10px; min-width: 120px; }
+.dn-no .k { background: #f5f6f8; color: #555; font-weight: 600; min-width: 0; }
+.rc-title.dn-title { margin: 0 0 8px; padding-bottom: 6px; font-size: 28px; }
+.dn-tbl, .dn-items { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+.dn-tbl td, .dn-tbl th, .dn-items td, .dn-items th { border: 1px solid #c6cad1; padding: 4px 7px; word-break: break-word; overflow-wrap: anywhere; }
+.dn-tbl .k { background: #f5f6f8; color: #555; font-weight: 600; text-align: center; line-height: 1.25; font-size: 11px; }
+.dn-tbl .v { line-height: 1.4; }
+.dn-side { background: #eef0f3; font-weight: 700; text-align: center; line-height: 1.4; font-size: 12px; }
+.dn-mk { font-size: 15px; font-weight: 400; }
+.dn-sm { font-size: 10px; font-weight: 400; }
+.dn-law { font-size: 11px; line-height: 1.4; }
+.dn-tbl td.dn-note { font-size: 10.5px; color: #555; padding: 4px 8px; }
+.dn-sec { font-size: 12.5px; font-weight: 700; margin: 8px 0 4px; }
+.dn-items th { background: #f5f6f8; color: #555; font-weight: 600; font-size: 11px; line-height: 1.25; padding: 3px 6px; }
+.dn-items td { height: 18px; padding: 1px 6px; font-size: 11.5px; }
+.dn-items td.c { text-align: center; }
+.dn-items td.r { text-align: right; }
+.dn-ask { font-size: 12.5px; line-height: 1.6; margin: 8px 0 2px; }
+.dn-date { text-align: center; font-size: 14px; letter-spacing: 2px; margin: 4px 0; }
+.dn-signline { text-align: right; font-size: 13px; overflow-wrap: anywhere; }
+.dn-signline b { font-weight: 700; }
+.dn-blank { display: inline-block; width: 110px; }
+.dn-foot { margin-top: auto; padding-top: 6px; border-top: 1px solid #c6cad1; }
+.dn-confirm { text-align: center; font-size: 14px; letter-spacing: 1px; margin: 4px 0 2px; }
+.dn-recv .qt-seal-img { vertical-align: middle; margin-left: 6px; }
+@media (max-width: 980px) {
+  .items.items-dn, .items.items-dn tbody { display: block; }
+  .items.items-dn colgroup, .items.items-dn thead { display: none; }
+  .items.items-dn tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px; gap: 6px; align-items: end; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+  .items.items-dn td { padding: 0; }
+  .items.items-dn td[data-label="품명"] { grid-column: 2 / 4; }
+  .items.items-dn td[data-label="수량"] { grid-column: 1; }
+  .items.items-dn td[data-label="단가"] { grid-column: 2; }
+  .items.items-dn input { padding: 9px 8px; }
+  .items.items-dn td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; color: var(--gray); margin: 0 0 3px 2px; }
 }
 /* 12/17 표 금액 칸: 조 단위 긴 숫자는 글자를 줄이고, 그래도 넘치면 줄을 바꾼다(잘림 방지) */
 .rc-items td.n-sm { font-size: 9.5px; letter-spacing: -0.3px; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
