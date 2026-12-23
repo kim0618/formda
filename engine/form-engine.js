@@ -11,10 +11,12 @@
 
   function businessInvoiceForm(cfg) {
     if (cfg.kpKind) return keepForm(cfg);
+    if (cfg.crKind) return cashForm(cfg);   // 12/23 현금수령증
     if (cfg.tkKind) return takeForm(cfg);
     if (cfg.dnKind) return donationForm(cfg);
     if (cfg.nbKind) return deliveryForm(cfg);
     if (cfg.ciKind) return constructionForm(cfg);
+    if (cfg.cmKind) return compareForm(cfg);   // 12/23 비교견적서(견적 비교표)
     var dep = !!cfg.depKind;   // 12/09 입금표: 입금일·입금 방법, 내역·금액 행, 외상 잔액
     var depPick = function (val) { return '<button type="button" data-pick="depMethod" data-v="' + val + '" onclick="Formda.app.pickVal(\'depMethod\', \'' + val + '\')">' + val + '</button>'; };
     var vatBlock = cfg.showVat
@@ -166,6 +168,58 @@
   }
 
   // 12/09 현금보관증(영수증 도구 종류): 맡긴 사람·보관인·금액·목적·돌려줄 날과 방법·약정. 사업자 칸 없음
+  // ===== 12/23 현금수령증 (영수증 도구 crKind) =====
+  // 근거 ~/notes/formda-cashrecv/조사요약_1223.md. 법정 서식 없음. 민법 제474조(변제자의 영수증청구권).
+  // 돈을 받은 사람이 받은 날·금액·방법·명목을 적고 서명해 준 사람에게 주는 한 장. 급여면 임금명세서는 따로(근로기준법 제48조②)
+  function cashForm(cfg) {
+    var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var dateF = function (id, label) { return '<div class="field"><label for="f-' + id + '">' + label + '</label><input id="f-' + id + '" type="date" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
+    var money = function (id, label) { return '<div class="field"><label for="f-' + id + '" id="' + id + 'L">' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="0" oninput="Formda.app.onMoney(\'' + id + '\', this)"></div>'; };
+    var textF = function (id, label, ph) { return '<div class="field"><label for="f-' + id + '" id="' + id + 'L">' + label + '</label><input id="f-' + id + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
+    var W = root.Formda.docRender.CR_WHY;
+    return '' +
+      '<div class="form-sec"><h2>문서</h2>' +
+        '<div class="field"><label>제목</label><div class="aw-chips small">' + pick('crTitle', 'recv', '현금수령증') + pick('crTitle', 'conf', '현금 수령 확인서') + '</div>' +
+          '<p class="field-help">어느 제목이든 효력은 같습니다. 명목을 급여로 고르면 제목 앞에 "급여"가 붙습니다.</p></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>받은 돈</h2>' +
+        '<div class="row2">' + money('crAmt', '이번에 받은 금액 (원)') + dateF('crDate', '받은 날') + '</div>' +
+        '<div class="field"><label>명목 (무슨 돈인가요)</label><div class="aw-chips small">' + W.map(function (w) { return pick('crWhy', w[0], w[1]); }).join('') + '</div></div>' +
+        '<div id="crEtcBox">' + textF('crWhyEtc', '명목 직접 입력', '예: 행사 참가비') + '</div>' +
+        '<div id="crItemBox">' + textF('crItem', '내용 (선택)', '') + '</div>' +
+        '<div id="crWageBox">' +
+          textF('crPeriod', '어느 기간의 돈인가요', '예: 2026년 12월분') +
+          '<div class="row2">' + money('crGross', '지급 총액 (선택)') + money('crDed', '공제액 합계 (선택)') + '</div>' +
+          '<p class="field-help" id="crWageCalc" aria-live="polite"></p>' +
+        '</div>' +
+        '<p class="field-help" id="crWhyHelp" style="margin-bottom:14px"></p>' +
+        '<div class="field"><label>받은 방법</label><div class="aw-chips small">' + pick('crHow', 'cash', '현금') + pick('crHow', 'bank', '계좌이체') + pick('crHow', 'mix', '현금 + 계좌이체') + '</div></div>' +
+        '<div id="crMixBox">' + money('crCash', '그중 현금으로 받은 금액 (원)') + '</div>' +
+        '<p class="field-help" id="crHowHelp" aria-live="polite" style="margin-bottom:14px"></p>' +
+        '<div class="field"><label>나눠 받는 돈</label><div class="aw-chips small">' + pick('crPart', 'on', '전체 금액·남은 금액 적기') + '</div></div>' +
+        '<div id="crPartBox"><div class="row2">' + money('crTotal', '전체 금액 (원)') + money('crPrev', '전에 받은 금액 (원, 선택)') + '</div></div>' +
+        '<p class="field-help" id="crPartHelp" aria-live="polite" style="margin-bottom:14px"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>돈을 준 사람</h2>' +
+        '<div class="row2">' + textF('crPName', '성명', '예: 김민수') + textF('crPTel', '연락처 (선택)', '010-0000-0000') + '</div>' +
+        textF('crPAddr', '주소 (선택)', '서울시 ○○구 ○○로 12') +
+      '</div>' +
+      '<div class="form-sec"><h2>돈을 받은 사람</h2>' +
+        '<div class="row2">' + textF('crName', '성명', '예: 이영희') + dateF('crBirth', '생년월일 (선택)') + '</div>' +
+        '<div class="row2">' + textF('crTel', '연락처 (선택)', '010-0000-0000') + '<div class="field"></div></div>' +
+        textF('crAddr', '주소 (선택)', '서울시 ○○구 ○○로 45') +
+        sealField(cfg, '받은 사람 도장·서명 이미지 (선택)') +
+        '<div class="field"><label>대신 받은 사람</label><div class="aw-chips small">' + pick('crAgent', 'on', '대리인이 받음') + '</div></div>' +
+        '<div id="crAgBox"><div class="row2">' + textF('crAgName', '대리인 성명', '예: 이철수') + textF('crAgRel', '받은 사람과의 관계', '예: 배우자') + '</div></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>마무리</h2>' +
+        dateF('date', '작성일') +
+        '<div class="field"><label for="f-note">비고 (선택)</label><textarea id="f-note" rows="2" placeholder="예: 위 금액으로 매매대금 전액을 받았습니다." oninput="Formda.app.onField(\'note\', this.value)"></textarea></div>' +
+        '<p class="field-help" style="color:#b91c1c">돈을 실제로 받은 뒤에, 받은 날짜·금액·방법 그대로 적고 서명하세요. 받기 전에 미리 써 주거나, 계좌로 받은 돈을 현금으로 적거나, 덜 받은 돈을 다 받았다고 쓰면 나중에 못 받은 돈을 달라고 할 때 이 문서가 불리한 증거가 됩니다.</p>' +
+        '<p class="field-help np-guide">사업자가 손님에게 물건·용역 값을 현금으로 받았다면 이 문서와 따로 현금영수증을 발급해야 할 수 있습니다. 현금영수증 의무발행업종은 건당 10만원 이상이면 손님이 요청하지 않아도 발급해야 하고, 발급하지 않으면 그 금액의 20%가 가산세로 붙습니다(소득세법 제162조의3 제4항, 제81조의9).</p>' +
+      '</div>';
+  }
+
   function keepForm(cfg) {
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
     var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
@@ -205,6 +259,72 @@
   // 12/18 공사·인테리어 견적서(견적서 도구 종류): 공사 개요, 공정별 내역(자재비·인건비), 공과잡비·기업이윤, 대금 지급, 하자 보수, 견적에 포함되지 않은 것
   // 근거: 공정위 실내건축·창호 공사 표준계약서(표준약관 제10079호), 건설산업기본법 제9조·시행령 제8조, 시행령 별표 4
   var CI_GRPS = ['철거', '설비', '방수', '전기', '목공', '타일', '도장', '도배', '바닥', '욕실', '주방', '가구', '창호', '조명', '기타'];
+  // ===== 12/23 비교견적서(견적 비교표) - 견적서 도구 cmKind =====
+  // 근거 ~/notes/formda-bigyo/조사요약_1223.md. 받은 견적 2~3곳을 한 표에 옮겨 비교하는 내부 문서(법정 서식 없음).
+  // 다른 업체 이름의 견적서를 만드는 기능·문구는 넣지 않는다(허위 견적 = 보조금법 제40조·사문서위조 위험)
+  var CM_ROWS = 8, CM_COND = [['K1', '납기'], ['K2', '결제 조건'], ['K3', '견적 유효기간'], ['K4', 'A/S·보증']];
+  function compareForm(cfg) {
+    var pick = function (key, val, label, id) { return '<button type="button"' + (id ? ' id="' + id + '"' : '') + ' data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var num = function (id, label, ph, cls, im) {
+      return '<div class="field' + (cls ? ' ' + cls : '') + '"><label for="f-' + id + '"' + (cls ? ' class="cm-vl" data-k="p"' : '') + '>' + label + '</label><input id="f-' + id + '" inputmode="' + (im || 'numeric') + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>';
+    };
+    var vend = function (v) {
+      return '<div id="cmVBox' + v + '" class="cm-vbox"><div class="sub' + (v > 1 ? ' mt' : '') + '">업체 ' + v + '</div>' +
+        '<div class="row3">' + lf('cmV' + v, '업체 이름', v === 1 ? '예: 가나전자' : '') +
+          '<div class="field"><label for="f-cmD' + v + '">견적일</label><input id="f-cmD' + v + '" type="date" oninput="Formda.app.onField(\'cmD' + v + '\', this.value)"></div>' +
+          '<div class="field"><label for="f-cmX' + v + '">부가세</label><select id="f-cmX' + v + '" onchange="Formda.app.onField(\'cmX' + v + '\', this.value)"><option value="ex">별도</option><option value="in">포함</option><option value="free">면세</option></select></div>' +
+        '</div></div>';
+    };
+    var row = function (i) {
+      var r = 'cmR' + i;
+      return '<div class="cm-row" id="cmRow' + i + '">' +
+        '<div class="cm-r1">' + lf(r + 'n', '품목 ' + i, i === 1 ? '예: 노트북' : '') + lf(r + 's', '규격', i === 1 ? '예: 15인치 16GB' : '') +
+          num(r + 'q', '수량', '', '', 'decimal') + lf(r + 'u', '단위', i === 1 ? '예: 대' : '') + '</div>' +
+        '<div class="cm-r2">' + [1, 2, 3].map(function (v) { return num(r + 'p' + v, '업체 ' + v + ' 단가', '원', 'cm-v' + v); }).join('') + '</div></div>';
+    };
+    var cond = function (c) {
+      return '<div class="cm-cond" id="cmCond' + c[0] + '"><div class="sub mt">' + c[1] + '</div><div class="row3">' +
+        [1, 2, 3].map(function (v) { var id = 'cm' + c[0] + v; return '<div class="field cm-v' + v + '"><label for="f-' + id + '" class="cm-vl" data-k="c">업체 ' + v + '</label><input id="f-' + id + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; }).join('') +
+        '</div></div>';
+    };
+    var rows = ''; for (var i = 1; i <= CM_ROWS; i++) rows += row(i);
+    return '' +
+      '<div class="form-sec"><h2>무엇을 비교하나요</h2>' +
+        '<p class="field-help np-guide">받은 견적서 2~3장을 한 표로 정리하는 문서입니다. 지원사업·보조금 정산이나 수의계약에 내는 "비교견적서"는 각 업체가 자기 이름으로 직접 발행한 견적서여야 하고, 이 표가 그 견적서를 대신하지 않습니다. 이 표는 그 견적서에 붙이는 비교·선정 문서로 씁니다.</p>' +
+        lf('cmTitle', '건명', '예: 사무실 노트북·모니터 구매') +
+        '<div class="row2">' +
+          '<div class="field"><label for="f-date">작성일</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
+          lf('cmDept', '작성 부서 (선택)', '예: 경영지원팀') +
+        '</div>' +
+        lf('cmBy', '작성자 (선택)', '예: 김폼다') +
+        '<div class="field"><div class="aw-chips small">' + pick('cmSign', 'on', '결재란 넣기 (담당·검토·승인)') + '</div></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>견적 받은 업체</h2>' +
+        '<div class="field"><label>몇 곳인가요?</label><div class="aw-chips small">' + pick('cmN', '2', '2곳') + pick('cmN', '3', '3곳') + '</div></div>' +
+        vend(1) + vend(2) + vend(3) +
+        '<p class="field-help">부가세를 따로 적은 업체(별도)와 포함해 적은 업체(포함)가 섞여 있어도 문서의 합계는 모두 부가세를 포함한 금액으로 맞춰 비교합니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>품목과 업체별 단가</h2>' +
+        rows +
+        '<button class="addrow" id="cmAddRow" type="button" onclick="Formda.app.cmAddRow()">+ 품목 추가</button>' +
+        '<p class="field-help">단가는 각 업체 견적서에 적힌 값을 그대로 옮기세요. 금액은 수량 × 단가로 계산하고, 수량을 비우면 1로 봅니다. 견적에 없는 품목은 단가를 비워 두면 그 업체는 최저가 비교에서 빠집니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>조건 비교 (선택)</h2>' +
+        CM_COND.map(cond).join('') +
+        '<p class="field-help">비운 줄은 문서에서 빠집니다. 가격 말고 납기·결제 조건 때문에 업체를 고를 때는 이 줄이 선정 사유의 근거가 됩니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>선정</h2>' +
+        '<div class="field"><label>선정 업체</label><div class="aw-chips small">' + pick('cmPick', '1', '업체 1', 'cmPickB1') + pick('cmPick', '2', '업체 2', 'cmPickB2') + pick('cmPick', '3', '업체 3', 'cmPickB3') + '</div>' +
+          '<p class="field-help" id="cmPickHelp" aria-live="polite"></p></div>' +
+        '<div class="field"><label for="f-cmWhy">선정 사유</label><textarea id="f-cmWhy" rows="3" placeholder="예: 부가세 포함 합계가 가장 낮고, 납기가 가장 빠름" oninput="Formda.app.onField(\'cmWhy\', this.value)"></textarea></div>' +
+        '<div class="field"><div class="aw-chips small">' + pick('cmAtt', 'on', '붙임 줄 넣기 (업체별 견적서 원본)') + '</div></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>내기 전에 꼭 확인하세요</h2><ul class="field-help pt-list">' +
+        '<li>표에 옮긴 단가는 견적서 원본과 같아야 합니다. 예산에 맞추려고 표의 숫자만 고치지 말고, 금액이 바뀌면 업체에서 수정 견적서를 새로 받으세요.</li>' +
+        '<li>견적은 같은 조건(품목·규격·수량·설치 포함 여부)으로, 비슷한 때에 받아야 비교가 됩니다. 유효기간이 지난 견적은 다시 받으세요.</li>' +
+        '<li>다른 업체 이름으로 견적서를 꾸며 보조금을 받으면 받은 금액 환수와 최대 5배 제재부가금, 10년 이하 징역 또는 1억원 이하 벌금 대상이 되고(보조금법 제33조의2·제40조), 창업지원사업은 최대 5년 참여가 제한됩니다. 업체 허락 없이 이름을 쓰면 사문서위조(형법 제231조)도 될 수 있습니다.</li>' +
+      '</ul></div>';
+  }
   function constructionForm(cfg) {
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
     var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
@@ -2596,6 +2716,57 @@
           '<div class="field"><label>작성일자</label><input id="f-date" type="date" oninput="Formda.app.onField(\'date\', this.value)"></div>' +
           '<p class="field-help">내용증명은 <b>동일한 내용 3부</b>(발신인 보관용·수신인 발송용·우체국 보관용)를 만들어 우체국 창구에서 등기로 발송합니다. 상대방에게 도달한 날짜까지 증명하려면 <b>배달증명</b>을 함께 신청하세요.</p>' +
         '</div>');
+    }
+    // 12/22 연장보육 신청 사유서: 교육부 [서식7호] 칸 순서대로(신청인 → 아동 → 사유별 서류 표시 → 미제출 사유 → 신청)
+    if (cfg.variant === 'incident' && cfg.ybKind) {
+      var ybR = (root.Formda.docRender && root.Formda.docRender.YB_ROWS) || [];
+      var ypick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+      var ymulti = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+      var ychips = function (col) { return ybR.filter(function (r) { return r.cols.indexOf(col) >= 0; }).map(function (r) { return ymulti('yb' + col, r.id, r.chip); }).join(''); };
+      var yper = ybR.filter(function (r) { return r.p; }).map(function (r) {
+        return '<div id="ybPBox' + r.id + '" style="display:none">' + lf('ybP' + r.id, r.chip + ' 보장기간', '예: 2027-03-01 ~ 2027-08-31') + '</div>';
+      }).join('');
+      return '' +
+        '<div class="form-sec"><h2>신청인</h2>' +
+          '<div class="row2">' + lf('name', '성명', '김하늘') + lf('dept', '생년월일', '', 'date') + '</div>' +
+          '<div class="row2">' + lf('ybRel', '아동과의 관계', '모 / 부 / 조모') + lf('tel', '휴대전화', '010-0000-0000') + '</div>' +
+          '<div class="row2">' + lf('ybHome', '집전화 (선택)', '02-000-0000') + '<div></div></div>' +
+          lf('addr', '주소', '서울시 ○○구 ○○로 12, 101동 202호') +
+        '</div>' +
+        '<div class="form-sec"><h2>아동</h2>' +
+          '<div class="row2">' + lf('ybC1Name', '아동 Ⅰ 성명', '박서윤') + lf('ybC1Birth', '아동 Ⅰ 생년월일', '', 'date') + '</div>' +
+          '<div class="row2">' + lf('ybC2Name', '아동 Ⅱ 성명 (선택)', '') + lf('ybC2Birth', '아동 Ⅱ 생년월일', '', 'date') + '</div>' +
+          '<p class="field-help">이 사유서는 <b>0~2세반(영아반) 연장반</b> 자격을 신청할 때 보육료 신청 서류와 함께 냅니다. 둘째 아동 칸은 형제를 함께 신청할 때만 적습니다.</p>' +
+        '</div>' +
+        '<div class="form-sec"><h2>연장보육 필요 사유</h2>' +
+          '<p class="field-help">해당하는 사유를 모두 고르세요. 서식 표에서 그 줄의 칸에 ☑ 표시가 들어갑니다. 서식대로 <b>부·모 칸</b>이 있는 사유와 <b>가구 칸</b>만 있는 사유가 나뉩니다.</p>' +
+          '<div class="field"><label>부(아버지)의 사유</label><div class="aw-chips small">' + ychips('F') + '</div></div>' +
+          '<div class="field"><label>모(어머니)의 사유</label><div class="aw-chips small">' + ychips('M') + '</div></div>' +
+          '<div class="field"><label>가구 사유</label><div class="aw-chips small">' + ychips('G') + '</div></div>' +
+          '<p class="field-help need-warn" id="ybOneWarn" style="display:none;color:#b91c1c"></p>' +
+          '<p class="field-help" id="ybRuleHelp">취업·구직·학업·형제자매나 조부모 입원은 <b>부와 모가 각각</b> 사유가 있어야 인정되고(예: 부 임금근로, 모 구직), 농어업인·장애·임신·유산·부모 입원·장기부재는 한쪽만, 다자녀·한부모·조손·저소득층·다문화는 가구 특성만으로 인정됩니다(교육부 2026년도 보육사업안내 298쪽). 증빙서류는 원칙적으로 <b>신청일 기준 1개월 이내</b>에 발급된 것만 인정됩니다.</p>' +
+          '<p class="field-help"><b>육아휴직 중</b>에는 그 회사 취업을 사유로 인정받지 못합니다. 복직할 예정이면 복직예정일 30일 전부터 복직예정신고서로 신청할 수 있으니 "임금근로(4대보험 미가입)" 줄(복직예정신고서)을 고르세요. 구직등록확인증, 학원·교습소 수강증, 논문심사의뢰서는 부모 한 사람당 한 번만 인정됩니다(보육사업안내 본문 299~303쪽).</p>' +
+          '<p class="field-help">건강보험·고용보험 가입, 구직급여, 다자녀·조손(가족관계등록부), 한부모가족증명서, 다문화(주민등록등본), 생계·의료급여, 장애인등록, 장기요양·산정특례는 담당 공무원이 시스템으로 확인합니다(보육사업안내 부록 121쪽 표). 군복무·재소는 시스템으로 확인되기 전까지 낸 서류로 판단하므로 서류를 준비하세요. 재직증명서나 근로계약서를 받기 어려우면 회사에 <a href="/tools/employment.html?kind=daycare">어린이집 고용(근로) 확인서 [서식8호]</a>를 부탁할 수 있습니다.</p>' +
+          '<div id="ybPerSec" style="display:none">' + yper +
+            '<div id="ybDueBox" style="display:none">' + lf('ybDue', '출산예정일', '', 'date') + '<p class="field-help">임신·유산은 모만 증빙하고 <b>출산예정일이 속하는 달의 말일</b>까지 보장됩니다. 문서에는 그 날짜가 들어갑니다. 출산 뒤에 신청하면 다자녀 가구로 처리됩니다.</p></div>' +
+            '<p class="field-help" id="ybPerHelp">기간이 정해진 사유입니다. 증빙서류에 적힌 기간(수강·입원·부재 기간 등)을 적으세요. 보장은 끝나는 날이 속한 달의 말일까지입니다(예: 1월 20일 만료 → 1월 31일). 구직은 끝나는 날이 적혀 있지 않거나 채용·자격시험 접수증·면접확인서를 내면 신청일부터 12개월입니다. 비우면 문서에 "(기간 기입)"이 남아 손으로 적을 수 있습니다.</p></div>' +
+        '</div>' +
+        '<div class="form-sec"><h2>증빙자료 미제출 사유 (해당할 때만)</h2>' +
+          '<div class="field"><div class="aw-chips small">' + ymulti('ybNo', 'deny', '발급 거부') + ymulti('ybNo', 'none', '증명할 방법 없음') + ymulti('ybNo', 'etc', '그 밖의 사유') + '</div></div>' +
+          '<div id="ybNoDenyBox" style="display:none">' + lf('ybNoDeny', '발급거부기관', '예: ○○건설(일용직 현장)') + '</div>' +
+          '<div id="ybNoNoneBox" style="display:none">' + lf('ybNoNone', '증명할 방법이 없는 사정', '예: 4대보험 미가입 일용직으로 재직증명서 발급처가 없음') + '</div>' +
+          '<div id="ybNoEtcBox" style="display:none">' + lf('ybNoEtc', '그 밖의 사유', '예: 교통사고로 자택 요양 중(진단서 첨부)') + '</div>' +
+          '<p class="field-help">무급가족종사자나 "기타(사실상)" 줄을 골랐거나 서류를 내기 어려울 때 적습니다. 지자체 담당자가 보완자료(최근 근무지·사진 등)를 요청할 수 있습니다. 원문 사례: 4대보험 미가입 일용직, 교통사고로 자택 요양 중인 경우(보육사업안내 부록 105쪽).</p>' +
+        '</div>' +
+        '<div class="form-sec"><h2>신청</h2>' +
+          lf('date', '신청일', '', 'date') +
+          '<div class="field"><label>누가 서명하나요</label><div class="aw-chips small">' + ypick('ybWho', 'self', '신청인 본인') + ypick('ybWho', 'agent', '대리 신청인') + '</div></div>' +
+          '<div id="ybAgBox" style="display:none"><div class="row2">' + lf('ybAgName', '대리 신청인 성명', '박지성') + lf('ybAgRel', '신청인과의 관계', '배우자 / 조부') + '</div></div>' +
+          sealField(cfg, '서명·도장 이미지 (선택)') +
+          '<p class="field-help">서식에 서명 자리가 두 곳(신청 확인, 유의사항 확인) 있어 같은 날짜·이름이 함께 들어갑니다. 서명은 출력한 뒤 직접 해도 됩니다.</p>' +
+          '<p class="field-help need-warn" style="color:#b91c1c">사유가 사실과 다르거나 사유가 없어진 뒤에도 알리지 않고 보육료를 받으면 환수되고, 영유아보육법 제54조 제4항 제4호에 따라 1년 이하의 징역 또는 1천만원 이하의 벌금에 처해질 수 있습니다. 사유가 바뀌면 읍·면·동 주민센터에 알리고 변경 신청을 하세요.</p>' +
+          '<p class="field-help">보육료 신청과 함께 <b>읍·면·동 주민센터</b>나 <b>복지로</b>(온라인·모바일앱)에서 냅니다. 연장보육 자격이 나오면 어린이집에 연장보육 이용 신청서를 내야 연장반(16:00~19:30)에 편성됩니다.</p>' +
+        '</div>';
     }
     // 12/22 무상거주 사실확인서: 국민건강보험공단 [별첨 9] 서식 칸 순서대로(무상거주자 → 기간·사유 → 확인자 → 신청)
     if (cfg.variant === 'incident' && cfg.flKind) {

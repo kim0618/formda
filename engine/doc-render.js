@@ -302,6 +302,80 @@
     return wrap(inner, opts);
   }
 
+  // ===== 12/23 현금수령증 (영수증 도구 crKind) =====
+  // 법정 서식 없음. 민법 제474조(변제자는 변제받는 자에게 영수증을 청구할 수 있다). 근거 ~/notes/formda-cashrecv/조사요약_1223.md
+  // [값, 칩 이름, 문서에 적는 명목]
+  var CR_WHY = [
+    ['goods', '물품·차량 대금', '물품 대금'], ['deposit', '계약금', '계약금'], ['mid', '중도금', '중도금'], ['bal', '잔금', '잔금'],
+    ['guar', '보증금', '보증금'], ['wage', '급여', '급여'], ['loan', '빌려준 돈 상환', '빌려준 돈 상환'],
+    ['settle', '합의금', '합의금'], ['etc', '기타', ''],
+  ];
+  function crWhyText(s) {
+    if (s.crWhy === 'etc') return String(s.crWhyEtc || '').trim();
+    for (var i = 0; i < CR_WHY.length; i++) if (CR_WHY[i][0] === s.crWhy) return CR_WHY[i][2];
+    return '';
+  }
+  function crTitle(s) {
+    var pre = s.crWhy === 'wage' ? '급여 ' : '';
+    var t = s.crTitle === 'conf' ? '현금 수령 확인서' : '현금수령증';
+    return pre ? pre + t : (s.crTitle === 'conf' ? t : '현 금 수 령 증');
+  }
+  // 입력 화면 안내와 문서가 같은 값을 쓰도록 계산을 한곳에 둔다
+  function crCalc(s) {
+    var amt = Number(s.crAmt) || 0, cash = Number(s.crCash) || 0, gross = Number(s.crGross) || 0, ded = Number(s.crDed) || 0;
+    var total = Number(s.crTotal) || 0, prev = Number(s.crPrev) || 0;
+    var pay = s.crWhy === 'wage';
+    return {
+      amt: amt, cash: cash, bank: amt - cash, mixBad: s.crHow === 'mix' && (cash <= 0 || cash >= amt),
+      pay: pay, gross: gross, ded: ded, net: gross - ded, netShow: pay && gross > 0,
+      part: s.crPart === 'on' && total > 0, total: total, prev: prev, left: total - prev - amt,
+    };
+  }
+  function renderCash(state, cfg, opts) {
+    var s = state, c = crCalc(s), why = crWhyText(s);
+    var row = function (k, v) { return '<tr><td class="k">' + k + '</td><td class="v" colspan="3">' + v + '</td></tr>'; };
+    var won = function (n) { return comma(n) + '원'; };
+    var how = s.crHow === 'bank' ? '계좌이체' : s.crHow === 'mix' ? (c.mixBad ? '현금 + 계좌이체' : '현금 ' + won(c.cash) + ', 계좌이체 ' + won(c.bank)) : '현금';
+    var itemOn = s.crItem && !c.pay && s.crWhy !== 'etc';
+    var rows =
+      row('명　목', vOr(why)) +
+      (itemOn ? row('내　용', esc(s.crItem)) : '') +
+      (c.pay && s.crPeriod ? row('해당 기간', esc(s.crPeriod)) : '') +
+      (c.netShow ? '<tr><td class="k">지급 총액</td><td class="v">' + won(c.gross) + '</td><td class="k">공제액</td><td class="v">' + won(c.ded) + '</td></tr>' : '') +
+      row('받은 날', korDate(s.crDate) || '&nbsp;') +
+      row('받은 방법', how) +
+      (c.part ? '<tr><td class="k">전체 금액</td><td class="v">' + won(c.total) + '</td><td class="k">전에 받은 금액</td><td class="v">' + won(c.prev) + '</td></tr>' +
+        '<tr><td class="k">이번에 받은 금액</td><td class="v">' + won(c.amt) + '</td><td class="k">남은 금액</td><td class="v">' + (c.left >= 0 ? won(c.left) : '&nbsp;') + '</td></tr>' : '');
+    var payer = (s.crPName || s.crPTel || s.crPAddr) ?
+      '<table class="kp-tbl kp-tbl2 cr-payer"><tbody>' +
+        '<tr><th class="kp-side" rowspan="' + (s.crPAddr ? 2 : 1) + '">준<br>사람</th><td class="k">' + (c.pay ? '상호(성명)' : '성　명') + '</td><td class="v">' + vOr(s.crPName) + '</td><td class="k">연락처</td><td class="v">' + vOr(s.crPTel) + '</td></tr>' +
+        (s.crPAddr ? row('주　소', esc(s.crPAddr)) : '') +
+      '</tbody></table>' : '';
+    var confirm = '위 금액을 ' + (why ? esc(why) + ' 명목으로 ' : '') + '정히 수령하였' + (s.crTitle === 'conf' ? '음을 확인합니다.' : '습니다.');
+    var inner =
+      '<div class="kp-page cr-page">' +
+        '<div class="rc-title' + (crTitle(s).length > 7 ? ' cr-title-long' : '') + '">' + esc(crTitle(s)) + '</div>' +
+        '<div class="rc-amount kp-amount">' +
+          '<div class="rc-amount-kr">一金 ' + (c.amt > 0 ? calc.korAmount(c.amt) + '원整' : '') + '</div>' +
+          '<div class="rc-amount-num">(₩ ' + comma(c.amt) + ')</div></div>' +
+        '<table class="kp-tbl"><tbody>' + rows + '</tbody></table>' +
+        payer +
+        '<div class="rc-confirm kp-confirm">' + confirm + '</div>' +
+        (s.note ? '<div class="kp-note"><b>비고</b> ' + esc(s.note) + '</div>' : '') +
+        '<div class="kp-foot">' +
+          '<div class="kp-date">' + korDate(s.date) + '</div>' +
+          '<table class="kp-sign"><tbody>' +
+            '<tr><th class="kp-side" rowspan="3">받은<br>사람</th><td class="k">성　명</td><td class="v"><span>' + vOr(s.crName) + '</span><span class="kp-sig">(서명 또는 인)</span>' + (s.sealImg ? '<img class="qt-seal-img" src="' + s.sealImg + '" alt="도장">' : '') + '</td>' +
+              '<td class="k">생년월일</td><td class="v">' + (korDate(s.crBirth) || '&nbsp;') + '</td></tr>' +
+              row('주　소', vOr(s.crAddr)) + row('연락처', vOr(s.crTel)) +
+          '</tbody></table>' +
+          (s.crAgent === 'on' ? '<div class="kp-ownsign">위 금액을 대신 받았습니다.　대리인　<b>' + vOr(s.crAgName) + '</b>' + (s.crAgRel ? '　(받은 사람의 ' + esc(s.crAgRel) + ')' : '') + '　(서명 또는 인)</div>' : '') +
+          '<div class="kp-to">' + (s.crPName ? esc(s.crPName) + ' 귀하' : '') + '</div>' +
+        '</div>' +
+      '</div>';
+    return wrap(inner, opts);
+  }
+
   // ===== 12/09 현금보관증 (영수증 도구 kpKind) =====
   // 개인 간 법정 서식 없음. 금액 표기·"위의 금액을 정히 보관합니다"는 관공서 금전 보관증(출입국관리법 시행규칙 별지26 등) 원문,
   // 약정은 민법 694(동의 없이 사용 금지)·698·699(언제든 반환 청구, 소비임치는 702)·475(채권증서 반환)
@@ -827,6 +901,13 @@
   // 12/22 퇴직확인서 종류: 고른 제목(퇴직확인서·퇴사확인서·퇴사증명서)
   var RT_TITLES = ['퇴직확인서', '퇴사확인서', '퇴사증명서'];
   function rtTitle(s) { return RT_TITLES.indexOf(s.rtTitle) >= 0 ? s.rtTitle : RT_TITLES[0]; }
+  // 12/22 증명서 서명 줄 직함: 대표이사는 회사(법인)의 직함이라 회사명에 법인 표시가 있을 때만 쓰고, 개인사업자·가게는 "대표"
+  // 회사명을 아직 안 적었으면 예전처럼 대표이사(빈 양식 미리보기가 바뀌지 않게)
+  function ceoTitleOf(org) {
+    var o = String(org || '').trim();
+    if (!o) return '대표이사';
+    return /주식회사|\(주\)|㈜|유한회사|유한책임회사|합자회사|합명회사/.test(o) ? '대표이사' : '대표';
+  }
   function renderEmployment(state, cfg) {
     var s = state;
     if (cfg.empKind === 'daycare') return renderEmpDaycare(s, cfg);
@@ -889,7 +970,7 @@
         '<div class="ct-date">' + korDate(s.date) + '</div>' +
         '<div class="ct-issuer">' +
           '<div class="ct-org">' + (esc(s.orgName) || '&nbsp;') + '</div>' +
-          '<div class="ct-ceo">' + (cfg.ceoTitle || '대표이사') + ' ' + (esc(s.orgCeo) || '&nbsp;') + sealHTML(s, cfg) + '</div>' +
+          '<div class="ct-ceo">' + (cfg.ceoTitle || ceoTitleOf(s.orgName)) + ' ' + (esc(s.orgCeo) || '&nbsp;') + sealHTML(s, cfg) + '</div>' +
           '<div class="ct-meta">' + meta.join('　·　') + '</div>' +
         '</div>' +
       '</div>' +
@@ -2581,6 +2662,122 @@
       // 첨부는 짧은 목록이라 남는 높이를 받지 않게 표를 따로 둔다
       (String(s.attach || '').trim() ? '<table class="lg-terms lg-acc-body lg-acc-att"><tbody>' + row('첨　부', s.attach) + '</tbody></table>' : '');
   }
+  // ===== 12/22 연장보육 신청 사유서 종류 =====
+  // 교육부 「2026년도 보육사업안내」 부록 [서식7호](개정 2020. 3. 1.) 칸·행·문구 그대로, 3쪽. 원문 ~/notes/formda-yeonjang/
+  // 행마다 [왼쪽 분류 칸들(시작하는 칸만: 글, 행 수, 열 수)], 서류, 표시 칸(G 가구·F 부·M 모), 보장기간(p: 기간 기입, d: 출산예정일, 없으면 자격유지시)
+  var YB_ETC = '■ (상기 서류 제출이 어려운 경우) 증빙자료 미제출 사유 기재 및 보완자료 제출';
+  var YB_HOSP = '■ 의사진단서(1개월 이상 입원 필요), 장기요양인정서(재가급여인 경우만), 산정특례대상(중증질환, 희귀난치질환) 중 1부';
+  var YB_ROWS = [
+    { id: 'w1', pg: 1, c: [['취업', 8, 1], ['임금<br>근로<br>자', 3, 1], ['주<br>15<br>시간<br>이상<br>근로', 2, 1], ['4대<br>보험<br>가입<br>자', 1, 1]], cols: 'FM', chip: '임금근로(4대보험 가입)', doc: '■ 직장건강보험자격득실확인서, 고용보험피보험자격내역서, 국민연금 가입증명서(사업장 가입자) 중 1부' },
+    { id: 'w2', pg: 1, c: [['4대<br>보험<br>미가<br>입자', 1, 1]], cols: 'FM', chip: '임금근로(4대보험 미가입)', doc: '■ 재직증명서, 근로계약서, 위촉(탁)계약서, 고용확인서 등 기타 재직을 증명할 수 있는 서류 중 1부<div class="i">- 신청인이 원하는 경우 소득세 납세사실증명, 원천징수영수증, 소득금액증명원, 급여명세서 중 1부 제출 가능</div><div class="i2">* 육아휴직 복직(예정)자의 경우 복직예정신고서</div>' },
+    { id: 'w3', pg: 1, c: [['주15시간<br>미만근로', 1, 2]], cols: 'FM', chip: '주 15시간 미만 근로', doc: '■ 근로계약서, 고용확인서 등 연장보육 시간(16:00~19:30)에 근무하는 사실을 증명할 수 있는 서류 1부' },
+    { id: 'w4', pg: 1, c: [['자영업자<br>(특수고용형태<br>종사자)', 1, 3]], cols: 'FM', chip: '자영업·특고', doc: '■ 사업자등록증명원과 다음의 서류 중 1부<div class="i">- 소득금액증명원, 부가가치세과세표준증명원</div><div class="i">- 부가가치세신고서(사업자 등록일자 1년 미만인 자)</div>' },
+    { id: 'w5', pg: 1, c: [['농어업인', 1, 3]], cols: 'G', chip: '농어업인', doc: '■ 농업(어업)인 확인서, 농업(어업)경영체등록증명서, 선원승선신고사실확인서 중 1부' },
+    { id: 'w6', pg: 1, c: [['예술인', 1, 3]], cols: 'FM', chip: '예술인', doc: '■ 예술활동증명확인서 1부' },
+    { id: 'w7', pg: 1, c: [['무급가족종사자<br>(배우자에 한정)', 1, 3]], cols: 'FM', chip: '무급가족종사자', doc: '■ 가족관계증명서 및 증빙자료 미제출 사유 기재<div class="i2">* 필요시 보완자료 제출 가능</div>' },
+    { id: 'w8', pg: 1, c: [['기타', 1, 3]], cols: 'FM', chip: '취업 기타', doc: YB_ETC },
+    { id: 'j1', pg: 1, c: [['구직/<br>취업준비', 5, 1], ['일반', 4, 3]], cols: 'FM', p: 1, chip: '구직급여 수급', doc: '■ 구직급여수급자격증 1부' },
+    { id: 'j2', pg: 1, c: [], cols: 'FM', p: 1, chip: '직업훈련·취업지원프로그램', doc: '■ (정부지원)직업능력개발 훈련 수강증*, 각종 취업지원프로그램 참여확인서 중 1부<div class="i2">*<u>국민 평생 직업능력 개발법상</u> 고용노동부지정훈련시설 여부 명시</div>' },
+    { id: 'j3', pg: 1, c: [], cols: 'FM', p: 1, chip: '구직등록', doc: '■ 구직등록확인증 1부' },
+    { id: 'j4', pg: 1, c: [], cols: 'FM', p: 1, chip: '채용시험·자격시험·학원', doc: '■ 구직･취업준비를 위해 지속적으로 활동 중인 사실을 증명하기 위한 다음의 서류 중 1부<div class="i">- 공무원･공공기관･민간회사의 채용시험 접수증(응시표)･면접확인서</div><div class="i">- 「자격기본법」에 따른 국가자격시험의 접수증(응시표)</div><div class="i">- 구직･취업준비를 위한 「학원의 설립･운영 및 과외교습에 관한 법률」에 따른 학원 또는 교습소의 수강증</div>' },
+    { id: 'j5', pg: 1, c: [['기타', 1, 3]], cols: 'FM', p: 1, chip: '구직 기타', doc: YB_ETC },
+    { id: 'c1', pg: 2, c: [['돌봄<br>필요', 15, 1], ['장애', 2, 1], ['아동의<br>부모', 1, 2]], cols: 'G', chip: '부모 장애', doc: '■ 장애인등록증' },
+    { id: 'c2', pg: 2, c: [['아동,<br>아동의<br>형제자매', 1, 2]], cols: 'G', chip: '아동·형제자매 장애', doc: '■ 장애인등록증, 의사진단서(5세 이하), 특수교육대상자 진단평가결과통지서(8세 이하) 중 1부' },
+    { id: 'c3', pg: 2, c: [['다자녀', 1, 3]], cols: 'G', chip: '다자녀', doc: '■ 가족관계증명서(두자녀 이상) 1부' },
+    { id: 'c4', pg: 2, c: [['임신', 1, 3]], cols: 'G', d: 1, chip: '임신', doc: '■ 임신진단서 등 임신을 증명할 수 있는 서류(출산예정일 명시)<div class="i2">* 임신 전체 기간 인정</div>' },
+    { id: 'c5', pg: 2, c: [['유산', 1, 3]], cols: 'G', d: 1, chip: '유산', doc: '■ 임신진단서 등 임신을 증명할 수 있는 서류(출산예정일 명시)<br>■ 진단서 등 유산을 증명할 수 있는 서류' },
+    { id: 'c6', pg: 2, c: [['한<br>부모<br>가구', 3, 1], ['법정', 1, 2]], cols: 'G', chip: '한부모(법정)', doc: '■ 한부모가족증명서' },
+    { id: 'c7', pg: 2, c: [['비법정', 1, 2]], cols: 'G', chip: '한부모(비법정)', doc: '■ 가족관계증명서 1부' },
+    { id: 'c8', pg: 2, c: [['기타<br>(사실상)', 1, 2]], cols: 'G', chip: '사실상 한부모', doc: YB_ETC },
+    { id: 'c9', pg: 2, c: [['조손<br>가정', 2, 1], ['일반', 1, 2]], cols: 'G', chip: '조손가정', doc: '■ 가족관계증명서 1부' },
+    { id: 'c10', pg: 2, c: [['기타<br>(사실상)', 1, 2]], cols: 'G', chip: '사실상 조손', doc: YB_ETC },
+    { id: 'c11', pg: 2, c: [['입원<br>･<br>간병', 2, 1], ['아동의<br>형제자매,<br>조부모', 1, 2]], cols: 'FM', p: 1, chip: '형제자매·조부모 입원·간병', doc: YB_HOSP },
+    { id: 'c12', pg: 2, c: [['부모', 1, 2]], cols: 'G', p: 1, chip: '부모 입원', doc: YB_HOSP },
+    { id: 'c13', pg: 2, c: [['학업', 2, 1], ['재학', 1, 2]], cols: 'FM', chip: '재학', doc: '■ 대학, 대학원 등 재학증명서(방통대, 사이버대 인정 가능)' },
+    { id: 'c14', pg: 2, c: [['학위과정', 1, 2]], cols: 'FM', chip: '학위과정(논문심사)', doc: '■ 논문심사의뢰서 1부(접수번호･일자 기재 필요)' },
+    { id: 'c15', pg: 2, c: [['장기부재', 1, 3]], cols: 'G', p: 1, chip: '장기부재(군입대·교정시설)', doc: '■ (군입대, 교정시설 입소 등 부･모의 장기부재) 복무확인서, 입영사실확인서, 재소증명원 중 1부' },
+    { id: 'x1', pg: 2, c: [['저소득층', 1, 4]], cols: 'G', chip: '저소득층', doc: '■ 생계급여 또는 의료급여 수급자 증명서 1부' },
+    { id: 'x2', pg: 2, c: [['다문화가정', 1, 4]], cols: 'G', chip: '다문화가정', doc: '■ (결혼이민자 또는 귀화자와 대한민국 국민으로 이루어진 가족) 주민등록등본, 기본증명서, 외국인등록증 중 1부' },
+    { id: 'x3', pg: 3, c: [['기타', 1, 4]], cols: 'GFM', chip: '기타', doc: YB_ETC },
+  ];
+  function ybSel(s, col) { return String(s['yb' + col] || '').split('|').filter(Boolean); }
+  // 출산예정일이 속하는 달의 말일
+  function ybMonthEnd(v) { var m = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(v || '')); if (!m) return ''; var d = new Date(Number(m[1]), Number(m[2]), 0); return m[1] + '. ' + Number(m[2]) + '. ' + d.getDate() + '.'; }
+  function ybPer(s, r, on) {
+    if (r.d) { var me = on ? ybMonthEnd(s.ybDue) : ''; return me ? '<span class="yb-pv">~ ' + me + '</span><span class="yb-pn">(출산예정일이 속하는 달의 말일)</span>' : '<i>(기간 기입 )출산 예정일이 속하는 달의 말일</i>'; }
+    if (r.p) { var v = on ? String(s['ybP' + r.id] || '').trim() : ''; return v ? '<span class="yb-pv">' + esc(v) + '</span>' : '<i>(기간 기입)</i>'; }
+    return '자격유지시';
+  }
+  function ybRow(s, r, sel) {
+    var on = false, box = function (col) {
+      if (r.cols.indexOf(col) < 0) return '<td class="yb-b"></td>';
+      var hit = sel[col].indexOf(r.id) >= 0; if (hit) on = true;
+      return '<td class="yb-b">' + (hit ? '☑' : '□') + '</td>';
+    };
+    var boxes = box('G') + box('F') + box('M');
+    return '<tr>' + r.c.map(function (x) { return '<td class="k"' + (x[1] > 1 ? ' rowspan="' + x[1] + '"' : '') + (x[2] > 1 ? ' colspan="' + x[2] + '"' : '') + '>' + x[0] + '</td>'; }).join('') +
+      '<td class="yb-d">' + r.doc + '</td>' + boxes + '<td class="yb-p">' + ybPer(s, r, on) + '</td></tr>';
+  }
+  function ybTable(s, pg, head) {
+    var sel = { G: ybSel(s, 'G'), F: ybSel(s, 'F'), M: ybSel(s, 'M') };
+    return '<table class="yb-tbl yb-list"><colgroup><col style="width:5.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:6.5%"><col><col style="width:5.5%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:11%"></colgroup><tbody>' +
+      (head ? '<tr class="yb-hd"><td colspan="5" class="l"><b>연장보육 필요 사유별 제출 서류</b>(제출하는 모든 서류 항목에 ☑ 표기)<div class="yb-hs">※ <u>밑줄이 있는 서류</u>는 <b>시스템으로 담당 공무원이 확인가능</b>하므로 <b>별도 제출하지 않으셔도 됩니다.</b></div></td><td>가구</td><td>부</td><td>모</td><td>보장기간</td></tr>' : '') +
+      YB_ROWS.filter(function (r) { return r.pg === pg; }).map(function (r) { return ybRow(s, r, sel); }).join('') +
+      '</tbody></table>';
+  }
+  function renderExtCare(s, cfg, opts) {
+    var v = function (x) { return esc(String(x == null ? '' : x).trim()); };
+    var bd = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? korDate(x) : v(x); };
+    var agent = s.ybWho === 'agent', signer = agent ? v(s.ybAgName) : v(s.name), rel = agent ? v(s.ybAgRel) : '';
+    var dt = s.date ? korDate(s.date) : '<span class="yb-dt">년<span class="g"></span>월<span class="g"></span>일</span>';
+    var sign = function (tail) {
+      return '<div class="yb-date">' + dt + '</div>' +
+        '<div class="yb-sign"><span class="l">신청인(대리 신청인) :</span><b class="n">' + signer + '</b>' + (cfg.showSeal && s.sealImg ? sealHTML(s, cfg) : '<span class="t">(' + tail + ')</span>') + '</div>' +
+        '<div class="yb-sign"><span class="l">신청인과의 관계 :</span><b class="n">' + rel + '</b><span class="t">(대리 신청의 경우)</span></div>';
+    };
+    var no = String(s.ybNo || '').split('|'), ck = function (k) { return no.indexOf(k) >= 0 ? '☑' : '□'; };
+    var nt = function (k, f) { return no.indexOf(k) >= 0 && String(s[f] || '').trim() ? v(s[f]) : '<span class="yb-gap"></span>'; };   // 비면 원문처럼 손으로 적을 빈칸
+    var p1 = '<div class="lg-page yb-page">' +
+      '<div class="yb-form">[서식7호] (개정 2020. 3. 1.)</div>' +
+      '<table class="yb-tbl yb-top"><colgroup><col style="width:11%"><col style="width:11%"><col style="width:36%"><col style="width:11%"><col></colgroup><tbody>' +
+        '<tr><td colspan="5" class="yb-title">연장보육 신청 사유서</td></tr>' +
+        '<tr><td class="k" rowspan="4">신청인</td><td class="k">성　　명</td><td>' + v(s.name) + '</td><td class="k">생년월일</td><td>' + bd(s.dept) + '</td></tr>' +
+        '<tr><td class="k" rowspan="2">아동과의<br>관계</td><td rowspan="2">' + v(s.ybRel) + '</td><td class="k" rowspan="2">연락처</td><td>(집전화) ' + v(s.ybHome) + '</td></tr>' +
+        '<tr><td>(휴대전화) ' + v(s.tel) + '</td></tr>' +
+        '<tr><td class="k">주　　소</td><td colspan="3">' + v(s.addr) + '</td></tr>' +
+        '<tr><td class="k">아 동 Ⅰ</td><td class="k">성　　명</td><td>' + v(s.ybC1Name) + '</td><td class="k">생년월일</td><td>' + bd(s.ybC1Birth) + '</td></tr>' +
+        '<tr><td class="k">아 동 Ⅱ</td><td class="k">성　　명</td><td>' + v(s.ybC2Name) + '</td><td class="k">생년월일</td><td>' + bd(s.ybC2Birth) + '</td></tr>' +
+      '</tbody></table>' +
+      ybTable(s, 1, true) +
+    '</div>';
+    if (opts && opts.single) return [p1];
+    var p2 = '<div class="lg-page yb-page yb-p2">' + ybTable(s, 2) + '</div>';
+    var p3 = '<div class="lg-page yb-page yb-p3">' + ybTable(s, 3) +
+      '<div class="yb-no">' +
+        '<div><b>※ 증빙자료 미제출 사유</b> (해당 항목에 ☑ 표기)</div>' +
+        '<div class="o">' + ck('deny') + ' 사업장 또는 관계기관에서 증빙서류의 발급을 거부한 경우 (발급거부기관 : <span class="yb-nv">' + nt('deny', 'ybNoDeny') + '</span>)</div>' +
+        '<div class="o">' + ck('none') + ' 연장보육 필요 사유를 증명할 수 있는 방법이 없는 경우(<span class="yb-nv">' + nt('none', 'ybNoNone') + '</span>)</div>' +
+        '<div class="o">' + ck('etc') + ' 그 밖에 증빙자료를 제출할 수 없었던 사유 (<i>사유 기재 필요</i> <span class="yb-nv">' + nt('etc', 'ybNoEtc') + '</span>)</div>' +
+        '<div class="n">* (보완자료) 증빙자료 미제출 시 지자체 담당자는 신청인에게 연장보육 사유의 심사･판정에 필요하다고 판단하는 보완자료의 제출을 요청할 수 있습니다.</div>' +
+        '<div class="n">* (주의사항) 신청서의 허위 기재 등 거짓이나 부정한 방법으로 보육료 및 보조금을 지원받거나 타인으로 하여금 지원을 받게 한 경우 「영유아보육법」에 따라 환수처분 및 형사처벌의 대상이 될 수 있습니다.</div>' +
+      '</div>' +
+      '<div class="yb-decl">위와 같은 사유로 연장반 자격을 신청하며, 관련된 증빙서류 및 보완자료를 제출함을 확인합니다.</div>' +
+      sign('서명 또는 인') +
+      '<div class="yb-nh">유 의 사 항</div>' +
+      '<ol class="yb-notes">' +
+        '<li>연장보육 서비스를 이용하고자 하는 경우에는 해당 사유에 대한 증빙 서류를 제출하셔야 하며, 특별한 사정없이 제출하지 않는 경우에는 ｢영유아보육법｣ 제34조의5에 의하여 신청이 각하되거나 지원결정이 취소･중지 또는 변경될 수 있습니다.</li>' +
+        '<li>연장보육 필요 사유에 중복하여 해당되는 경우(예: 맞벌이+다자녀+장애 등 여러 요건을 동시 충족)에는 해당하는 자격확인에 필요한 증빙서류를 모두 제출하셔야 합니다. 이 경우 하나의 사유의 보장기간이 만료되면 다른 사유로 연장보육 필요 사유의 인정이 유지하실 수 있습니다.</li>' +
+        '<li>연장보육을 신청하였더라도 지자체 자격확인 결과에 따라 기본보육이 제공될 수 있습니다. 또한 지자체 자격확인 과정에서 신청인이 제출한 증빙서류가 부적합한 자료라고 판단되는 경우에는 추가로 자료 제출을 요구할 수 있으며, 정당한 이유 없이 제출을 거부할 경우 신청이 각하되거나 기본보육 지원으로 결정될 수 있습니다.</li>' +
+        '<li>연장보육 필요 사유가 인정된 이후, 그 사유에 변동이 생겨 더 이상 연장보육 필요가 인정되지 않게 된 경우에는 그 사실을 읍･면･동 주민센터에 알려야 하며, 그에 따른 변경 신청을 해야 합니다.</li>' +
+        '<li>연장보육 필요의 인정 사유 변동에도 불구하고 변경사실을 신고하지 않거나 허위로 자격을 발급 받는 등 거짓이나 그 밖의 부정한 방법으로 보육료를 지원받거나 타인으로 하여금 지원을 받게 한 자는 영유아보육법 제54조에 의해 1년 이하의 징역 또는 1천만원 이하의 벌금에 처해질 수 있습니다.</li>' +
+        '<li>4대보험 가입증명서, 재직증명서, 의사진단서 등의 공･사문서를 위･변조하고 부정행사하는 경우 공문서 위･변조는 형법 제225조에 따라 10년 이하의 징역에, 사문서 위조는 형법 제231조에 따라 5년 이하의 징역 또는 1천만원 이하의 벌금에 처해질 수 있습니다.</li>' +
+      '</ol>' +
+      '<div class="yb-decl">본인(대리신청인 포함)은 유의사항에 대하여 확인하고 담당공무원으로부터 충분히 안내받았음을 확인합니다.</div>' +
+      sign('서명 또는 날인') +
+      '<div class="yb-staff">* 업무담당자는 공적자료로 조회가 가능한 서류(밑줄이 있는 서류)를 신청자에게 요청하지 않도록 주의하시기 바라며, 신청자가 서류 구비의 어려움으로 신청을 포기하지 않도록 상담을 통하여 필요 서류를 최소화해야 합니다.</div>' +
+    '</div>';
+    return [p1, p2, p3];
+  }
   // ===== 12/22 무상거주 사실확인서 종류 =====
   // 국민건강보험공단 [별첨 9] 무상거주사실확인서(서식자료실 articleNo=130637) 칸·순서·문구 그대로. 고른 관계·동의 칸은 서식 안내대로 √ 표시
   var FL_REL = [['parent', '부모'], ['child', '자녀'], ['sib', '형제'], ['spouse', '배우자'], ['kin', '친척']], FL_REL2 = [['friend', '친구'], ['emp', '고용'], ['etc', '기타']];
@@ -3863,6 +4060,12 @@
     else if (cfg.variant === 'contentproof') inner = renderContentProof(state, cfg);
     else if (cfg.variant === 'travelconsent') inner = renderTravelConsent(state, cfg);
     else if (cfg.variant === 'parentconsent') inner = renderParentConsent(state, cfg);
+    else if (cfg.variant === 'incident' && cfg.ybKind) {
+      // 12/22 연장보육 신청 사유서: [서식7호] 3쪽. 썸네일은 첫 장만
+      var ybp = renderExtCare(state, cfg, opts);
+      if (ybp.length === 1) return wrap(ybp[0], opts);
+      return '<div class="doc-pages">' + ybp.map(function (h) { return pageEl(h); }).join('') + '</div>';
+    }
     else if (cfg.variant === 'incident') inner = renderIncident(state, cfg);
     else if (cfg.variant === 'nonpros') inner = renderNonPros(state, cfg);
     else if (cfg.variant === 'petition') {
@@ -4460,19 +4663,116 @@
     return wrap(inner, opts, 'ci-doc');
   }
 
+  // ===== 12/23 비교견적서(견적 비교표) - 견적서 도구 cmKind. 근거 ~/notes/formda-bigyo/조사요약_1223.md =====
+  // 업체 2~3곳 × 품목 8줄. 금액 = 수량(비우면 1) × 단가, 합계는 업체별 부가세 구분(별도·포함·면세)을 풀어 부가세 포함으로 맞춘다.
+  // 품목이 있는 줄에 단가를 비운 업체는 최저가 비교에서 뺀다
+  function cmNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) && n > 0 ? n : 0; }
+  // 12/23 재검증: 단가 0원(무상)은 견적 있음, 빈칸만 견적 없음. 수량 빈칸·읽을 수 없는 값은 1, 0은 0.
+  // 줄은 품목·규격이나 보이는 업체(N곳)의 단가가 하나라도 있으면 품목 줄로 본다(2곳이면 업체 3 단가만 있는 줄은 빠진다)
+  function cmRowsOf(s, N) {
+    var out = [];
+    for (var i = 1; i <= 8; i++) {
+      var qs = String(s['cmR' + i + 'q'] || '').trim(), qn = parseFloat(qs);
+      var r = { n: String(s['cmR' + i + 'n'] || '').trim(), sp: String(s['cmR' + i + 's'] || '').trim(), u: String(s['cmR' + i + 'u'] || '').trim(), p: [], has: [] };
+      r.qOk = qs !== '' && isFinite(qn); r.q = r.qOk ? qn : 1; r.qText = r.qOk ? String(qn) : '';
+      var anyP = false;
+      for (var v = 1; v <= 3; v++) { var raw = String(s['cmR' + i + 'p' + v] == null ? '' : s['cmR' + i + 'p' + v]).trim(); r.has[v] = raw !== '' && v <= N; r.p[v] = r.has[v] ? cmNum(raw) : 0; if (r.has[v]) anyP = true; }
+      r.item = !!(r.n || r.sp || anyP);   // 수량·단위만 적은 줄은 문서에 보이되 업체 비교(견적 없음 판정)에는 넣지 않는다
+      if (r.item || r.qOk || r.u) out.push(r);
+    }
+    return out;
+  }
+  function cmLine(q, p) { return Math.round(Number((q * p).toFixed(4))); }
+  function cmCalc(s) {
+    var N = s.cmN === '2' ? 2 : 3, rows = cmRowsOf(s, N), vs = [];
+    for (var v = 1; v <= N; v++) {
+      var sum = 0, miss = false, any = false;
+      rows.forEach(function (r) {
+        if (r.has[v]) { any = true; sum += cmLine(r.q, r.p[v]); }
+        else if (r.item) miss = true;
+      });
+      var x = s['cmX' + v] || 'ex', supply, vat, total;
+      if (x === 'in') { total = sum; supply = calc.rnd(sum / 1.1); vat = total - supply; }
+      else if (x === 'free') { supply = sum; vat = 0; total = sum; }
+      else { supply = sum; vat = calc.rnd(sum * 0.1); total = supply + vat; }
+      vs.push({ v: v, name: String(s['cmV' + v] || '').trim(), x: x, any: any, miss: miss, supply: supply, vat: vat, total: total });
+    }
+    var ok = vs.filter(function (o) { return o.any && !o.miss; }), low = null;
+    if (ok.length >= 2) ok.forEach(function (o) { if (!low || o.total < low.total) low = o; });
+    if (low && ok.filter(function (o) { return o.total === low.total; }).length > 1) low = null;   // 합계가 같으면 최저를 표시하지 않는다
+    return { N: N, rows: rows, vs: vs, low: low };
+  }
+  function renderCompare(state, cfg, opts) {
+    var s = state, c = cmCalc(s), N = c.N;
+    // 금액이 길면 글자를 줄여 숫자 중간에서 줄이 바뀌지 않게 한다
+    var cmB = function (n) { var x = comma(n); return x.length >= 14 ? '<span class="cm-xs">' + x + '</span>' : x.length >= 11 ? '<span class="cm-sm">' + x + '</span>' : x; };
+    var cm = function (n) { return n ? cmB(n) : ''; };
+    var vn = function (o) { return esc(o.name) || '업체 ' + o.v; };
+    var XL = { ex: '별도', 'in': '포함', free: '면세' };
+    // 수량(다섯 자리·소수)·단위(두세 글자)가 잘리지 않는 폭: 2곳 5·22·15·8·8 + 21×2, 3곳 5·18·13·8·8 + 16×3
+    var colV = N === 2 ? 21 : 16;
+    var cols = '<colgroup><col style="width:5%"><col style="width:' + (N === 2 ? 22 : 18) + '%"><col style="width:' + (N === 2 ? 15 : 13) + '%"><col style="width:8%"><col style="width:8%">' +
+      c.vs.map(function () { return '<col style="width:' + colV + '%">'; }).join('') + '</colgroup>';
+    var vh = function (f) { return c.vs.map(f).join(''); };
+    var head = '<thead><tr><th rowspan="3">No</th><th rowspan="3">품목</th><th rowspan="3">규격</th><th rowspan="3">수량</th><th rowspan="3">단위</th>' +
+        vh(function (o) { return '<th class="cm-vn' + (c.low === o ? ' cm-low' : '') + '">' + vn(o) + '</th>'; }) + '</tr>' +
+      '<tr>' + vh(function (o) { return '<th class="cm-sub">견적일 ' + (s['cmD' + o.v] ? esc(String(s['cmD' + o.v]).replace(/-/g, '.')) : '　　　.　　.　　') + '</th>'; }) + '</tr>' +
+      '<tr>' + vh(function (o) { return '<th class="cm-sub">단가 · 금액 (부가세 ' + XL[o.x] + ')</th>'; }) + '</tr></thead>';
+    var body = '', n = Math.max(c.rows.length, opts.single ? 5 : 8);
+    for (var k = 0; k < n; k++) {
+      var r = c.rows[k];
+      if (!r) { var e = '<td></td><td></td><td></td><td></td><td></td>' + vh(function () { return '<td></td>'; }); body += '<tr class="qt-er">' + e + '</tr>'; continue; }
+      body += '<tr><td class="c">' + (k + 1) + '</td><td class="l">' + esc(r.n) + '</td><td class="l cm-spec">' + esc(r.sp) + '</td><td class="c cm-qu">' + esc(r.qText) + '</td><td class="c cm-qu">' + esc(r.u) + '</td>' +
+        vh(function (o) { return r.has[o.v] ? '<td class="r"><span class="cm-unit">@' + comma(r.p[o.v]) + '</span>' + cmB(cmLine(r.q, r.p[o.v])) + '</td>' : '<td class="r cm-none">-</td>'; }) + '</tr>';
+    }
+    var lab = function (t) { return '<td colspan="5" class="k">' + t + '</td>'; };
+    var foot = '<tr class="cm-t">' + lab('공급가액') + vh(function (o) { return '<td class="r">' + (o.any ? cm(o.supply) || '0' : '') + '</td>'; }) + '</tr>' +
+      '<tr class="cm-t">' + lab('부가세') + vh(function (o) { return '<td class="r">' + (o.any ? (o.x === 'free' ? '면세' : cm(o.vat) || '0') : '') + '</td>'; }) + '</tr>' +
+      '<tr class="cm-t cm-sum">' + lab('합계 (부가세 포함)') + vh(function (o) {
+        return '<td class="r' + (c.low === o ? ' cm-low' : '') + '">' + (o.any ? (c.low === o ? '<span class="cm-tag">최저</span>' : '') + (cm(o.total) || '0') : '') +
+          (o.any && o.miss ? '<span class="cm-miss">견적 없는 품목 있음</span>' : '') + '</td>'; }) + '</tr>';
+    [['K1', '납기'], ['K2', '결제 조건'], ['K3', '견적 유효기간'], ['K4', 'A/S·보증']].forEach(function (cd) {
+      var vals = c.vs.map(function (o) { return String(s['cm' + cd[0] + o.v] || '').trim(); });
+      if (!vals.some(Boolean)) return;
+      foot += '<tr class="cm-cd">' + lab(cd[1]) + vals.map(function (t) { return '<td class="l">' + esc(t) + '</td>'; }).join('') + '</tr>';
+    });
+    var pk = c.vs.filter(function (o) { return String(o.v) === String(s.cmPick); })[0];
+    var why = String(s.cmWhy || '').trim();
+    var sign = s.cmSign === 'on' ? '<table class="cm-sign"><tbody><tr><th rowspan="2">결<br>재</th><td>담당</td><td>검토</td><td>승인</td></tr><tr class="cm-sb"><td></td><td></td><td></td></tr></tbody></table>' : '';
+    var info = '<table class="ci-info cm-info"><tbody>' +
+      '<tr><td class="k">건　　명</td><td class="v">' + (esc(s.cmTitle) || '&nbsp;') + '</td></tr>' +
+      '<tr><td class="k">작 성 일</td><td class="v">' + (s.date ? korDate(s.date) : '&nbsp;') + '</td></tr>' +
+      ((s.cmDept || s.cmBy) ? '<tr><td class="k">작 성 자</td><td class="v">' + [esc(String(s.cmDept || '').trim()), esc(String(s.cmBy || '').trim())].filter(Boolean).join(' ') + '</td></tr>' : '') +
+      '</tbody></table>';
+    var att = s.cmAtt === 'on' ? '<div class="cm-att">붙임　업체별 견적서 원본 ' + N + '부.　끝.</div>' : '';
+    var inner = '<div class="qt-title">' + esc(cfg.docTitle) + '</div>' +
+      '<div class="cm-head">' + info + sign + '</div>' +
+      '<table class="qt-items cm-items cm-n' + N + '">' + cols + head + '<tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table>' +
+      '<table class="cm-pick"><tbody>' +
+        '<tr><td class="k">선정 업체</td><td class="v">' + (pk ? '<b>' + vn(pk) + '</b>' + (pk.any ? '　(' + (pk.miss ? '견적 있는 품목만 ' : '') + '합계 ' + comma(pk.total) + '원, ' + (pk.x === 'free' ? '면세' : '부가세 포함') + ')' : '') : '&nbsp;') + '</td></tr>' +
+        '<tr><td class="k">선정 사유</td><td class="v cm-why">' + (why ? esc(why) : '&nbsp;') + '</td></tr>' +
+      '</tbody></table>' + att;
+    return wrap(inner, opts, 'cm-doc');
+  }
+  function cmSummary(s) { var c = cmCalc(s); return { low: c.low ? { v: c.low.v, name: c.low.name, total: c.low.total } : null, vs: c.vs.map(function (o) { return { v: o.v, name: o.name, any: o.any, miss: o.miss, total: o.total }; }) }; }
+
   function businessInvoice(state, cfg, opts) {
     opts = opts || {};
     if (cfg.kpKind) return renderKeep(state, cfg, opts);
+    if (cfg.crKind) return renderCash(state, cfg, opts);   // 12/23 현금수령증
     if (cfg.tkKind) return renderTake(state, cfg, opts);
     if (cfg.dnKind) return renderDonation(state, cfg, opts);
     if (cfg.nbKind) return renderDelivery(state, cfg, opts);
     if (cfg.ciKind) return renderConstruction(state, cfg, opts);
+    if (cfg.cmKind) return renderCompare(state, cfg, opts);   // 12/23 비교견적서
     if (cfg.depKind) return renderDeposit(state, cfg, opts);
     if (cfg.layout === 'receipt') return renderReceipt(state, cfg, opts);
     return renderDefault(state, cfg, opts);
   }
 
   root.Formda.docRender = {
+    CR_WHY: CR_WHY, crCalc: crCalc,   // 12/23 현금수령증 입력칸 칩·안내
+    cmSummary: cmSummary,   // 12/23 비교견적서 입력 화면 안내(최저가·견적 없는 품목)
     wageMonths: wageMonths,   // 고용·임금확인서 입력칸 달 이름
     birthIso: birthIso,   // 영문 재직증명서 생년월일 경고
     loanScheduleOf: loanSchedule,
@@ -4483,6 +4783,7 @@
     IV_ROUTE: IV_ROUTE, IV_PROOF: IV_PROOF,   // 12/21 면접확인서
     rtTitle: rtTitle,   // 12/22 퇴직확인서
     DN_LAWS: DN_LAWS, DN_CODES: DN_CODES, dnAmt: dnAmt,   // 12/22 기부금 영수증
+    YB_ROWS: YB_ROWS, ybMonthEnd: ybMonthEnd,   // 12/22 연장보육 신청 사유서: 입력칸 칩·보장기간
     LP_WHAT: LP_WHAT, LP_SUBJ: LP_SUBJ, LP_ARR_MAX: LP_ARR_MAX, lpWho: lpWho, lpWhat: lpWhat, lpInfo: lpInfo, lpMonths: lpMonths,   // 12/21 임대차 내용증명
     NZ_TYPE: NZ_TYPE, NZ_DONE: NZ_DONE, NZ_ASK: NZ_ASK, NZ_ASK_SHORT: NZ_ASK_SHORT, NZ_BODY: NZ_BODY, nzDayNight: nzDayNight,   // 12/14 층간소음
     mnNum: mnNum,     mnQuorumNums: function (s) { return { T: mnNum(s.mnTotal), P: mnNum(s.mnPresent) }; }, mnVoteSum: mnVoteSum, mnPeople: mnPeople, mnSignList: mnSignList,   // 회의록: 입력칸 경고
