@@ -3530,6 +3530,75 @@
     '</div>';
   }
   // 무상임대차(사용대차) 한 장: 민법 제609조~제617조
+  // ===== 12/23 임대차 연장·갱신 계약서 (lsKind 'renew') =====
+  // 한 장. 바뀌는 것(기간·보증금·차임)만 적고 나머지는 기존 계약을 따른다. 근거 ~/notes/formda-leaserenew/조사요약_1223.md
+  function lsRnNext(iso) {   // 기존 종료일 다음 날(갱신 시작일을 비웠을 때)
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); if (!m) return '';
+    var d = new Date(+m[1], +m[2] - 1, +m[3] + 1), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  // 입력 화면 안내와 문서가 같은 값을 쓰도록 계산을 한곳에 둔다
+  function lsRnCalc(s) {
+    var od = lsN(s.lsRnOldDep), orr = lsN(s.lsRnOldRent), nd = lsN(s.lsRnDep), nr = lsN(s.lsRnRent);
+    var from = s.lsRnFrom || lsRnNext(s.lsRnOldTo), shop = s.lsRnBld === 'shop', right = s.lsRnWay === 'right';
+    return {
+      od: od, orr: orr, nd: nd, nr: nr, dd: nd - od, dr: nr - orr, from: from, fromAuto: !s.lsRnFrom && !!from, to: s.lsRnTo || '',
+      shop: shop, right: right, rentOn: orr > 0 || nr > 0,
+      capD: Math.floor(od * 1.05), capR: Math.floor(orr * 1.05),
+      overD: right && od > 0 && nd > Math.floor(od * 1.05), overR: right && orr > 0 && nr > Math.floor(orr * 1.05),
+      conv: right && od > 0 && nd < od && nr > orr,   // 보증금 일부를 월세로 바꿈(주택 제7조의2, 상가 제12조)
+    };
+  }
+  function lsRenew(s, cfg) {
+    var c = lsRnCalc(s), cl = function (n, h, t) { return '<p class="ls-cl"><b>제' + n + '조(' + h + ')</b> ' + t + '</p>'; }, n = 0;
+    var who = function (k) { return esc(s[k]) || '　　　　'; }, won = function (v) { return '금 ' + comma(v) + '원'; };
+    var law = c.shop ? '「상가건물 임대차보호법」 제10조' : '「주택임대차보호법」 제6조의3';
+    var title = s.lsRnTitle === 'ext' ? '임대차 연장 계약서' : s.lsRnTitle === 're' ? '재 계 약 서' : '임대차 갱신 계약서';
+    var lines = lsSpecialLines(s);
+    var depTxt = !c.od && !c.nd ? '' : c.dd === 0 ? '보증금은 기존과 같이 ' + won(c.nd) + '으로 한다.'
+      : '보증금은 ' + won(c.od) + '에서 ' + won(c.nd) + '으로 ' + (c.dd > 0 ? '올린다(증액 ' : '내린다(감액 ') + won(Math.abs(c.dd)) + '). ' +
+        (c.dd > 0 ? '임차인은 증액분을 ' + (s.lsRnPayDate ? lsDate(s.lsRnPayDate) + '까지' : '　　　　년　　월　　일까지') + ' 임대인에게 지급한다.'
+          : '임대인은 감액분을 ' + (s.lsRnPayDate ? lsDate(s.lsRnPayDate) + '까지' : '　　　　년　　월　　일까지') + ' 임차인에게 돌려준다.');
+    var day = String(s.lsRnRentDay || '').trim();
+    var rentTxt = !c.rentOn ? '' : c.nr === 0 ? '월 차임은 갱신 뒤에는 없는 것으로 한다.'
+      : (c.dr === 0 ? '월 차임은 기존과 같이 ' + won(c.nr) + '으로 한다.' : '월 차임은 ' + won(c.orr) + '에서 ' + won(c.nr) + '으로 한다.') +
+        (day ? ' 임차인은 ' + esc(day) + '에 지급한다.' : '');
+    var way = c.right
+      ? '임차인은 ' + law + '에 따른 계약갱신요구권을 행사하였고, 임대인은 이에 따라 기존 임대차계약을 갱신한다.'
+      : '이 계약은 임대인과 임차인의 합의에 따른 갱신(재계약)이다.' + (s.lsRnKeep === 'on' ? ' 임차인은 이 계약으로 ' + law + '에 따른 계약갱신요구권을 행사한 것이 아니다.' : '');
+    var body =
+      cl(++n, '갱신 방식', way) +
+      cl(++n, '기간', '갱신된 임대차 기간은 ' + (c.from ? lsDate(c.from) : '　　　　년　　월　　일') + '부터 ' + (c.to ? lsDate(c.to) : '　　　　년　　월　　일') + '까지로 한다.') +
+      ((depTxt || rentTxt) ? cl(++n, '보증금과 차임', depTxt + (depTxt && rentTxt ? '<br>' : '') + rentTxt) : '') +
+      cl(++n, '나머지 조건', '이 계약에서 정하지 않은 사항은 ' + (s.lsRnOldDate ? lsDate(s.lsRnOldDate) + '에 맺은 ' : '') + '기존 임대차계약의 조건에 따른다.') +
+      (lines.length ? cl(++n, '특약', lines.length === 1 ? esc(lines[0]) : lines.map(function (l, i) { return (i + 1) + '. ' + esc(l); }).join('<br>')) : '');
+    var row = function (h, a, b) { return '<tr><th>' + h + '</th><td>' + a + '</td><td>' + b + '</td></tr>'; };
+    var per = function (a, b) { return a || b ? (a ? lsDate(a) : '　　　') + ' ~ ' + (b ? lsDate(b) : '　　　') : '&nbsp;'; };
+    var cmp =
+      '<table class="ls-tbl ls-rn-cmp"><colgroup><col class="ls-c1"><col><col></colgroup><thead><tr><th>구　분</th><th>기존 계약</th><th>갱신 뒤</th></tr></thead><tbody>' +
+        row('기　　간', per(s.lsRnOldFrom, s.lsRnOldTo), per(c.from, c.to)) +
+        row('보 증 금', c.od ? comma(c.od) + '원' : '&nbsp;', c.nd ? comma(c.nd) + '원' : '&nbsp;') +
+        (c.rentOn ? row('월 차 임', c.orr ? comma(c.orr) + '원' : '없음', c.nr ? comma(c.nr) + '원' : '없음') : '') +
+      '</tbody></table>';
+    return '<div class="lg-page ls-page ls-free ls-rn">' +
+      '<div class="ls-title">' + title + '</div>' +
+      '<div class="ls-sub ls-ctr">(' + (c.shop ? '상가건물' : '주택') + ' 임대차 갱신)</div>' +
+      '<div class="ls-lead">임대인 ' + who('lsLlName') + '(이하 "임대인")과 임차인 ' + who('lsTnName') + '(이하 "임차인")은 아래 부동산에 관하여 ' + (s.lsRnOldDate ? lsDate(s.lsRnOldDate) + '에 ' : '') + '맺은 임대차계약을 다음과 같이 갱신한다.</div>' +
+      '<table class="ls-tbl"><colgroup><col class="ls-c1"><col></colgroup><tbody>' +
+        '<tr><th>소 재 지</th><td>' + vOr(s.lsAddr) + '</td></tr>' +
+        '<tr><th>임차할부분</th><td>' + vOr(s.lsPart) + '</td></tr>' +
+      '</tbody></table>' +
+      cmp + body +
+      '<p class="ls-close">이 계약을 증명하기 위하여 계약서 2통을 작성하여 임대인과 임차인이 서명 또는 날인한 후 각 1통씩 보관한다.</p>' +
+      '<div class="ls-date">' + lsDate(s.date) + '</div>' +
+      '<table class="ls-tbl ls-sign"><colgroup><col class="ls-c-who"><col class="ls-c-k"><col><col class="ls-c-k2"><col><col class="ls-c-sg"></colgroup><tbody>' +
+        [['임 대 인', 'lsLlName', 'lsLlAddr', 'lsLlTel'], ['임 차 인', 'lsTnName', 'lsTnAddr', 'lsTnTel']].map(function (p) {
+          return '<tr><th rowspan="2" class="ls-who">' + p[0] + '</th><th>주　　소</th><td colspan="3">' + vOr(s[p[2]]) + '</td><td rowspan="2" class="ls-sg">서명 또는<br>날인 ㊞</td></tr>' +
+            '<tr><th>성　　명</th><td>' + vOr(s[p[1]]) + '</td><th>전　화</th><td>' + vOr(s[p[3]]) + '</td></tr>';
+        }).join('') +
+      '</tbody></table>' +
+    '</div>';
+  }
   function lsFree(s, cfg) {
     var biz = s.lsUse === 'biz', cl = function (n, h, t) { return '<p class="ls-cl"><b>제' + n + '조(' + h + ')</b> ' + t + '</p>'; }, n = 0;
     var useTxt = biz ? '사업장' : '주거', end = String(s.lsEnd || '').trim();
@@ -3886,6 +3955,7 @@
       if (state.lsSbAnnex !== 'off') sbp.push(lsSubAnnex(state));
       return sbp;
     }
+    if (cfg.lsKind === 'renew') return [lsRenew(state, cfg)];   // 12/23 연장·갱신(한 장)
     if (cfg.lsKind === 'free') return [lsFree(state, cfg)];
     if (opts && opts.single) return [lsPage1(state, cfg)];
     var pages = [lsPage1(state, cfg), lsPage2(state, cfg), lsPage3(state, cfg)];
@@ -4771,7 +4841,9 @@
   }
 
   root.Formda.docRender = {
-    CR_WHY: CR_WHY, crCalc: crCalc,   // 12/23 현금수령증 입력칸 칩·안내
+    CR_WHY: CR_WHY, crCalc: crCalc,
+    lsRnCalc: lsRnCalc,   // 12/23 임대차 연장·갱신 입력 안내
+      // 12/23 현금수령증 입력칸 칩·안내
     cmSummary: cmSummary,   // 12/23 비교견적서 입력 화면 안내(최저가·견적 없는 품목)
     wageMonths: wageMonths,   // 고용·임금확인서 입력칸 달 이름
     birthIso: birthIso,   // 영문 재직증명서 생년월일 경고

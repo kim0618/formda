@@ -2176,6 +2176,53 @@
       '</div>' +
       '<div class="form-sec"><h2>계약 전후에 꼭 하세요</h2><ul class="np-warn" id="lsSbAfter"></ul></div>';
   }
+  // ===== 12/23 임대차 연장·갱신 계약서 (lsKind 'renew') =====
+  // 근거 ~/notes/formda-leaserenew/조사요약_1223.md. 법정 서식 없음. 주택임대차보호법 제6조·제6조의3·제7조, 시행령 제8조, 상가건물 임대차보호법 제10조·제11조, 시행령 제4조,
+  // 국토부 2020 해석(합의로 5% 초과 갱신 가능, 갱신요구권은 남음), 대법원 2002다23482, 부동산 거래신고법 시행령 제4조의3(기간만 연장은 신고 제외)
+  function lsRenewForm(pick, money, ta) {
+    var party = function (p, h, eg) {
+      return '<div class="form-sec"><h2>' + h + '</h2>' +
+        '<div class="row2">' + lf(p + 'Name', '성명 (법인은 법인명)', eg[0]) + lf(p + 'Tel', '전화', '010-0000-0000') + '</div>' +
+        lf(p + 'Addr', '주소', eg[1]) +
+      '</div>';
+    };
+    return '' +
+      '<div class="form-sec"><h2>문서</h2>' +
+        '<div class="field"><label>제목</label><div class="aw-chips small">' + pick('lsRnTitle', 'renew', '임대차 갱신 계약서') + pick('lsRnTitle', 'ext', '임대차 연장 계약서') + pick('lsRnTitle', 're', '재계약서') + '</div>' +
+          '<p class="field-help">어느 제목이든 효력은 같습니다. 이 문서는 보증금·월세·기간처럼 바뀌는 것만 적고, 나머지 조건은 기존 계약서를 따르는 한 장짜리 계약서입니다.</p></div>' +
+        '<div class="field"><label>건물</label><div class="aw-chips small">' + pick('lsRnBld', 'home', '주택 (전세·월세)') + pick('lsRnBld', 'shop', '상가·사무실') + '</div></div>' +
+      '</div>' +
+      party('lsLl', '임대인 (집주인)', ['예: 박집주', '서울특별시 ○○구 하늘로 12']) +
+      party('lsTn', '임차인 (세입자)', ['예: 이세입', '서울특별시 ○○구 새봄로 45']) +
+      '<div class="form-sec"><h2>빌린 곳</h2>' +
+        lf('lsAddr', '소재지', '예: 서울특별시 ○○구 새봄로 45') +
+        lf('lsPart', '임차할 부분', '예: 101동 1203호 전체') +
+      '</div>' +
+      '<div class="form-sec"><h2>기존 계약</h2>' +
+        lf('lsRnOldDate', '기존 계약일', '', 'date') +
+        '<div class="row2">' + lf('lsRnOldFrom', '기존 계약 시작일', '', 'date') + lf('lsRnOldTo', '기존 계약 종료일', '', 'date') + '</div>' +
+        '<div class="row2">' + money('lsRnOldDep', '기존 보증금 (원)', '300,000,000') + money('lsRnOldRent', '기존 월 차임 (원, 없으면 비움)', '0') + '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>어떻게 갱신하나요</h2>' +
+        '<div class="aw-chips small">' + pick('lsRnWay', 'agree', '합의 갱신 (재계약)') + pick('lsRnWay', 'right', '계약갱신요구권 행사') + '</div>' +
+        '<p class="field-help" id="lsRnWayHelp"></p>' +
+        '<div id="lsRnKeepBox" class="field"><div class="aw-chips small">' + pick('lsRnKeep', 'on', '"갱신요구권을 쓴 것이 아니다" 문구 넣기') + '</div>' +
+          '<p class="field-help">합의로 갱신했는데 나중에 "그때 갱신요구권을 쓴 것"이라고 다투는 일이 많습니다. 문구를 넣어 두면 임차인이 다음 만기에 갱신요구권을 쓸 수 있다는 점이 분명해집니다.</p></div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>갱신 뒤 조건</h2>' +
+        '<div class="row2">' + lf('lsRnFrom', '갱신 시작일 (비우면 기존 종료일 다음 날)', '', 'date') + lf('lsRnTo', '갱신 종료일', '', 'date') + '</div>' +
+        '<div class="row2">' + money('lsRnDep', '갱신 뒤 보증금 (원)', '315,000,000') + money('lsRnRent', '갱신 뒤 월 차임 (원, 없으면 비움)', '0') + '</div>' +
+        '<div id="lsRnDayBox">' + lf('lsRnRentDay', '월세 내는 날', '예: 매월 25일') + '</div>' +
+        '<div id="lsRnPayBox">' + lf('lsRnPayDate', '', '', 'date') + '</div>' +
+        '<p class="field-help" id="lsRnCalc" aria-live="polite"></p>' +
+        '<p class="field-help np-warnline" id="lsRnWarn" style="display:none"></p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>특약·작성일</h2>' +
+        ta('lsSpecial', '특약 (선택)', '한 줄에 하나씩. 예) 관리비는 기존과 같이 월 15만원으로 한다.', 3) +
+        lf('date', '계약일', '', 'date') +
+      '</div>' +
+      '<div class="form-sec"><h2>갱신한 뒤에 꼭 하세요</h2><ul class="np-warn" id="lsRnAfter"></ul></div>';
+  }
   function leaseForm(cfg) {
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
     var money = function (id, label, ph) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" inputmode="numeric" placeholder="' + (ph || '') + '" oninput="Formda.app.onMoney(\'' + id + '\', this)"></div>'; };
@@ -2183,6 +2230,7 @@
     if (cfg.lsKind === 'farm') return lsFarmForm(pick, money, ta);
     if (cfg.lsKind === 'shop') return lsShopForm(pick, money, ta);
     if (cfg.lsKind === 'sub') return lsSubForm(pick, money, ta);
+    if (cfg.lsKind === 'renew') return lsRenewForm(pick, money, ta);   // 12/23 연장·갱신
     var free = cfg.lsKind === 'free', wolse = cfg.lsKind === 'wolse';
     var L = free ? ['대주 (빌려주는 사람, 소유자)', '차주 (빌려 쓰는 사람)'] : ['임대인 (집주인)', '임차인 (세입자)'];
     var party = function (p, h, eg) {

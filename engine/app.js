@@ -98,7 +98,7 @@
     // 종류에 맞지 않는 화면 요소: 현금보관증(개인 간)에는 세금계산서 제휴 카드를, 임대차 농지에는 이사 견적 카드를 숨긴다(12/09, 12/11)
     syncKindExtras: function () {
       var pr = document.querySelector('.fd-pricing');
-      if (pr) pr.style.display = this.cfg && (this.cfg.kpKind || this.cfg.crKind || this.cfg.tkKind || this.cfg.dnKind || this.cfg.lsKind === 'farm') ? 'none' : '';   // 12/17 인수증도 물건을 받은 확인이라 세금계산서 카드를 숨긴다
+      if (pr) pr.style.display = this.cfg && (this.cfg.kpKind || this.cfg.crKind || this.cfg.tkKind || this.cfg.dnKind || this.cfg.lsKind === 'farm' || this.cfg.lsKind === 'renew') ? 'none' : '';   // 12/23 연장·갱신은 이사하지 않아 이사 견적 카드를 숨긴다   // 12/17 인수증도 물건을 받은 확인이라 세금계산서 카드를 숨긴다
     },
     markKindBar: function () {
       var self = this;
@@ -257,12 +257,12 @@
       }
       // 임대차계약서(12/09 재검증): 전세·월세 ↔ 무상은 계약 성격이 달라 계약 내용을 옮기지 않고 묶음별로 보관했다가 돌아오면 되살린다
       if (this.cfg.variant === 'lease') {
-        var lsG = function (kid) { return kid === 'free' || kid === 'farm' || kid === 'shop' || kid === 'sub' ? kid : 'lease'; }, og = lsG(prevKindId), ng = lsG(kind.id), LSK = null;
+        var lsG = function (kid) { return kid === 'free' || kid === 'farm' || kid === 'shop' || kid === 'sub' || kid === 'renew' ? kid : 'lease'; }, og = lsG(prevKindId), ng = lsG(kind.id), LSK = null;
         if (og !== ng) {
           LSK = ['lsType', 'lsPrevFrom', 'lsPrevTo', 'lsPrevDep', 'lsPrevRent', 'lsTax', 'lsTaxNote', 'lsSenior', 'lsSeniorNote', 'lsMidDate', 'lsAcct', 'lsRentDay',
             'lsRepair', 'lsRepairWhat', 'lsRepairBy', 'lsRepairByEtc', 'lsRepairFail', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden',
             'lsSp1', 'lsSp3', 'lsSp3Amt', 'lsSp4', 'lsSp5', 'lsSp5When', 'lsSp5Dur', 'lsSp6', 'lsSpecial', 'lsAnnex1', 'lsAnnex2', 'lsUse', 'lsRel', 'lsCost',
-            'lsMgType', 'lsMgTotal', 'lsMg1', 'lsMg2', 'lsMg3', 'lsMg4', 'lsMg5', 'lsMg6', 'lsMg7', 'lsMg8', 'lsMgVar'].concat(this.LS_FM).concat(this.LS_SH).concat(this.LS_SB);   // 12/16 상가·전대차 칸도 묶음별   // 농지 칸·관리비(12/11 재검증: 무상·농지를 다녀오면 직접 고친 관리비가 예시로 돌아가던 문제)도 묶음별로 보관
+            'lsMgType', 'lsMgTotal', 'lsMg1', 'lsMg2', 'lsMg3', 'lsMg4', 'lsMg5', 'lsMg6', 'lsMg7', 'lsMg8', 'lsMgVar'].concat(this.LS_FM).concat(this.LS_SH).concat(this.LS_SB).concat(this.LS_RN);   // 12/16 상가·전대차 칸도 묶음별   // 농지 칸·관리비(12/11 재검증: 무상·농지를 다녀오면 직접 고친 관리비가 예시로 돌아가던 문제)도 묶음별로 보관
           this._lsKeep = this._lsKeep || {};
           var lsv = {}; LSK.forEach(function (k) { lsv[k] = cur[k]; }); this._lsKeep[og] = lsv;
           this._lsKeepKind = this._lsKeepKind || {}; this._lsKeepKind[og] = prevKindId;
@@ -271,7 +271,7 @@
           var bkId = lsb && this._lsKeepKind[ng], bks = bkId && bkId !== kind.id ? this.resolveSample(this.kindSample(this.kindOf(bkId))) : null;
           if (bks) { var lsb2 = {}; LSK.forEach(function (k) { lsb2[k] = JSON.stringify(lsb[k]) === JSON.stringify(bks[k]) ? (cl ? lsb[k] : ss[k]) : lsb[k]; }); lsb = lsb2; }
           // 전체 비우기 뒤에는 예시 대신 빈 값(고르는 칸은 기본값)으로(12/09 배포 전 재검증)
-          var LSB = { lsType: 'new', lsRepair: 'none', lsRepairBy: 'bal', lsRepairFail: 'deduct', lsSp1: 'on', lsSp3: 'on', lsAnnex1: 'on', lsAnnex2: 'off', lsUse: 'home', lsCost: 'tn', lsFmPay: 'cash', lsMgType: 'fixed', lsSbType: 'home', lsSbPay: 'paid', lsSbWhole: '', lsSbAnnex: 'on' };
+          var LSB = { lsType: 'new', lsRepair: 'none', lsRepairBy: 'bal', lsRepairFail: 'deduct', lsSp1: 'on', lsSp3: 'on', lsAnnex1: 'on', lsAnnex2: 'off', lsUse: 'home', lsCost: 'tn', lsFmPay: 'cash', lsMgType: 'fixed', lsSbType: 'home', lsSbPay: 'paid', lsSbWhole: '', lsSbAnnex: 'on', lsRnTitle: 'renew', lsRnBld: 'home', lsRnWay: 'agree', lsRnKeep: 'on' };
           LSK.forEach(function (k) { next[k] = lsb && lsb[k] !== undefined ? lsb[k] : cl ? (LSB[k] || '') : ss[k]; });
         } else {
           // 전세↔월세: 관리비는 칸 하나라도 바꿨으면 묶음째 옮긴다. 예시 그대로면 새 예시를 쓰되, 그 예시 표 때문에 한 장을 넘으면 아래에서 지금 값으로 되돌린다
@@ -494,6 +494,10 @@
       if (Array.isArray(s.nzLog)) s.nzLog.forEach(function (r) { F.calc.resolveSampleDates(r, new Date()); });   // 12/14 층간소음 기록 날짜('{iso:-12d}')
       // 12/21 임대차 예시 계약 시작일 = 만료일 2년 전 다음 날(2년 계약)
       if (s.lpStart === 'lpEnd-2y') { var lpm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.lpEnd || ''); var lpd0 = lpm ? new Date(+lpm[1] - 2, +lpm[2] - 1, +lpm[3] + 1) : null, p2 = function (n) { return (n < 10 ? '0' : '') + n; }; s.lpStart = lpd0 ? lpd0.getFullYear() + '-' + p2(lpd0.getMonth() + 1) + '-' + p2(lpd0.getDate()) : ''; }
+      // 12/23 임대차 연장·갱신 예시: 기존 종료일('{iso:+2me}')에서 기존 시작일(2년 전 다음 날)·기존 계약일(시작 1개월 전)·갱신 종료일(2년 뒤)·증액분 지급일(갱신 시작일)을 만든다
+      if (s.lsRnOldFrom === 'rnAuto') { var rnm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.lsRnOldTo || ''), rp = function (n) { return (n < 10 ? '0' : '') + n; }, rf = function (d) { return d.getFullYear() + '-' + rp(d.getMonth() + 1) + '-' + rp(d.getDate()); };
+        if (rnm) { var ry = +rnm[1], rmo = +rnm[2] - 1, rd = +rnm[3], rof = new Date(ry - 2, rmo, rd + 1); s.lsRnOldFrom = rf(rof); s.lsRnOldDate = rf(new Date(rof.getFullYear(), rof.getMonth() - 1, rof.getDate())); s.lsRnTo = rf(new Date(ry + 2, rmo, rd)); s.lsRnPayDate = rf(new Date(ry, rmo, rd + 1)); }
+        else { s.lsRnOldFrom = ''; s.lsRnOldDate = ''; s.lsRnTo = ''; s.lsRnPayDate = ''; } }
       // 12/22 기부금 영수증 예시: 기부한 해 = 1~3월이면 작년(연말정산 발급 철), 그 밖에는 올해. 월별 12줄(금액 예시)
       if (s.dnYear === 'dnYear') { var dnd = new Date(); s.dnYear = String(dnd.getMonth() < 3 ? dnd.getFullYear() - 1 : dnd.getFullYear()); }
       if (s.items === 'dnMonths') { var dny = s.dnYear || String(new Date().getFullYear()), dna = [200000, 200000, 250000, 200000, 300000, 200000, 200000, 200000, 250000, 200000, 200000, 400000]; s.items = dna.map(function (a, i) { return { d: dny + '. ' + (i + 1) + '.', name: '', spec: '', qty: 1, price: a }; }); }
@@ -769,10 +773,10 @@
       }
       // 12/09 임대차계약서 칸. 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
       if (this.cfg && this.cfg.variant === 'lease') {
-        ['lsLlName', 'lsLlId', 'lsLlAddr', 'lsLlTel', 'lsTnName', 'lsTnId', 'lsTnAddr', 'lsTnTel', 'lsAgName', 'lsAgId', 'lsAgAddr', 'lsAddr', 'lsLandType', 'lsLandArea', 'lsBldg', 'lsBldgArea', 'lsPart', 'lsPartArea', 'lsRel', 'lsPrevFrom', 'lsPrevTo', 'lsTaxNote', 'lsSeniorNote', 'lsMidDate', 'lsBalDate', 'lsRentDay', 'lsAcct', 'lsMgVar', 'lsMoveIn', 'lsEnd', 'lsRepairWhat', 'lsRepairByEtc', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden', 'lsSp1Date', 'lsSp5When', 'lsSp5Dur', 'lsSpecial', 'lsShBiz', 'lsShMgDirect', 'lsSbStName', 'lsSbStId', 'lsSbStAddr', 'lsSbStTel', 'lsSbOrigFrom', 'lsSbOrigTo'].concat(this.LS_FM.filter(function (k) { return k !== 'lsFmRent'; })).forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
+        ['lsLlName', 'lsLlId', 'lsLlAddr', 'lsLlTel', 'lsTnName', 'lsTnId', 'lsTnAddr', 'lsTnTel', 'lsAgName', 'lsAgId', 'lsAgAddr', 'lsAddr', 'lsLandType', 'lsLandArea', 'lsBldg', 'lsBldgArea', 'lsPart', 'lsPartArea', 'lsRel', 'lsPrevFrom', 'lsPrevTo', 'lsTaxNote', 'lsSeniorNote', 'lsMidDate', 'lsBalDate', 'lsRentDay', 'lsAcct', 'lsMgVar', 'lsMoveIn', 'lsEnd', 'lsRepairWhat', 'lsRepairByEtc', 'lsRepairFailEtc', 'lsLlBurden', 'lsTnBurden', 'lsSp1Date', 'lsSp5When', 'lsSp5Dur', 'lsSpecial', 'lsShBiz', 'lsShMgDirect', 'lsSbStName', 'lsSbStId', 'lsSbStAddr', 'lsSbStTel', 'lsSbOrigFrom', 'lsSbOrigTo'].concat(this.LS_FM.filter(function (k) { return k !== 'lsFmRent'; })).concat(['lsRnOldDate', 'lsRnOldFrom', 'lsRnOldTo', 'lsRnFrom', 'lsRnTo', 'lsRnRentDay', 'lsRnPayDate']).forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
         this.setMoney('lsFmRent', s.lsFmRent);
         for (var shi = 1; shi <= 14; shi++) this.setMoney('lsShMg' + shi, s['lsShMg' + shi]);
-        ['lsSbOrigDep', 'lsSbOrigRent', 'lsSbMg'].forEach(function (k) { this.setMoney(k, s[k]); }, this);
+        ['lsSbOrigDep', 'lsSbOrigRent', 'lsSbMg'].concat(['lsRnOldDep', 'lsRnOldRent', 'lsRnDep', 'lsRnRent']).forEach(function (k) { this.setMoney(k, s[k]); }, this);
         ['lsDep', 'lsDown', 'lsMid', 'lsRent', 'lsPrevDep', 'lsPrevRent', 'lsMgTotal', 'lsMg1', 'lsMg2', 'lsMg3', 'lsMg4', 'lsMg5', 'lsMg6', 'lsMg7', 'lsMg8'].forEach(function (k) { this.setMoney(k, s[k]); }, this);
         var sa = document.getElementById('f-lsSp3Amt'); if (sa) sa.value = (s.lsSp3Amt === '' || s.lsSp3Amt == null) ? '' : Number(s.lsSp3Amt).toLocaleString('ko-KR');   // 0은 0으로 보인다(빈칸과 다름)
         this.syncPick();
@@ -1163,6 +1167,8 @@
             lsShBiz: '', lsShRegion: '', lsShVat: '', lsShMgDirect: '', lsShSp1: '', lsShSp2: '', lsShSp3: '', lsShSp4: '',
             lsShMg1: 0, lsShMg2: 0, lsShMg3: 0, lsShMg4: 0, lsShMg5: 0, lsShMg6: 0, lsShMg7: 0, lsShMg8: 0, lsShMg9: 0, lsShMg10: 0, lsShMg11: 0, lsShMg12: 0, lsShMg13: 0, lsShMg14: 0,
             lsSbType: this.state.lsSbType || 'home', lsSbPay: this.state.lsSbPay || 'paid', lsSbPublic: '', lsSbConsent: '', lsSbWhole: '', lsSbAnnex: 'on', lsSbStName: '', lsSbStId: '', lsSbStAddr: '', lsSbStTel: '', lsSbOrigFrom: '', lsSbOrigTo: '', lsSbOrigDep: 0, lsSbOrigRent: 0, lsSbMg: 0,
+            lsRnTitle: this.state.lsRnTitle || 'renew', lsRnBld: this.state.lsRnBld || 'home', lsRnWay: this.state.lsRnWay || 'agree', lsRnKeep: 'on',
+            lsRnOldDate: '', lsRnOldFrom: '', lsRnOldTo: '', lsRnOldDep: 0, lsRnOldRent: 0, lsRnFrom: '', lsRnTo: '', lsRnDep: 0, lsRnRent: 0, lsRnRentDay: '', lsRnPayDate: '',
           });
         } else if (this.cfg.variant === 'contentproof') {
           this._cpCleared = true; this._cpKeep = {};   // 비운 뒤 종류를 바꿔도 새 종류 예시(층간소음 기록 등)를 채우지 않는다
@@ -1360,7 +1366,7 @@
     pickVal: function (id, v) {
       this.markInput();
       if (this._reqWarned) for (var rq in this._reqWarned) { if (rq.split('|').indexOf(id) >= 0) { delete this._reqWarned[rq]; var rqe = document.getElementById('f-' + rq.split('|')[0]); if (rqe) rqe.classList.remove('need'); } }   // 칩으로 필수 칸(고소장 죄명 등)을 채우면 빨간 표시를 지운다
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'flRel' || id === 'flAgree' || id === 'dnBranch' || id === 'dnVia' || id === 'dnApply' || id === 'tkPrice' || id === 'tkCheck' || id === 'nbPrice' || id === 'nbVat' || id === 'lcMort' || id === 'lcAgent' || id === 'ciSplit' || id === 'tkHidden' || id === 'tkFromSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || id === 'rfParent' || id === 'cmSign' || id === 'cmAtt' || id === 'cmPick' || id === 'crPart' || id === 'crAgent' || id === 'pvNotice' || id === 'pvSens' || id === 'pvShare' || id === 'pvAd' || id === 'pvChild' || /^cp[DO][1-5]S$/.test(id) || /^mnA[1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'flRel' || id === 'flAgree' || id === 'dnBranch' || id === 'dnVia' || id === 'dnApply' || id === 'tkPrice' || id === 'tkCheck' || id === 'nbPrice' || id === 'nbVat' || id === 'lcMort' || id === 'lcAgent' || id === 'ciSplit' || id === 'tkHidden' || id === 'tkFromSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || id === 'rfParent' || id === 'cmSign' || id === 'cmAtt' || id === 'cmPick' || id === 'crPart' || id === 'crAgent' || id === 'lsRnKeep' || id === 'pvNotice' || id === 'pvSens' || id === 'pvShare' || id === 'pvAd' || id === 'pvChild' || /^cp[DO][1-5]S$/.test(id) || /^mnA[1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
       if (id === 'lcCrType' || id === 'lcDbType') this.lcTypeSample(id, v);
       if (id === 'pvEx') { this.pvPreset(v); return; }   // 12/21 개인정보 동의서 상황 예시
       if (this.cfg && this.cfg.variant === 'privacy') (this._pvTouched || (this._pvTouched = {}))[id] = 1;
@@ -1843,6 +1849,43 @@
     },
     LS_SB: ['lsSbType', 'lsSbPay', 'lsSbPublic', 'lsSbConsent', 'lsSbWhole', 'lsSbAnnex', 'lsSbStName', 'lsSbStId', 'lsSbStAddr', 'lsSbStTel', 'lsSbOrigFrom', 'lsSbOrigTo', 'lsSbOrigDep', 'lsSbOrigRent', 'lsSbMg'],
     LS_SH: ['lsShBiz', 'lsShRegion', 'lsShVat', 'lsShMgDirect', 'lsShSp1', 'lsShSp2', 'lsShSp3', 'lsShSp4', 'lsShMg1', 'lsShMg2', 'lsShMg3', 'lsShMg4', 'lsShMg5', 'lsShMg6', 'lsShMg7', 'lsShMg8', 'lsShMg9', 'lsShMg10', 'lsShMg11', 'lsShMg12', 'lsShMg13', 'lsShMg14'],
+    LS_RN: ['lsRnTitle', 'lsRnBld', 'lsRnOldDate', 'lsRnOldFrom', 'lsRnOldTo', 'lsRnOldDep', 'lsRnOldRent', 'lsRnWay', 'lsRnKeep', 'lsRnFrom', 'lsRnTo', 'lsRnDep', 'lsRnRent', 'lsRnRentDay', 'lsRnPayDate'],   // 12/23 연장·갱신 칸
+    // 12/23 임대차 연장·갱신 계약서: 갱신 방식 안내, 증감액·5% 상한·기간 경고, 갱신 뒤 할 일
+    syncRenew: function (st, T, show, N, won) {
+      var c = F.docRender.lsRnCalc(st), shop = c.shop, ok = /^\d{4}-\d{2}-\d{2}$/;
+      T('lsRnWayHelp', c.right
+        ? (shop ? '임차인이 기간이 끝나기 6개월 전부터 1개월 전까지 갱신을 요구하면, 임대인은 3기 차임 연체 같은 정당한 사유 없이 거절하지 못합니다. 처음 계약부터 합쳐 10년까지 쓸 수 있고, 보증금·차임은 5%를 넘겨 올릴 수 없습니다(상가건물 임대차보호법 제10조, 제11조, 시행령 제4조). 환산보증금이 지역 기준을 넘는 상가는 5% 상한 대신 주변 시세 등을 고려해 증감을 청구할 수 있습니다(제10조의2).'
+          : '임차인이 기간이 끝나기 6개월 전부터 2개월 전까지 갱신을 요구한 경우입니다. 갱신요구권은 한 번만 쓸 수 있고, 갱신된 기간은 2년으로 보며, 보증금·차임은 5%를 넘겨 올릴 수 없습니다(주택임대차보호법 제6조의3, 제7조. 시·도 조례로 더 낮게 정한 지역은 그 비율). 갱신된 뒤에도 임차인은 언제든 해지를 통지할 수 있고, 통지가 도착하고 3개월 뒤 끝납니다(제6조의3 제4항).')
+        : '서로 합의해 다시 계약하는 경우입니다. 합의로 정하는 금액에는 5% 상한이 적용되지 않고(대법원 2002. 6. 28. 선고 2002다23482 판결), ' + (shop ? '갱신요구권을 쓴 것이 아니므로 임차인은 처음 계약부터 합쳐 10년이 될 때까지 갱신요구권을 그대로 쓸 수 있습니다. ' : '갱신요구권을 쓴 것이 아니므로 임차인은 다음 만기에 갱신요구권을 한 번 쓸 수 있습니다(국토교통부 주택임대차보호법 해설). ') + '아무 말 없이 기간이 지나면 계약서를 쓰지 않아도 같은 조건으로 ' + (shop ? '1년' : '2년') + ' 갱신됩니다(' + (shop ? '상가건물 임대차보호법 제10조 제4항' : '주택임대차보호법 제6조') + ').');
+      show('lsRnKeepBox', !c.right);
+      show('lsRnDayBox', c.nr > 0);
+      show('lsRnPayBox', c.dd !== 0 && (c.od > 0 || c.nd > 0));
+      var pl = document.querySelector('label[for="f-lsRnPayDate"]'); if (pl) pl.textContent = c.dd > 0 ? '증액분 지급일' : '감액분 돌려줄 날';
+      var calc = [];
+      if (c.od || c.nd) calc.push('보증금 ' + (c.dd === 0 ? '변동 없음' : (c.dd > 0 ? '증액 ' : '감액 ') + won(Math.abs(c.dd)) + (c.od ? ' (' + (c.dd > 0 ? '+' : '-') + (Math.abs(c.dd) / c.od * 100).toFixed(2).replace(/\.?0+$/, '') + '%)' : '')));
+      if (c.rentOn) calc.push('월 차임 ' + (c.dr === 0 ? '변동 없음' : (c.dr > 0 ? '증액 ' : '감액 ') + won(Math.abs(c.dr)) + (c.orr ? ' (' + (c.dr > 0 ? '+' : '-') + (Math.abs(c.dr) / c.orr * 100).toFixed(2).replace(/\.?0+$/, '') + '%)' : '')));
+      if (c.fromAuto) calc.push('갱신 시작일 ' + c.from.split('-').map(Number).join('. ') + '. (기존 종료일 다음 날)');
+      T('lsRnCalc', calc.join(' · '));
+      var w = '';
+      if (ok.test(st.lsRnOldFrom || '') && ok.test(st.lsRnOldTo || '') && st.lsRnOldTo <= st.lsRnOldFrom) w = '기존 계약 종료일이 시작일과 같거나 앞입니다. 날짜를 확인하세요.';
+      else if (ok.test(c.from || '') && ok.test(c.to || '') && c.to <= c.from) w = '갱신 종료일이 갱신 시작일과 같거나 앞입니다. 날짜를 확인하세요.';
+      else if (ok.test(st.lsRnOldTo || '') && ok.test(st.lsRnFrom || '') && st.lsRnFrom <= st.lsRnOldTo) w = '갱신 시작일이 기존 계약 종료일과 겹칩니다. 보통 기존 종료일 다음 날부터 시작합니다.';
+      else if (c.conv) w = shop ? '보증금 일부를 월세로 바꾸는 경우입니다. 바꾸는 금액에 연 12%와 "한국은행 기준금리 × 4.5배" 중 낮은 비율을 곱한 1년치 금액을 12로 나눈 월세까지만 받을 수 있습니다(상가건물 임대차보호법 제12조, 시행령 제5조).'
+        : '보증금 일부를 월세로 바꾸는 경우입니다. 바꾸는 금액에 연 10%와 "한국은행 기준금리 + 연 2%" 중 낮은 비율을 곱한 1년치 금액을 12로 나눈 월세까지만 받을 수 있습니다(주택임대차보호법 제7조의2, 시행령 제9조).';
+      else if (c.overD) w = '보증금이 기존보다 5% 넘게 올랐습니다(기존 ' + won(c.od) + ', 5% 상한 ' + won(c.capD) + '). 갱신요구권으로 갱신할 때는 5%를 넘겨 올릴 수 없습니다(' + (shop ? '상가건물 임대차보호법 제11조, 시행령 제4조. 환산보증금이 지역 기준을 넘는 상가는 제외' : '주택임대차보호법 제7조 제2항') + ').';
+      else if (c.overR) w = '월 차임이 기존보다 5% 넘게 올랐습니다(기존 ' + won(c.orr) + ', 5% 상한 ' + won(c.capR) + '). 갱신요구권으로 갱신할 때는 5%를 넘겨 올릴 수 없습니다(' + (shop ? '상가건물 임대차보호법 제11조, 시행령 제4조. 환산보증금이 지역 기준을 넘는 상가는 제외' : '주택임대차보호법 제7조 제2항') + ').';
+      T('lsRnWarn', w);
+      var li = function (b, t) { return '<li><b>' + b + '</b> ' + t + '</li>'; }, af = [];
+      if (c.dd > 0) af.push(li('확정일자 다시 받기', '보증금을 올렸으면 이 갱신 계약서로 확정일자를 새로 받으세요. 늘어난 보증금은 새 확정일자를 받은 날부터 우선변제를 받습니다' + (shop ? '(상가는 관할 세무서).' : '(주민센터나 인터넷등기소).')));
+      if (!shop) {
+        var big = c.nd > 60000000 || c.nr > 300000 || c.od > 60000000 || c.orr > 300000;
+        if (c.dd !== 0 || c.dr !== 0) af.push(li('임대차 신고', big ? '보증금이나 월세가 바뀐 갱신은 보증금 6천만원 또는 월세 30만원을 넘으면 계약일부터 30일 안에 신고해야 합니다(부동산 거래신고법 제6조의2, 시행령 제4조의3). 이미 신고한 계약의 금액만 바꾼 경우는 변경 신고입니다. 신고 지역은 특별자치시·특별자치도·시·자치구와 광역시·경기도의 군입니다.' : '보증금 6천만원과 월세 30만원을 넘지 않으면 신고 대상이 아닙니다.'));
+        else af.push(li('임대차 신고', '보증금과 월세는 그대로 두고 기간만 늘리는 갱신은 신고하지 않아도 됩니다(부동산 거래신고법 시행령 제4조의3).'));
+        af.push(li('대출·보증보험', '전세대출이나 전세보증금 반환보증을 연장할 때 은행·보증기관이 갱신 계약서를 내라고 하는 경우가 많습니다. 만기 전에 미리 확인하세요.'));
+      }
+      af.push(li('기존 계약서 함께 보관', '이 계약서는 바뀐 것만 적고 나머지는 기존 계약을 따르므로, 기존 계약서와 함께 보관하세요.'));
+      T('lsRnAfter', af.join(''));
+    },
     // 12/11 농지 임대차 칸(묶음 보관·값 채우기에 같이 쓴다)
     LS_FM: ['lsFmWhy', 'lsFmAddr', 'lsFmLot', 'lsFmJimok', 'lsFmArea', 'lsFmPart', 'lsFmPartArea', 'lsFmTree', 'lsFmFac', 'lsFmHut', 'lsFmLong', 'lsFmPay', 'lsFmRent', 'lsFmGoods', 'lsFmPayDay', 'lsFmFrom', 'lsFmTo'],
     // 12/09 임대차계약서: 고른 것에 맞춰 칸을 보이고 숨기며, 잔금 자동 계산·신고 대상·갱신 5%·기간 안내
@@ -1855,6 +1898,7 @@
       if (this.cfg.lsKind === 'farm') { this.syncFarm(st, T, show); return; }
       if (this.cfg.lsKind === 'shop') { this.syncShop(st, T, show, N, won); return; }
       if (this.cfg.lsKind === 'sub') { this.syncSub(st, T, show, N, won); return; }
+      if (this.cfg.lsKind === 'renew') { this.syncRenew(st, T, show, N, won); return; }
       if (this.cfg.lsKind === 'free') {   // 무상: 반환일이 사용 시작일보다 앞이면 경고(12/09 재검증)
         var fm = st.lsMoveIn, fe = st.lsEnd, ok = /^\d{4}-\d{2}-\d{2}$/;
         T('lsPeriodWarn', ok.test(fm || '') && ok.test(fe || '') && fe <= fm ? '반환일이 사용 시작일과 같거나 앞입니다. 날짜를 확인하세요.' : '');
