@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">알리는 표 하나와 동의 칸 세 개</text>
+<text x="340" y="68" font-size="12" font-weight="400" fill="#6b7280" text-anchor="middle">개인정보 보호법 제22조 제1항: 동의 사항을 구분해 알리고 받습니다</text>
+<rect x="190" y="86" width="300" height="38" rx="10" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/><text x="340" y="110" font-size="14" font-weight="800" fill="#6b7280" text-anchor="middle">위 내용에 모두 동의합니다 □</text>
+<path d="M340 128 L340 146" stroke="#9ca3af" stroke-width="2"/><path d="M334 140 L340 148 L346 140" fill="none" stroke="#9ca3af" stroke-width="2"/>
+<rect x="30" y="156" width="300" height="106" rx="12" fill="#ffffff" stroke="#c7cef5" stroke-width="1.5"/><text x="48" y="184" font-size="15" font-weight="800" fill="#4338ca" text-anchor="start">동의 없이 처리하는 항목</text>
+<text x="312" y="184" font-size="11" font-weight="600" fill="#6b7280" text-anchor="end">제15조 제1항 제4호</text>
+<text x="48" y="210" font-size="12.5" font-weight="700" fill="#1a1a2e" text-anchor="start">참가 확인·당일 안내·당첨 연락</text>
+<text x="48" y="236" font-size="12" font-weight="600" fill="#4b5563" text-anchor="start">동의 칸 없이 알리기만 합니다</text>
+<rect x="350" y="156" width="300" height="106" rx="12" fill="#ffffff" stroke="#c7cef5" stroke-width="1.5"/><text x="368" y="184" font-size="15" font-weight="800" fill="#4338ca" text-anchor="start">선택 동의 항목</text>
+<text x="632" y="184" font-size="11" font-weight="600" fill="#6b7280" text-anchor="end">제16조 제3항</text>
+<text x="368" y="210" font-size="12.5" font-weight="700" fill="#1a1a2e" text-anchor="start">당첨 시 사인본 경품 택배 발송</text>
+<text x="368" y="236" font-size="12" font-weight="600" fill="#4b5563" text-anchor="start">거부하면: 당첨 시 책방에서 받아 가기</text>
+<text x="368" y="254" font-size="11.5" font-weight="600" fill="#6b7280" text-anchor="start">□ 동의함　□ 동의하지 않음</text>
+<rect x="30" y="276" width="300" height="106" rx="12" fill="#ffffff" stroke="#c7cef5" stroke-width="1.5"/><text x="48" y="304" font-size="15" font-weight="800" fill="#4338ca" text-anchor="start">제3자 제공</text>
+<text x="312" y="304" font-size="11" font-weight="600" fill="#6b7280" text-anchor="end">제17조 제2항</text>
+<text x="48" y="330" font-size="12.5" font-weight="700" fill="#1a1a2e" text-anchor="start">○○출판사, 당첨자 사인본 경품 발송</text>
+<text x="48" y="356" font-size="12" font-weight="600" fill="#4b5563" text-anchor="start">거부하면: 책방이 받아서 직접 보내 드림</text>
+<text x="48" y="374" font-size="11.5" font-weight="600" fill="#6b7280" text-anchor="start">□ 동의함　□ 동의하지 않음</text>
+<rect x="350" y="276" width="300" height="106" rx="12" fill="#ffffff" stroke="#c7cef5" stroke-width="1.5"/><text x="368" y="304" font-size="15" font-weight="800" fill="#4338ca" text-anchor="start">홍보·광고 연락</text>
+<text x="632" y="304" font-size="11" font-weight="600" fill="#6b7280" text-anchor="end">제22조 제1항 제7호·제5항</text>
+<text x="368" y="330" font-size="12.5" font-weight="700" fill="#1a1a2e" text-anchor="start">○○책방의 행사·상품·서비스 안내 등 홍보</text>
+<text x="368" y="356" font-size="12" font-weight="600" fill="#4b5563" text-anchor="start">거부해도 신청은 받습니다</text>
+<text x="368" y="374" font-size="11.5" font-weight="600" fill="#6b7280" text-anchor="start">□ 동의함　□ 동의하지 않음</text>
+<text x="340" y="410" font-size="12" font-weight="700" fill="#4b5563" text-anchor="middle">문자 광고는 정보통신망법 제50조의 사전 동의도 필요 (밤 9시~아침 8시는 따로)</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

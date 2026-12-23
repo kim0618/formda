@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="440" viewBox="0 0 680 440" font-family="Pretendard, 'Noto Sans KR', sans-serif"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#eef2ff"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs><rect width="680" height="440" fill="url(#bg)"/>
+<circle cx="646" cy="406" r="90" fill="#4f46e5" opacity="0.05"/>
+<text x="340" y="44" font-size="20" font-weight="800" fill="#1a1a2e" text-anchor="middle">개인정보 수집 이용 및 제3자 제공 동의서 예시</text>
+<text x="340" y="68" font-size="12" font-weight="400" fill="#6b7280" text-anchor="middle">○○책방 북토크 신청서, 12월 17일</text>
+<rect x="30" y="84" width="620" height="316" rx="12" fill="#ffffff" stroke="#c7cef5" stroke-width="1.5"/>
+<text x="46" y="110" font-size="11.5" font-weight="800" fill="#4338ca" text-anchor="start">받는 곳</text>
+<text x="236" y="110" font-size="12.5" font-weight="600" fill="#1a1a2e" text-anchor="start">○○책방</text>
+<line x1="46" y1="120" x2="634" y2="120" stroke="#eef2ff" stroke-width="1"/>
+<text x="46" y="139" font-size="11.5" font-weight="800" fill="#4338ca" text-anchor="start">무엇에 필요한가요</text>
+<text x="236" y="139" font-size="12.5" font-weight="600" fill="#1a1a2e" text-anchor="start">12월 27일 작가 북토크 참가 신청과 운영</text>
+<line x1="46" y1="149" x2="634" y2="149" stroke="#eef2ff" stroke-width="1"/>
+<text x="46" y="168" font-size="11.5" font-weight="800" fill="#4338ca" text-anchor="start">무엇에 꼭 필요한가요</text>
+<text x="236" y="168" font-size="12.5" font-weight="600" fill="#1a1a2e" text-anchor="start">북토크 참가 신청 처리</text>
+<line x1="46" y1="178" x2="634" y2="178" stroke="#eef2ff" stroke-width="1"/>
+<text x="46" y="197" font-size="11.5" font-weight="800" fill="#4338ca" text-anchor="start">동의 없이 처리하는 항목</text>
+<text x="236" y="197" font-size="12.5" font-weight="600" fill="#1a1a2e" text-anchor="start">참가 확인·당일 안내·당첨 연락 / 이름, 휴대전화번호 /</text>
+<text x="236" y="216" font-size="12.5" font-weight="600" fill="#1a1a2e" text-anchor="start">북토크 종료 후 1개월</text>
+<line x1="46" y1="226" x2="634" y2="226" stroke="#eef2ff" stroke-width="1"/>
+<text x="46" y="245" font-size="11.5" font-weight="800" fill="#4338ca" text-anchor="start">선택 동의 항목</text>
+<text x="236" y="245" font-size="12.5" font-weight="600" fill="#1a1a2e" text-anchor="start">당첨 시 사인본 경품 택배 발송 / 주소 / 경품 발송 후 1개월</text>
+<line x1="46" y1="255" x2="634" y2="255" stroke="#eef2ff" stroke-width="1"/>
+<text x="46" y="274" font-size="11.5" font-weight="800" fill="#4338ca" text-anchor="start">제3자 제공</text>
+<text x="236" y="274" font-size="12.5" font-weight="600" fill="#1a1a2e" text-anchor="start">○○출판사 / 당첨자 사인본 경품 발송 /</text>
+<text x="236" y="293" font-size="12.5" font-weight="600" fill="#1a1a2e" text-anchor="start">이름, 휴대전화번호, 주소 / 경품 발송 후 1개월</text>
+<line x1="46" y1="303" x2="634" y2="303" stroke="#eef2ff" stroke-width="1"/>
+<text x="46" y="322" font-size="11.5" font-weight="800" fill="#4338ca" text-anchor="start">동의하지 않으면 어떻게 되나요</text>
+<text x="236" y="322" font-size="12.5" font-weight="600" fill="#1a1a2e" text-anchor="start">당첨 경품은 책방이 받아서 직접 보내 드립니다</text>
+<line x1="46" y1="332" x2="634" y2="332" stroke="#eef2ff" stroke-width="1"/>
+<text x="46" y="351" font-size="11.5" font-weight="800" fill="#4338ca" text-anchor="start">홍보·광고 연락</text>
+<text x="236" y="351" font-size="12.5" font-weight="600" fill="#1a1a2e" text-anchor="start">이름, 휴대전화번호 / 동의를 철회할 때까지</text>
+<line x1="46" y1="361" x2="634" y2="361" stroke="#eef2ff" stroke-width="1"/>
+<text x="46" y="380" font-size="11.5" font-weight="800" fill="#4338ca" text-anchor="start">문의·동의 철회 연락처</text>
+<text x="236" y="380" font-size="12.5" font-weight="600" fill="#1a1a2e" text-anchor="start">○○책방 계산대 02-000-0000</text>
+<line x1="46" y1="390" x2="634" y2="390" stroke="#eef2ff" stroke-width="1"/>
+<text x="340" y="418" font-size="12" font-weight="700" fill="#4b5563" text-anchor="middle">동의함 / 동의하지 않음과 날짜는 비워 둔 채 인쇄</text>
+<text x="650" y="426" font-size="10.5" fill="#9ca3af" text-anchor="end">폼다 · formda.kr</text>
+</svg>

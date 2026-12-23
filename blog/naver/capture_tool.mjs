@@ -20,7 +20,7 @@ const adText = await p.locator('div.editor').first().evaluate(e => {
   const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n, hit = '';
   while ((n = w.nextNode()) && !hit) {
     const el = n.parentElement;
-    if (el.closest('textarea, .doc-pages') || !el.getClientRects().length) continue;   // 예시 글·숨긴 요소 제외
+    if (el.closest('textarea, .doc-pages, .form-sec') || !el.getClientRects().length) continue;   // 예시 글·숨긴 요소·입력 칸 묶음(12/23 개인정보 동의서 "홍보·광고 연락" 칩) 제외
     hit = (n.textContent.match(/광고|수수료|쿠폰/) || [''])[0];
   }
   return hit;
