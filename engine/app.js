@@ -75,6 +75,7 @@
     // 12/17 인수증 종류에만 있는 칸
     YB_KEYS: ['ybRel', 'ybHome', 'ybC1Name', 'ybC1Birth', 'ybC2Name', 'ybC2Birth', 'ybF', 'ybM', 'ybG', 'ybPj1', 'ybPj2', 'ybPj3', 'ybPj4', 'ybPj5', 'ybPc11', 'ybPc12', 'ybPc15', 'ybDue', 'ybNo', 'ybNoDeny', 'ybNoNone', 'ybNoEtc', 'ybWho', 'ybAgName', 'ybAgRel'],   // 12/22 연장보육 신청 사유서
     FL_KEYS: ['flNo', 'flFrom', 'flTo', 'flRel', 'flRelEtc', 'flCType', 'flCName', 'flCBirth', 'flCRel', 'flCTel', 'flReason', 'flAgree', 'flBranch'],   // 12/22 무상거주 사실확인서
+    MY_KEYS: ['myCourt', 'myCase', 'myProp', 'myTnName', 'myTnAddr', 'myDay', 'myJoint', 'myB2Name', 'myB2Addr', 'myB2Tel', 'myExtra', 'myKey', 'myLeft', 'myBill'],   // 12/24 명도확인서
     DN_KEYS: ['dnDonorType', 'dnDonor', 'dnDonorId', 'dnDonorAddr', 'dnOrg', 'dnOrgNo', 'dnOrgAddr', 'dnLaw', 'dnLawEtc', 'dnBranch', 'dnBrName', 'dnBrNo', 'dnBrAddr', 'dnVia', 'dnViaName', 'dnViaNo', 'dnViaAddr', 'dnCode', 'dnType', 'dnYear', 'dnRecv', 'dnApply'],
     CR_KEYS: ['crTitle', 'crAmt', 'crDate', 'crWhy', 'crWhyEtc', 'crItem', 'crPeriod', 'crGross', 'crDed', 'crHow', 'crCash', 'crPart', 'crTotal', 'crPrev', 'crPName', 'crPTel', 'crPAddr', 'crName', 'crBirth', 'crTel', 'crAddr', 'crAgent', 'crAgName', 'crAgRel'],   // 12/23 현금수령증
     TK_KEYS: ['tkWhat', 'tkFromName', 'tkFromTel', 'tkToName', 'tkToDept', 'tkToTel', 'tkPlace', 'tkRef', 'tkCarNo', 'tkCarModel', 'tkCarKm', 'tkCarFuel', 'tkPrice', 'tkCheck', 'tkIssue', 'tkHidden', 'tkFromSign'],
@@ -319,6 +320,12 @@
         if (wasFl && !this.cfg.flKind) { this._flKeep = {}; this.FL_KEYS.forEach(function (k) { this._flKeep[k] = cur[k]; }, this); }
         if (this.cfg.flKind && this._flKeep) this.FL_KEYS.forEach(function (k) { if (this._flKeep[k] !== undefined) next[k] = this._flKeep[k]; }, this);
         else if (this.cfg.flKind && (this._wsCleared || next.name !== ws.name)) this.FL_KEYS.forEach(function (k) { if (k !== 'flCType') next[k] = ''; });   // 12/22 재검증: 예시 확인자(김영수)가 사용자 이름 옆에 붙던 문제
+        // 12/24 명도확인서: 이 종류에만 있는 칸(사건·임차인·공동 매수인·인도 내용)은 떠날 때 보관했다가 돌아오면 되살린다.
+        // 비우고 왔거나 이름(매수인)을 바꿔 왔으면 예시 사건·임차인을 붙이지 않는다
+        var wasMy = !!(((this.kindOf(prevKindId) || {}).doc) || {}).myKind;
+        if (wasMy && !this.cfg.myKind) { this._myKeep = {}; this.MY_KEYS.forEach(function (k) { this._myKeep[k] = cur[k]; }, this); }
+        if (this.cfg.myKind && this._myKeep) this.MY_KEYS.forEach(function (k) { if (this._myKeep[k] !== undefined) next[k] = this._myKeep[k]; }, this);
+        else if (this.cfg.myKind && (this._wsCleared || next.name !== ws.name)) this.MY_KEYS.forEach(function (k) { next[k] = ''; });
         // 경위서 ↔ 사고경위서(12/09 재검증): 직접 쓴(또는 비운) 경위를 옮겨 왔으면 새 종류 예시의 장소·원인·조치·첨부와
         // 사고경위서 예시(차량·관련자·피해·재발 방지)를 붙이지 않는다(지게차 경위에 주차장 접촉사고 원인이 붙던 문제)
         var accSw = !!this.cfg.accKind !== !!(((this.kindOf(prevKindId) || {}).doc || {}).accKind);
@@ -850,6 +857,7 @@
       // 12/03 진술서 도구 사실확인서 종류 칸(해당 입력칸 없으면 무시). 종류를 바꿀 때 이전 값이 남지 않게 빈 값도 넣는다
       if (this.cfg && this.cfg.factKind) ['fcId', 'fcTgtName', 'fcTgtBirth', 'fcPurpose'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
       if (this.cfg && this.cfg.flKind) this.FL_KEYS.forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);   // 12/22 무상거주 사실확인서
+      if (this.cfg && this.cfg.myKind) this.MY_KEYS.forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);   // 12/24 명도확인서
       if (this.cfg && this.cfg.ybKind) this.YB_KEYS.forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);   // 12/22 연장보육 신청 사유서
       // 12/09 경위서 도구 사고경위서 종류 칸(해당 입력칸 없으면 무시)
       if (this.cfg && this.cfg.accKind) this.AC_KEYS.forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
@@ -963,7 +971,7 @@
       this._tpCleared = false; this._tpKeep = {};   // 체험학습도 같다
       this._mnCleared = false; this._mnUser = false; this._mnKeep = {};   // 회의록도 같다
       this._rfCleared = false;   // 반성문도 같다
-      this._wsCleared = false; this._flKeep = null;   // 12/22 진술서 도구(무상거주 사실확인서)도 같다
+      this._wsCleared = false; this._flKeep = null; this._myKeep = null;   // 12/22 진술서 도구(무상거주 사실확인서·12/24 명도확인서)도 같다
       this._ybCleared = false; this._ybKeep = null;   // 12/22 사유서 도구(연장보육 신청 사유서)도 같다
       this._pvCleared = false; this._pvTouched = {};   // 개인정보 동의서도 같다
       this._cpCleared = false; this._cpKeep = {};   // 내용증명 일반·층간소음도 같다
@@ -1182,7 +1190,7 @@
           });
         } else if (this.cfg.variant === 'incident') {
           this._wsCleared = true;   // 12/22 진술서 도구: 비운 뒤 무상거주 사실확인서로 가도 예시 확인자를 채우지 않는다
-          this._flKeep = null;   // 12/22 지운 뒤 무상거주 사실확인서로 가면 보관해 둔 칸이 되살아나지 않게
+          this._flKeep = null; this._myKeep = null;   // 12/22 지운 뒤 무상거주 사실확인서(12/24 명도확인서)로 가면 보관해 둔 칸이 되살아나지 않게
           this._ybCleared = true; this._ybKeep = null;   // 12/22 사유서 도구: 비운 뒤 연장보육 신청 사유서로 가도 예시 아동·사유를 채우지 않는다
           this._acKeep = null;   // 경위서에서 지웠는데 사고경위서로 가면 보관해 둔 예시 차량·관련자가 되살아나지 않게(12/09 재검증)
           this.applyState({
@@ -1193,6 +1201,8 @@
             acR3: '', acN3: '', acC3: '', acH3: '', acDmg: '', acPrev: '', acChk: '', acChkName: '',
             // 12/22 무상거주 사실확인서: 적는 칸과 관계·동의 표시는 비우고, 확인자 구분(소유자·전월세 계약자)은 지금 고른 그대로
             flNo: '', flFrom: '', flTo: '', flRel: '', flRelEtc: '', flCType: this.state.flCType || 'owner', flCName: '', flCBirth: '', flCRel: '', flCTel: '', flReason: '', flAgree: '', flBranch: '',
+            // 12/24 명도확인서: 적는 칸은 비우고, 공동 매수인·인도 내용 칸을 켠 것은 지금 그대로
+            myCourt: '', myCase: '', myProp: '', myTnName: '', myTnAddr: '', myDay: '', myJoint: this.state.myJoint || '', myB2Name: '', myB2Addr: '', myB2Tel: '', myExtra: this.state.myExtra || '', myKey: '', myLeft: '', myBill: '',
             // 12/22 연장보육 신청 사유서: 적는 칸과 사유 표시는 비우고, 서명 구분(본인·대리)은 지금 고른 그대로
             ybRel: '', ybHome: '', ybC1Name: '', ybC1Birth: '', ybC2Name: '', ybC2Birth: '', ybF: '', ybM: '', ybG: '', ybPj1: '', ybPj2: '', ybPj3: '', ybPj4: '', ybPj5: '', ybPc11: '', ybPc12: '', ybPc15: '',
             ybDue: '', ybNo: '', ybNoDeny: '', ybNoNone: '', ybNoEtc: '', ybWho: this.state.ybWho || 'self', ybAgName: '', ybAgRel: '',
@@ -1363,10 +1373,15 @@
     onCheck: function (key, checked) { this.markInput(); this.state[key] = !!checked; this.renderDoc(); },
 
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
+    // 12/24 명도확인서: 명도일이 작성일보다 뒤면(아직 안 넘겨받았는데 쓰는 경우) 경고
+    myWarn: function () {
+      var w = document.getElementById('myDayWarn'), st = this.state; if (!w) return;
+      w.style.display = /^\d{4}-\d{2}-\d{2}$/.test(String(st.myDay || '')) && /^\d{4}-\d{2}-\d{2}$/.test(String(st.date || '')) && st.myDay > st.date ? '' : 'none';
+    },
     pickVal: function (id, v) {
       this.markInput();
       if (this._reqWarned) for (var rq in this._reqWarned) { if (rq.split('|').indexOf(id) >= 0) { delete this._reqWarned[rq]; var rqe = document.getElementById('f-' + rq.split('|')[0]); if (rqe) rqe.classList.remove('need'); } }   // 칩으로 필수 칸(고소장 죄명 등)을 채우면 빨간 표시를 지운다
-      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'flRel' || id === 'flAgree' || id === 'dnBranch' || id === 'dnVia' || id === 'dnApply' || id === 'tkPrice' || id === 'tkCheck' || id === 'nbPrice' || id === 'nbVat' || id === 'lcMort' || id === 'lcAgent' || id === 'ciSplit' || id === 'tkHidden' || id === 'tkFromSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || id === 'rfParent' || id === 'cmSign' || id === 'cmAtt' || id === 'cmPick' || id === 'crPart' || id === 'crAgent' || id === 'lsRnKeep' || id === 'pvNotice' || id === 'pvSens' || id === 'pvShare' || id === 'pvAd' || id === 'pvChild' || /^cp[DO][1-5]S$/.test(id) || /^mnA[1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
+      if ((id === 'contractType' || id === 'rsAck' || id === 'hcReason' || id === 'noPayAfter' || id === 'prCorp' || id === 'regSub' || id === 'mdOff' || id === 'nhis' || id === 'empTypeEn' || id === 'dvChild' || id === 'dvExec' || id === 'dvNoInterf' || id === 'dvPen' || id === 'npMinor' || id === 'crNoPunish' || id === 'crCivil' || id === 'crReserve' || id === 'crInsDirect' || id === 'crNonPros' || id === 'crInsRel' || id === 'pRestWaive' || id === 'pmBudget' || id === 'ptList' || id === 'depMethod' || id === 'kpOwnSign' || id === 'flRel' || id === 'flAgree' || id === 'myJoint' || id === 'myExtra' || id === 'dnBranch' || id === 'dnVia' || id === 'dnApply' || id === 'tkPrice' || id === 'tkCheck' || id === 'nbPrice' || id === 'nbVat' || id === 'lcMort' || id === 'lcAgent' || id === 'ciSplit' || id === 'tkHidden' || id === 'tkFromSign' || id === 'fiParent' || id === 'acType' || id === 'acChk' || id === 'cpCivil' || id === 'lsFmLong' || id === 'pcTwo' || id === 'pcAtt' || id === 'pcUse' || id === 'tpAbroad' || id === 'tpType' || id === 'tpCall' || id === 'tpOath' || id === 'tpApprove' || id === 'tpBlank' || id === 'rfParent' || id === 'cmSign' || id === 'cmAtt' || id === 'cmPick' || id === 'crPart' || id === 'crAgent' || id === 'lsRnKeep' || id === 'pvNotice' || id === 'pvSens' || id === 'pvShare' || id === 'pvAd' || id === 'pvChild' || /^cp[DO][1-5]S$/.test(id) || /^mnA[1-5]S$/.test(id)) && this.state[id] === v) v = '';   // 다시 누르면 해제
       if (id === 'lcCrType' || id === 'lcDbType') this.lcTypeSample(id, v);
       if (id === 'pvEx') { this.pvPreset(v); return; }   // 12/21 개인정보 동의서 상황 예시
       if (this.cfg && this.cfg.variant === 'privacy') (this._pvTouched || (this._pvTouched = {}))[id] = 1;
@@ -2083,6 +2098,12 @@
           : '건물 소유자가 동의하면 공단 담당자가 건축물대장·등기부등본을 전산으로 확인하므로 서류를 따로 내지 않아도 됩니다(「전자정부법」 제36조, 서식 제출서류 ②). 동의 칸에도 건물주가 직접 서명하거나 도장을 찍습니다. 고르지 않으면 빈칸으로 남습니다.';
         if (fh) fh.innerHTML = st.flCType === 'tenant' ? '전세·월세로 사는 사람이 그 집에 무상으로 살게 해 준 경우입니다. <b>확정일자가 있는 전월세계약서</b>를 함께 내고, 계약서의 주소가 무상거주자의 주소와 같아야 합니다(서식 제출서류 ④).'
           : '집주인이 무상으로 살게 해 준 경우입니다. 건축물대장·등기부등본의 주소가 무상거주자의 주소와 같아야 하고, 건물주가 아래 행정정보 공동이용에 동의하면 이 서류는 내지 않아도 됩니다(서식 제출서류 ②).';
+      }
+      // 12/24 명도확인서: 공동 매수인·인도 내용 칸 열고 닫기, 명도일이 작성일보다 뒤면 경고
+      if (this.cfg && this.cfg.myKind && document.getElementById('myJointBox')) {
+        document.getElementById('myJointBox').style.display = st.myJoint === 'on' ? '' : 'none';
+        var mxb = document.getElementById('myExtraBox'); if (mxb) mxb.style.display = st.myExtra === 'on' ? '' : 'none';
+        this.myWarn();
       }
       // 12/22 기부금 영수증: 지점·모집처·근거법령 직접 입력 칸 열고 닫기, 개인·법인 라벨, 안내
       if (this.cfg && this.cfg.dnKind && document.getElementById('dnBrBox')) {
@@ -3373,6 +3394,7 @@
       if (this.cfg.lpKind) this.syncLp(this.state);   // 12/21 임대차 내용증명: 금액·날짜·밀린 달이 바뀔 때마다 안내를 다시 적는다
       if (this.cfg.dnKind) this.dnSync();   // 12/22 기부금 영수증: 합계 안내
       if (this.cfg.flKind) { var fw = document.getElementById('flToWarn'), fs = this.state; if (fw) fw.style.display = fs.flFrom && fs.flTo && fs.flTo < fs.flFrom ? '' : 'none'; }   // 12/22 무상거주: 기간 역전 경고(날짜 칸 입력마다)
+      if (this.cfg.myKind) this.myWarn();   // 12/24 명도확인서: 명도일·작성일 순서 경고
       if (this.cfg.ciKind) this.syncCi(this.state);   // 12/18 공사 견적서: 금액이 바뀔 때마다 대금 지급 금액·등록 업체 안내를 다시 적는다
       if (this.cfg.flow) this.paginateFlow();
       if (this.cfg.enKind) this.enCheck();
@@ -3447,6 +3469,7 @@
       base = base.replace(/[\\\/:*?"<>|]/g, '').trim() || this.cfg.fileName;
       if (this.cfg.tkKind) { var tkn = String(this.state.tkFromName || '').replace(/\s+\([^)]*\)\s*$/, '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return (this.state.tkWhat === 'docs' ? '서류인수증' : this.state.tkWhat === 'car' ? '차량인수증' : base) + (tkn ? '_' + tkn : ''); }   // 12/17 인수증: 번호 없음, 넘긴 쪽 이름(괄호 담당자 뺌)
       if (this.cfg.ybKind) { var ybn = String(this.state.ybC1Name || this.state.name || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return base + (ybn ? '_' + ybn : ''); }   // 12/22 연장보육신청사유서_아동
+      if (this.cfg.myKind) { var myn = String(this.state.myTnName || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return base + (myn ? '_' + myn : ''); }   // 12/24 명도확인서_임차인
       if (this.cfg.flKind) { var fln = String(this.state.name || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return base + (fln ? '_' + fln : ''); }   // 12/22 무상거주사실확인서_신청인
       if (this.cfg.cmKind) { var cmt = String(this.state.cmTitle || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return base + (cmt ? '_' + cmt : ''); }   // 12/23 견적비교표_건명
       if (this.cfg.dnKind) { var dnn = String(this.state.dnDonor || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return base + (dnn ? '_' + dnn : ''); }   // 12/22 기부금영수증_기부자

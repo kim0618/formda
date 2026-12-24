@@ -2839,9 +2839,44 @@
       '</div>' +
     '</div>';
   }
+  // ===== 12/24 명도확인서(법원 경매 배당용) 종류 =====
+  // 법원 단일 서식 없음(전자소송 양식모음 "명도" 0건). 수원지법 민원 답변(사건번호·부동산 표시·명도 사실·매수인 인감 날인·인감증명서)과 서식사전 공통 칸.
+  // 매수인 인감은 출력 뒤 직접 찍으므로 도장 이미지는 쓰지 않고 자리 표시만 둔다
+  function renderMyeongdo(s, cfg) {
+    var t = function (v) { return String(v == null ? '' : v).trim(); };
+    var joint = s.myJoint === 'on';   // 공동 매수인을 켜면 칸이 비어도 손으로 적을 날인 자리를 둔다
+    var tn = t(s.myTnName), day = /^\d{4}-\d{2}-\d{2}$/.test(t(s.myDay)) ? korDate(s.myDay) : '';
+    var tnAddr = t(s.myTnAddr) || t(s.myProp);
+    var head = '<table class="lg-terms lg-inc-head"><tbody>' +
+      '<tr><td class="k">사 건 번 호</td><td class="v" colspan="3">' + vOr(s.myCase) + '</td></tr>' +
+      '<tr><td class="k">부동산의 표시</td><td class="v" colspan="3">' + vOr(s.myProp) + '</td></tr>' +
+      '<tr><td class="k">임 차 인</td><td class="v">' + vOr(s.myTnName) + '</td><td class="k">명 도 일</td><td class="v">' + (day || '&nbsp;') + '</td></tr>' +
+      '<tr><td class="k">임차인 주소</td><td class="v" colspan="3">' + (tnAddr ? esc(tnAddr) : '&nbsp;') + '</td></tr>' +
+      '</tbody></table>';
+    var body = '위 사건에서 임차인 ' + (tn ? esc(jo(tn, '는')) : '<span class="my-gap"></span>은(는)') + ' 위 부동산을 ' + (day ? day + '에 ' : '') + '매수인에게 명도(인도)하였음을 확인합니다.';
+    var ex = s.myExtra === 'on' ? [['넘겨받은 열쇠 등', t(s.myKey)], ['남은 물건', t(s.myLeft)], ['관리비·공과금 정산 기준일', /^\d{4}-\d{2}-\d{2}$/.test(t(s.myBill)) ? korDate(s.myBill) : t(s.myBill)]].filter(function (x) { return x[1]; }) : [];
+    var exHTML = ex.length ? '<div class="lg-sec">인도 내용</div><table class="lg-terms my-ex"><tbody>' + ex.map(function (x) { return '<tr><td class="k">' + x[0] + '</td><td class="v">' + esc(x[1]) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
+    var buyer = function (label, name, addr, tel) {
+      return '<div class="my-buyer"><div class="lg-signline">' + label + '　<span class="lg-sign">' + vOr(name) + '<span class="my-sg">(인감)</span></span></div>' +
+        '<div class="my-sub">주소 ' + (t(addr) ? esc(t(addr)) : '<span class="my-gap l"></span>') + (t(tel) ? '　연락처 ' + esc(t(tel)) : '') + '</div></div>';
+    };
+    var court = t(s.myCourt).replace(/\s*귀중\s*$/, '');
+    return '<div class="lg-page lg-incident lg-myd">' +
+      '<div class="lg-title">명 도 확 인 서</div>' +
+      head +
+      '<div class="my-body">' + body + '</div>' +
+      exHTML +
+      '<div class="lg-sec">첨부</div><div class="lg-special">1. 매수인 인감증명서 ' + (joint ? '각 1통' : '1통') + '</div>' +
+      '<div class="lg-date">' + (s.date ? korDate(s.date) : blankDate()) + '</div>' +
+      buyer(joint ? '매수인 1' : '매수인', s.name, s.addr, s.tel) +
+      (joint ? buyer('매수인 2', s.myB2Name, s.myB2Addr, s.myB2Tel) : '') +
+      '<div class="my-to">' + (court ? esc(court) : '○○지방법원') + ' 귀중</div>' +
+    '</div>';
+  }
   function renderIncident(state, cfg) {
     var s = state;
     if (cfg.flKind) return renderFreeLive(s, cfg);
+    if (cfg.myKind) return renderMyeongdo(s, cfg);
     if (cfg.factKind) return renderFact(s, cfg);
     var L = cfg.labels || {}, acc = !!cfg.accKind;
     // 작성자·제출처·발생 일시를 4열 표 하나로 모아 본문(경위·원인·다짐) 공간을 확보한다

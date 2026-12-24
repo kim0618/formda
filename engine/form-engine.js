@@ -2855,6 +2855,47 @@
           '<p class="field-help">이 서식은 국민건강보험공단 지역보험료 조정용입니다. 은행·한국주택금융공사 대출에 내는 무상거주 사실확인서는 대출기관이 정한 서식(거주자 표, 인감증명서 또는 신분증 사본 첨부)을, 개인회생은 법원 안내를 따르세요.</p>' +
         '</div>';
     }
+    // 12/24 명도확인서(법원 경매 배당용): 사건 → 임차인 → 매수인(작성자) → 인도 내용(선택) → 작성. 인감 날인은 출력 뒤 직접(이미지 칸 없음)
+    if (cfg.variant === 'incident' && cfg.myKind) {
+      var mpick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+      return '' +
+        '<div class="form-sec"><h2>경매 사건</h2>' +
+          '<div class="row2">' + lf('myCourt', '법원', '서울중앙지방법원') + lf('myCase', '사건번호', '2026타경12345') + '</div>' +
+          '<p class="field-help ec-gap">경매 사건이 걸린 법원과 사건번호입니다. 매각허가결정이나 배당기일 통지서에 적힌 그대로 적으세요. 문서 끝에 "○○지방법원 귀중"으로 들어갑니다.</p>' +
+          '<div class="field"><label for="f-myProp">부동산의 표시</label><textarea id="f-myProp" rows="2" placeholder="예: 서울시 ○○구 ○○로 45, ○○아파트 101동 1203호" oninput="Formda.app.onField(\'myProp\', this.value)"></textarea>' +
+            '<p class="field-help">경매 기록(매각물건명세서)에 적힌 주소와 같게 적습니다. 다르면 법원이 다시 확인을 요구할 수 있습니다.</p></div>' +
+        '</div>' +
+        '<div class="form-sec"><h2>임차인 (집을 비워 준 사람)</h2>' +
+          '<div class="row2">' + lf('myTnName', '임차인 성명', '이수진') + lf('myDay', '명도일 (집을 넘겨준 날)', '', 'date') + '</div>' +
+          lf('myTnAddr', '임차인 주소 (선택)', '비우면 위 부동산 주소가 들어갑니다') +
+          '<p class="field-help">경매 기록에는 보통 임차한 집 주소로 올라 있어, 비우면 부동산 주소가 그대로 들어갑니다. 법원이 다른 주소를 요구할 때만 적으세요.</p>' +
+          '<p class="field-help need-warn" id="myDayWarn" style="display:none;color:#b91c1c">명도일이 작성일보다 뒤입니다. 명도확인서는 집을 실제로 넘겨받은 뒤에 쓰는 문서입니다.</p>' +
+        '</div>' +
+        '<div class="form-sec"><h2>매수인 (낙찰자, 작성자)</h2>' +
+          '<div class="row2">' + lf('name', '매수인 성명', '박정호') + lf('tel', '연락처', '010-0000-0000') + '</div>' +
+          lf('addr', '매수인 주소', '인감증명서에 적힌 주소') +
+          '<p class="field-help">명도확인서는 임차인이 아니라 <b>매수인(낙찰자)이</b> 써 주는 문서입니다. 주소는 함께 붙일 인감증명서의 주소와 같게 적습니다.</p>' +
+          '<div class="field"><label>공동 매수인</label><div class="aw-chips small">' + mpick('myJoint', 'on', '공동 매수인 넣기') + '</div>' +
+            '<div id="myJointBox" style="display:none;margin-top:8px"><div class="row2">' + lf('myB2Name', '공동 매수인 성명', '김은영') + lf('myB2Tel', '연락처 (선택)', '010-0000-0000') + '</div>' +
+              lf('myB2Addr', '공동 매수인 주소', '인감증명서에 적힌 주소') + '</div>' +
+            '<p class="field-help">여러 사람이 함께 낙찰받았으면 넣습니다. 문서에 날인 자리가 하나 더 생기고, 첨부가 "매수인 인감증명서 각 1통"으로 바뀝니다. 공동 매수인 중 누가 날인해야 하는지는 배당을 맡은 법원 경매계에 미리 물어 두세요.</p></div>' +
+        '</div>' +
+        '<div class="form-sec"><h2>인도 내용 (선택)</h2>' +
+          '<div class="field"><div class="aw-chips small">' + mpick('myExtra', 'on', '열쇠·남은 물건·공과금 정산 적기') + '</div>' +
+            '<div id="myExtraBox" style="display:none;margin-top:8px">' +
+              lf('myKey', '넘겨받은 열쇠 등', '현관 열쇠 2개, 공동현관 출입카드 1개') +
+              lf('myLeft', '남은 물건', '남은 물건 없음 / 에어컨 1대는 매수인이 처리하기로 함') +
+              lf('myBill', '관리비·공과금 정산 기준일', '', 'date') +
+            '</div>' +
+            '<p class="field-help">배당에 꼭 필요한 칸은 아니지만, 나중에 남은 짐이나 밀린 관리비로 다투지 않게 적어 둘 수 있습니다. 비운 줄은 문서에 나오지 않습니다.</p></div>' +
+        '</div>' +
+        '<div class="form-sec"><h2>작성</h2>' +
+          lf('date', '작성일자', '', 'date') +
+          '<p class="field-help need-warn" style="color:#b91c1c"><b>출력한 뒤 매수인이 인감도장을 직접 찍고, 매수인 인감증명서를 붙여</b> 임차인에게 건넵니다. 화면에 올린 도장 이미지는 인감 날인으로 인정되지 않아 이 종류에는 이미지 칸이 없습니다.</p>' +
+          '<p class="field-help"><b>매수인이라면</b>: 집이 비었는지, 열쇠를 받았는지 확인한 뒤에 써 주세요. 이사 전에 먼저 써 주면 임차인은 배당금을 받을 수 있지만, 그 뒤 집을 비우지 않으면 인도명령(민사집행법 제136조, 대금을 낸 뒤 6개월 안에 신청)이나 소송으로 다시 받아내야 합니다.</p>' +
+          '<p class="field-help"><b>임차인이라면</b>: 대항력이 있는 선순위 임차인이 보증금 일부만 배당받으면, 못 받은 나머지를 매수인에게 받을 때까지 집을 비우지 않아도 되므로(대법원 1997. 8. 22. 선고 96다53628 판결) 보통 명도확인서 없이 배당금을 받습니다. HUG 전세보증금 반환보증 이행청구에 내는 "명도 및 퇴거(예정) 확인서"는 HUG가 정한 서식을 쓰고, 세금 체납 등으로 진행되는 공매는 세무서나 한국자산관리공사의 배분 안내를 따르세요.</p>' +
+        '</div>';
+    }
     if (cfg.variant === 'incident' && cfg.factKind) {
       var fta = function (id, label, rows, ph, help) { return '<div class="field"><label>' + label + '</label><textarea id="f-' + id + '" rows="' + rows + '" placeholder="' + phq(ph) + '" oninput="Formda.app.onField(\'' + id + '\', this.value)"></textarea>' + (help ? '<p class="field-help">' + help + '</p>' : '') + '</div>'; };
       var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
