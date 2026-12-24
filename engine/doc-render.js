@@ -1127,6 +1127,12 @@
   function certificate(state, cfg, opts) {
     opts = opts || {};
     var inner;
+    if (cfg.qnKind) {
+      // 12/24 큐넷 제출용 경력증명서: [별지 제7호서식] 앞·뒤 2쪽. 썸네일은 앞쪽만
+      var qnp = renderQnet(state, cfg, opts);
+      if (qnp.length === 1) return wrap(qnp[0], opts);
+      return '<div class="doc-pages">' + qnp.map(function (h) { return pageEl(h); }).join('') + '</div>';
+    }
     if (cfg.variant === 'resignation') inner = renderResignation(state, cfg);
     else if (cfg.variant === 'award') {
       var land = state.awOrient === 'land' ? 'aw-land' : (AW_IMG[state.awStyle || 'gold'] ? 'aw-img-' + (state.awStyle || 'gold') : '');
@@ -1143,6 +1149,78 @@
     }
     else inner = renderEmployment(state, cfg);
     return wrap(inner, opts);
+  }
+
+  // ===== 12/24 큐넷 제출용 경력증명서 종류 =====
+  // 국가기술자격법 시행규칙 [별지 제7호서식](개정 2016. 12. 30.) 칸·순서·문구 그대로. 앞쪽 증명사항 9줄, 뒤쪽 동의서·유의사항·작성방법
+  // 대표자 (인)과 제출인 (서명 또는 인)은 출력 뒤 직접 찍으므로 도장 이미지는 쓰지 않는다
+  function renderQnet(s, cfg, opts) {
+    var v = function (x) { return esc(String(x == null ? '' : x).trim()); };
+    var iso = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')); };
+    var blankD = '<span class="qn-bd">년<i></i>월<i></i>일</span>';
+    var dateOr = function (x) { return iso(x) ? korDate(x) : blankD; };
+    var n = Math.max(1, Math.min(9, parseInt(s.qnN, 10) || 1)), rows = '';
+    for (var i = 1; i <= 9; i++) {
+      var on = i <= n, f = on ? s['qnF' + i] : '', t = on ? s['qnT' + i] : '';
+      var range = (iso(f) || iso(t)) ? dateOr(f) + ' ~ ' + dateOr(t) : '<span class="qn-bd">년<i></i>월<i></i>일 ~</span><span class="qn-bd">년<i></i>월<i></i>일</span>';
+      var sp = iso(f) && iso(t) ? empSpan(f, t) : '';
+      rows += '<tr class="qn-r"><td class="qn-dt">' + range + '</td><td class="qn-sp">' + (sp || '<span class="qn-bd">년<i></i>개월</span>') + '</td>' +
+        '<td class="qn-dp">' + (on ? v(s['qnD' + i]) : '') + '</td><td class="qn-wk">' + (on ? v(s['qnW' + i]).replace(/\n/g, '<br>') : '') + '</td></tr>';
+    }
+    var sub = iso(s.qnSubDate) ? s.qnSubDate : s.date;
+    var to = '<div class="qn-to"><b>수탁기관의 장</b> 귀하</div>';
+    var p1 = '<div class="lg-page qn-page">' +
+      '<div class="qn-form">■ 국가기술자격법 시행규칙 [별지 제7호서식] &lt;개정 2016. 12. 30.&gt;</div>' +
+      '<div class="qn-title">경력증명서</div>' +
+      '<div class="qn-note"><span>※ 뒤쪽의 경력증명서 작성방법을 읽고 작성해 주시기 바랍니다.</span><span>(앞쪽)</span></div>' +
+      '<table class="qn-tbl qn-who"><colgroup><col style="width:13%"><col><col style="width:27%"></colgroup><tbody>' +
+        '<tr><td class="k" rowspan="3">제출인<br>(본인)</td><td><span class="qn-l">성명</span>' + v(s.name) + '</td><td><span class="qn-l">주민등록번호</span>' + v(s.qnId) + '</td></tr>' +
+        '<tr><td colspan="2"><span class="qn-l">전화번호</span>' + v(s.qnTel) + '</td></tr>' +
+        '<tr><td colspan="2"><span class="qn-l">주소</span>' + v(s.addr) + '</td></tr>' +
+      '</tbody></table>' +
+      '<table class="qn-tbl qn-car"><colgroup><col style="width:13%"><col style="width:33%"><col style="width:13%"><col style="width:13%"><col></colgroup><tbody>' +
+        '<tr class="qn-h"><td class="k" rowspan="10">증명사항</td><td colspan="2">재직기간</td><td>소속 및 직위</td><td>담당 업무 내용<div class="qn-hs">(구체적으로 작성할 것)</div></td></tr>' +
+        rows +
+      '</tbody></table>' +
+      '<div class="qn-decl">「국가기술자격법 시행령」 제14조제7항 및 같은 법 시행규칙 제14조제2항에 따라 국가기술자격 검정 응시자격 증명을 위하여 경력증명서를 제출합니다.</div>' +
+      '<div class="qn-date">' + dateOr(sub) + '</div>' +
+      '<div class="qn-sign"><span class="l">제출인(본인)</span><b class="n">' + v(s.name) + '</b><span class="t">(서명 또는 인)</span></div>' +
+      to + '<div class="qn-bar"></div>' +
+      '<div class="qn-decl2">위 사항이 사실과 다름 없음을 증명합니다.</div>' +
+      '<div class="qn-date">' + dateOr(s.date) + '</div>' +
+      '<div class="qn-org"><div class="r2"><span>기관명: ' + v(s.orgName) + '</span><span>전화번호: ' + v(s.orgTel) + '</span></div>' +
+        '<div>주소: ' + v(s.orgAddr) + '</div><div>사업자등록번호: ' + v(s.orgReg) + '</div></div>' +
+      '<div class="qn-sign"><span class="l">대표자</span><b class="n">' + v(s.orgCeo) + '</b><span class="t">(인)</span></div>' +
+      to + '<div class="qn-bar"></div>' +
+      '<div class="qn-paper">210mm×297mm[백상지(80g/㎡) 또는 중질지(80g/㎡)]</div>' +
+    '</div>';
+    if (opts && opts.single) return [p1];
+    var ag = String(s.qnAgree || '').split('|'), ck = function (k) { return '[' + (ag.indexOf(k) >= 0 ? '√' : '<i class="qn-sp0"></i>') + ']'; };
+    var p2 = '<div class="lg-page qn-page qn-p2">' +
+      '<div class="qn-note r"><span></span><span>(뒤쪽)</span></div><div class="qn-bar t"></div>' +
+      '<div class="qn-back">' +
+      '<table class="qn-tbl qn-fee"><colgroup><col style="width:13%"><col><col style="width:13%"></colgroup><tbody>' +
+        '<tr><td class="k">첨부서류</td><td>없음</td><td class="k" rowspan="2">수수료<br>없음</td></tr>' +
+        '<tr><td class="k">담당 직원<br>확인사항</td><td>국민연금가입자가입증명<br>건강보험자격득실확인서</td></tr>' +
+      '</tbody></table>' +
+      '<div class="qn-sh">행정정보 공동이용 동의서</div>' +
+      '<div class="qn-agree">본인은 이 건의 업무처리와 관련하여 담당 직원이 「전자정부법」 제36조제1항에 따른 행정정보의 공동이용을 통하여 담당 직원이 위의 확인사항(' + ck('pension') + '국민연금가입자가입증명, ' + ck('nhis') + '건강보험자격득실확인서)을 확인하는 것에 동의합니다.</div>' +
+      '<div class="qn-agree s">* 동의하지 않는 경우에는 제출인이 직접 관련 서류를 제출하여야 합니다.</div>' +
+      '<div class="qn-sign c"><span class="l">본인</span><b class="n">' + v(s.name) + '</b><span class="t">(서명 또는 인)</span></div>' +
+      '<div class="qn-sh">유의사항</div>' +
+      '<div class="qn-warn">이 증명은 국가기술자격검정 응시자격 증명을 위한 것이므로 거짓으로 작성하거나 위조 등을 하여 사실과 다를 때에는 3년 이내에 동일한 자격 종목에 응시할 수 없으며, 이미 취득한 자격의 취소처분을 비롯하여 형사처벌(공문서ㆍ사문서의 위조, 변조 등)을 받을 수 있습니다.</div>' +
+      '<div class="qn-sh">작성방법</div>' +
+      '<ol class="qn-how">' +
+        '<li>① 주소: 주민등록표에 따른 주소로 작성해 주시기 바랍니다.</li>' +
+        '<li>② 전화번호: 자택 및 회사 또는 휴대전화번호 등 연락이 가능한 번호로 정확하게 작성해 주시기 바랍니다.</li>' +
+        '<li>③ 성명: 한글로 작성하되, 정자로 쓰시기 바랍니다.</li>' +
+        '<li>④ 주민등록번호: 주민등록번호를 정확하게 작성해 주시기 바랍니다.</li>' +
+        '<li>⑤ 재직기간: 년ㆍ월ㆍ일 단위로 근무연수를 구체적으로 작성해 주시기 바랍니다.</li>' +
+        '<li>⑥ 소속 및 직위: 소속 및 직위를 구체적으로 작성해 주시기 바랍니다.</li>' +
+        '<li>⑦ 담당 업무 내용: 담당 업무는 실무경력을 바탕으로 구체적으로 작성해 주시기 바랍니다.</li>' +
+      '</ol></div>' +
+    '</div>';
+    return [p1, p2];
   }
 
   // ===== 자기소개서 (cover-letter) - 멀티페이지 flow =====

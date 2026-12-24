@@ -75,6 +75,8 @@
     // 12/17 인수증 종류에만 있는 칸
     YB_KEYS: ['ybRel', 'ybHome', 'ybC1Name', 'ybC1Birth', 'ybC2Name', 'ybC2Birth', 'ybF', 'ybM', 'ybG', 'ybPj1', 'ybPj2', 'ybPj3', 'ybPj4', 'ybPj5', 'ybPc11', 'ybPc12', 'ybPc15', 'ybDue', 'ybNo', 'ybNoDeny', 'ybNoNone', 'ybNoEtc', 'ybWho', 'ybAgName', 'ybAgRel'],   // 12/22 연장보육 신청 사유서
     FL_KEYS: ['flNo', 'flFrom', 'flTo', 'flRel', 'flRelEtc', 'flCType', 'flCName', 'flCBirth', 'flCRel', 'flCTel', 'flReason', 'flAgree', 'flBranch'],   // 12/22 무상거주 사실확인서
+    QN_KEYS: ['qnId', 'qnTel', 'qnN', 'qnF1', 'qnT1', 'qnD1', 'qnW1', 'qnF2', 'qnT2', 'qnD2', 'qnW2', 'qnF3', 'qnT3', 'qnD3', 'qnW3', 'qnF4', 'qnT4', 'qnD4', 'qnW4', 'qnF5', 'qnT5', 'qnD5', 'qnW5', 'qnF6', 'qnT6', 'qnD6', 'qnW6', 'qnF7', 'qnT7', 'qnD7', 'qnW7', 'qnF8', 'qnT8', 'qnD8', 'qnW8', 'qnF9', 'qnT9', 'qnD9', 'qnW9', 'qnSubDate', 'qnAgree'],   // 12/24 큐넷 제출용 경력증명서
+    RG_KEYS: ['birth', 'dept', 'position', 'period', 'body', 'purpose', 'docNo'],   // 12/24 경력증명서 기본 종류에만 있는 칸
     MY_KEYS: ['myCourt', 'myCase', 'myProp', 'myTnName', 'myTnAddr', 'myDay', 'myJoint', 'myB2Name', 'myB2Addr', 'myB2Tel', 'myExtra', 'myKey', 'myLeft', 'myBill'],   // 12/24 명도확인서
     DN_KEYS: ['dnDonorType', 'dnDonor', 'dnDonorId', 'dnDonorAddr', 'dnOrg', 'dnOrgNo', 'dnOrgAddr', 'dnLaw', 'dnLawEtc', 'dnBranch', 'dnBrName', 'dnBrNo', 'dnBrAddr', 'dnVia', 'dnViaName', 'dnViaNo', 'dnViaAddr', 'dnCode', 'dnType', 'dnYear', 'dnRecv', 'dnApply'],
     CR_KEYS: ['crTitle', 'crAmt', 'crDate', 'crWhy', 'crWhyEtc', 'crItem', 'crPeriod', 'crGross', 'crDed', 'crHow', 'crCash', 'crPart', 'crTotal', 'crPrev', 'crPName', 'crPTel', 'crPAddr', 'crName', 'crBirth', 'crTel', 'crAddr', 'crAgent', 'crAgName', 'crAgRel'],   // 12/23 현금수령증
@@ -99,7 +101,7 @@
     // 종류에 맞지 않는 화면 요소: 현금보관증(개인 간)에는 세금계산서 제휴 카드를, 임대차 농지에는 이사 견적 카드를 숨긴다(12/09, 12/11)
     syncKindExtras: function () {
       var pr = document.querySelector('.fd-pricing');
-      if (pr) pr.style.display = this.cfg && (this.cfg.kpKind || this.cfg.crKind || this.cfg.tkKind || this.cfg.dnKind || this.cfg.lsKind === 'farm' || this.cfg.lsKind === 'renew') ? 'none' : '';   // 12/23 연장·갱신은 이사하지 않아 이사 견적 카드를 숨긴다   // 12/17 인수증도 물건을 받은 확인이라 세금계산서 카드를 숨긴다
+      if (pr) pr.style.display = this.cfg && (this.cfg.kpKind || this.cfg.crKind || this.cfg.tkKind || this.cfg.dnKind || this.cfg.lsKind === 'farm' || this.cfg.lsKind === 'renew' || this.cfg.qnKind) ? 'none' : '';   // 12/24 큐넷 제출용은 응시자 본인이 쓰는 서식이라 구인 카드(알바몬)를 숨긴다   // 12/23 연장·갱신은 이사하지 않아 이사 견적 카드를 숨긴다   // 12/17 인수증도 물건을 받은 확인이라 세금계산서 카드를 숨긴다
     },
     markKindBar: function () {
       var self = this;
@@ -187,6 +189,20 @@
       // 12/10 급여명세서: 귀속 연월·지급일을 옮겨 왔으면 그 연도 요율로 예시 공제를 다시 계산한다
       if (this.docType === 'payslip' && (next.payMonth !== this.sampleState.payMonth || next.payDate !== this.sampleState.payDate)) { var pk = this.psCalcDed(next); if (pk.deductions) next.deductions = pk.deductions; }
       next.sealImg = cur.sealImg || null;
+      // 12/24 경력증명서 ↔ 큐넷 제출용: 한쪽에만 있는 칸은 떠날 때 보관했다가 돌아오면 되살린다.
+      // 비우고 왔거나 이름을 바꿔 왔으면 새 종류의 예시 경력·전화·업무를 그 이름 옆에 붙이지 않는다(동의 표시는 예시 그대로)
+      if (this.slug === 'career-certificate' && prevKindId !== kind.id) {
+        var wasQn = !!(((this.kindOf(prevKindId) || {}).doc) || {}).qnKind, qs = this.sampleState, qBlank = this._qnCleared || next.name !== qs.name;
+        if (wasQn) { this._qnKeep = {}; this.QN_KEYS.forEach(function (k) { this._qnKeep[k] = cur[k]; }, this); }
+        else { this._rgKeep = {}; this.RG_KEYS.forEach(function (k) { this._rgKeep[k] = cur[k]; }, this); }
+        var qKeep = this.cfg.qnKind ? this._qnKeep : this._rgKeep, qKeys = this.cfg.qnKind ? this.QN_KEYS : this.RG_KEYS;
+        if (qKeep) qKeys.forEach(function (k) { if (qKeep[k] !== undefined) next[k] = qKeep[k]; });
+        else if (qBlank) {
+          qKeys.forEach(function (k) { if (k !== 'qnAgree') next[k] = k === 'qnN' ? '1' : ''; });
+          if (!this.cfg.qnKind) next.body = this.cfg.bodyDefault || '';
+        }
+        if (qBlank && next.addr === qs.addr) next.addr = '';
+      }
       // 12/09 현금보관증(개인 보관인 도장) ↔ 영수증·입금표(회사 도장): 도장을 옮기지 않고, 돌아오면 저장된 회사 정보를 다시 넣는다
       // 영수증 도구 묶음: 영수증·입금표(회사 문서) / 현금보관증 / 인수증(12/17). 묶음이 바뀌면 도장을 옮기지 않고, 돌아오면 저장된 회사 정보를 다시 넣는다
       var rcG = function (kid) { var d = ((this.kindOf(kid) || {}).doc) || {}; return d.kpKind ? 'keep' : d.crKind ? 'cash' : d.tkKind ? 'take' : d.dnKind ? 'dona' : 'biz'; }.bind(this);
@@ -858,6 +874,7 @@
       if (this.cfg && this.cfg.factKind) ['fcId', 'fcTgtName', 'fcTgtBirth', 'fcPurpose'].forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
       if (this.cfg && this.cfg.flKind) this.FL_KEYS.forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);   // 12/22 무상거주 사실확인서
       if (this.cfg && this.cfg.myKind) this.MY_KEYS.forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);   // 12/24 명도확인서
+      if (this.cfg && this.cfg.qnKind) this.QN_KEYS.forEach(function (k) { if (k !== 'qnAgree' && k !== 'qnN') this.setVal(k, s[k] == null ? '' : s[k]); }, this);   // 12/24 큐넷 제출용 경력증명서
       if (this.cfg && this.cfg.ybKind) this.YB_KEYS.forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);   // 12/22 연장보육 신청 사유서
       // 12/09 경위서 도구 사고경위서 종류 칸(해당 입력칸 없으면 무시)
       if (this.cfg && this.cfg.accKind) this.AC_KEYS.forEach(function (k) { this.setVal(k, s[k] == null ? '' : s[k]); }, this);
@@ -971,6 +988,7 @@
       this._tpCleared = false; this._tpKeep = {};   // 체험학습도 같다
       this._mnCleared = false; this._mnUser = false; this._mnKeep = {};   // 회의록도 같다
       this._rfCleared = false;   // 반성문도 같다
+      this._qnCleared = false; this._qnKeep = null; this._rgKeep = null;   // 12/24 경력증명서·큐넷 제출용도 같다
       this._wsCleared = false; this._flKeep = null; this._myKeep = null;   // 12/22 진술서 도구(무상거주 사실확인서·12/24 명도확인서)도 같다
       this._ybCleared = false; this._ybKeep = null;   // 12/22 사유서 도구(연장보육 신청 사유서)도 같다
       this._pvCleared = false; this._pvTouched = {};   // 개인정보 동의서도 같다
@@ -1038,7 +1056,12 @@
           ivDoc: (this.state || {}).ivDoc, ivUse: (this.state || {}).ivUse,
           rtTitle: (this.state || {}).rtTitle, rtReason: '',   // 12/22 퇴직확인서: 고른 제목은 그대로
           ivPurpose: '', orgFax: '', ivField: '', ivRoute: '', ivTel: '', ivDate: '', ivTime: '', ivPlace: '', ivWho: '', ivProof: '', ivProofEtc: '',
+          // 12/24 큐넷 제출용 경력증명서: 적는 칸과 동의 표시는 비우고 줄은 하나로
+          qnId: '', qnTel: '', qnN: '1', qnSubDate: '', qnAgree: '',
+          qnF1: '', qnT1: '', qnD1: '', qnW1: '', qnF2: '', qnT2: '', qnD2: '', qnW2: '', qnF3: '', qnT3: '', qnD3: '', qnW3: '', qnF4: '', qnT4: '', qnD4: '', qnW4: '', qnF5: '', qnT5: '', qnD5: '', qnW5: '',
+          qnF6: '', qnT6: '', qnD6: '', qnW6: '', qnF7: '', qnT7: '', qnD7: '', qnW7: '', qnF8: '', qnT8: '', qnD8: '', qnW8: '', qnF9: '', qnT9: '', qnD9: '', qnW9: '',
         });
+        this._qnCleared = true; this._qnKeep = null; this._rgKeep = null;   // 12/24 비운 뒤 다른 종류로 가도 예시·보관한 칸을 붙이지 않는다
         return;
       }
       if (this.docType === 'payslip') {
@@ -1373,6 +1396,39 @@
     onCheck: function (key, checked) { this.markInput(); this.state[key] = !!checked; this.renderDoc(); },
 
     // 버튼으로 칸 값 고르기(재직증명서 용도·위촉 계약 형태). 같은 버튼을 다시 누르면 비운다(계약 형태만)
+    // 12/24 큐넷 제출용 경력증명서: 경력 줄 늘이기·줄이기(1~9줄). 뺀 줄의 값은 비운다
+    qnRows: function (d) {
+      this.markInput();
+      var n = Math.max(1, Math.min(9, (parseInt(this.state.qnN, 10) || 1) + d));
+      if (d < 0 && n < (parseInt(this.state.qnN, 10) || 1)) { var j = n + 1; ['F', 'T', 'D', 'W'].forEach(function (x) { this.state['qn' + x + j] = ''; this.setVal('qn' + x + j, ''); }, this); }
+      this.state.qnN = String(n); this.renderDoc(); this.qnSync();
+    },
+    // 줄 보이기, 줄마다 "N년 M개월", 종료일이 시작일보다 앞이거나 시작일만·종료일만 있으면 경고
+    qnSync: function () {
+      if (!this.cfg || !this.cfg.qnKind || !document.getElementById('qnRow1')) return;
+      var st = this.state, n = Math.max(1, Math.min(9, parseInt(st.qnN, 10) || 1)), iso = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')); }, bad = [], half = [];
+      for (var i = 1; i <= 9; i++) {
+        var r = document.getElementById('qnRow' + i); if (r) r.style.display = i <= n ? '' : 'none';
+        var f = st['qnF' + i], t = st['qnT' + i], sp = document.getElementById('qnSpan' + i), txt = '';
+        if (i <= n && iso(f) && iso(t)) { if (t < f) bad.push(i); else txt = this.qnSpanText(f, t); }
+        else if (i <= n && (iso(f) !== iso(t))) half.push(i);
+        if (sp) sp.textContent = txt ? '· ' + txt : '';
+      }
+      var a = document.getElementById('qnAdd'), dl = document.getElementById('qnDel');
+      if (a) a.style.display = n >= 9 ? 'none' : ''; if (dl) dl.style.display = n <= 1 ? 'none' : '';
+      var w = document.getElementById('qnWarn'), msg = [];
+      if (bad.length) msg.push('경력 ' + bad.join(', ') + '번 줄은 종료일이 시작일보다 앞입니다. 날짜를 확인해 주세요.');
+      if (half.length) msg.push('경력 ' + half.join(', ') + '번 줄은 시작일과 종료일 중 하나만 있어 "년 개월"이 비어 있습니다.');
+      if (iso(st.date) && st.qnF1 && iso(st.qnF1) && st.date < st.qnF1) msg.push('증명일이 첫 재직 시작일보다 앞입니다.');
+      if (w) { w.innerHTML = msg.join('<br>'); w.style.display = msg.length ? '' : 'none'; }
+    },
+    // 문서와 같은 근속 계산(첫날 포함)
+    qnSpanText: function (from, to) {
+      var f = from.split('-'), t0 = to.split('-'), nd = new Date(+t0[0], +t0[1] - 1, +t0[2] + 1), t = [nd.getFullYear(), nd.getMonth() + 1, nd.getDate()];
+      var m = (t[0] - +f[0]) * 12 + (t[1] - +f[1]) - (t[2] < +f[2] ? 1 : 0); if (m < 0) return '';
+      var y = Math.floor(m / 12), r = m % 12;
+      return (y ? y + '년' : '') + (y && r ? ' ' : '') + (r ? r + '개월' : '') || '1개월 미만';
+    },
     // 12/24 명도확인서: 명도일이 작성일보다 뒤면(아직 안 넘겨받았는데 쓰는 경우) 경고
     myWarn: function () {
       var w = document.getElementById('myDayWarn'), st = this.state; if (!w) return;
@@ -2099,6 +2155,7 @@
         if (fh) fh.innerHTML = st.flCType === 'tenant' ? '전세·월세로 사는 사람이 그 집에 무상으로 살게 해 준 경우입니다. <b>확정일자가 있는 전월세계약서</b>를 함께 내고, 계약서의 주소가 무상거주자의 주소와 같아야 합니다(서식 제출서류 ④).'
           : '집주인이 무상으로 살게 해 준 경우입니다. 건축물대장·등기부등본의 주소가 무상거주자의 주소와 같아야 하고, 건물주가 아래 행정정보 공동이용에 동의하면 이 서류는 내지 않아도 됩니다(서식 제출서류 ②).';
       }
+      if (this.cfg && this.cfg.qnKind) this.qnSync();   // 12/24 큐넷 제출용 경력증명서: 줄 보이기·기간·경고
       // 12/24 명도확인서: 공동 매수인·인도 내용 칸 열고 닫기, 명도일이 작성일보다 뒤면 경고
       if (this.cfg && this.cfg.myKind && document.getElementById('myJointBox')) {
         document.getElementById('myJointBox').style.display = st.myJoint === 'on' ? '' : 'none';
@@ -3395,6 +3452,7 @@
       if (this.cfg.dnKind) this.dnSync();   // 12/22 기부금 영수증: 합계 안내
       if (this.cfg.flKind) { var fw = document.getElementById('flToWarn'), fs = this.state; if (fw) fw.style.display = fs.flFrom && fs.flTo && fs.flTo < fs.flFrom ? '' : 'none'; }   // 12/22 무상거주: 기간 역전 경고(날짜 칸 입력마다)
       if (this.cfg.myKind) this.myWarn();   // 12/24 명도확인서: 명도일·작성일 순서 경고
+      if (this.cfg.qnKind) this.qnSync();   // 12/24 큐넷 경력증명서: 날짜 칸 입력마다 기간·경고
       if (this.cfg.ciKind) this.syncCi(this.state);   // 12/18 공사 견적서: 금액이 바뀔 때마다 대금 지급 금액·등록 업체 안내를 다시 적는다
       if (this.cfg.flow) this.paginateFlow();
       if (this.cfg.enKind) this.enCheck();
@@ -3469,6 +3527,7 @@
       base = base.replace(/[\\\/:*?"<>|]/g, '').trim() || this.cfg.fileName;
       if (this.cfg.tkKind) { var tkn = String(this.state.tkFromName || '').replace(/\s+\([^)]*\)\s*$/, '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return (this.state.tkWhat === 'docs' ? '서류인수증' : this.state.tkWhat === 'car' ? '차량인수증' : base) + (tkn ? '_' + tkn : ''); }   // 12/17 인수증: 번호 없음, 넘긴 쪽 이름(괄호 담당자 뺌)
       if (this.cfg.ybKind) { var ybn = String(this.state.ybC1Name || this.state.name || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return base + (ybn ? '_' + ybn : ''); }   // 12/22 연장보육신청사유서_아동
+      if (this.cfg.qnKind) { var qnn = String(this.state.name || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return base + (qnn ? '_' + qnn : ''); }   // 12/24 경력증명서_큐넷제출용_이름
       if (this.cfg.myKind) { var myn = String(this.state.myTnName || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return base + (myn ? '_' + myn : ''); }   // 12/24 명도확인서_임차인
       if (this.cfg.flKind) { var fln = String(this.state.name || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return base + (fln ? '_' + fln : ''); }   // 12/22 무상거주사실확인서_신청인
       if (this.cfg.cmKind) { var cmt = String(this.state.cmTitle || '').trim().replace(/\s+/g, '').replace(/[\\\/:*?"<>|]/g, '').slice(0, 20); return base + (cmt ? '_' + cmt : ''); }   // 12/23 견적비교표_건명

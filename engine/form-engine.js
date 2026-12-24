@@ -828,6 +828,46 @@
   }
   // 11/30 재직증명서·위촉증명서(종류) 입력: 재직기간 한 칸 대신 입사일(위촉 시작일), 담당·위촉 업무, 급여(선택), 용도 버튼.
   // 경력·퇴직증명서는 같은 variant지만 empV2가 없어 기존 폼을 그대로 쓴다.
+  // 12/24 큐넷 제출용 경력증명서: 국가기술자격법 시행규칙 [별지 제7호서식] 칸 순서(제출인 → 증명사항 9줄 → 제출 → 기관 증명 → 뒤쪽 동의)
+  function qnetForm(cfg) {
+    var dateF = function (id, label) { return '<div class="field"><label>' + label + '</label><input id="f-' + id + '" type="date" oninput="Formda.app.onField(\'' + id + '\', this.value)"></div>'; };
+    var multi = function (key, val, label) { return '<button type="button" data-multi="' + key + '" data-v="' + val + '" onclick="Formda.app.pickMulti(\'' + key + '\', \'' + val + '\')">' + label + '</button>'; };
+    var rows = '';
+    for (var i = 1; i <= 9; i++) {
+      rows += '<div class="qn-row" id="qnRow' + i + '"' + (i > 1 ? ' style="display:none"' : '') + '><div class="ac-pp-h">경력 ' + i + ' <span class="qn-span" id="qnSpan' + i + '"></span></div>' +
+        '<div class="row2">' + dateF('qnF' + i, '재직 시작일') + dateF('qnT' + i, '재직 종료일') + '</div>' +
+        lf('qnD' + i, '소속 및 직위', i === 1 ? '예: 설비팀 / 대리' : '') +
+        '<div class="field"><label for="f-qnW' + i + '">담당 업무 내용</label><textarea id="f-qnW' + i + '" rows="2" placeholder="' + (i === 1 ? '예: 건물 공조 설비 유지보수, 냉동기 정기 점검 및 고장 수리' : '') + '" oninput="Formda.app.onField(\'qnW' + i + '\', this.value)"></textarea></div></div>';
+    }
+    return '' +
+      '<div class="form-sec"><h2>제출인 (본인)</h2>' +
+        '<div class="row2">' + lf('name', '성명', '홍길동') + lf('qnId', '주민등록번호', '900520-1234567') + '</div>' +
+        '<p class="field-help ec-gap">서식 작성방법대로 성명은 한글로, 주민등록번호는 정확하게 적습니다. 화면에 적기 꺼려지면 비워 두고 출력한 뒤 손으로 적어도 됩니다.</p>' +
+        '<div class="row2">' + lf('qnTel', '전화번호', '010-0000-0000') + lf('addr', '주소', '주민등록표에 따른 주소') + '</div>' +
+      '</div>' +
+      '<div class="form-sec"><h2>증명사항 (경력)</h2>' +
+        rows +
+        '<div class="qn-btns"><button class="addrow" id="qnAdd" type="button" onclick="Formda.app.qnRows(1)">+ 경력 줄 추가</button><button class="addrow" id="qnDel" type="button" onclick="Formda.app.qnRows(-1)">마지막 줄 빼기</button></div>' +
+        '<p class="field-help need-warn" id="qnWarn" style="display:none;color:#b91c1c"></p>' +
+        '<p class="field-help">서식에는 9줄이 있고, 적은 줄만 채워집니다. 부서나 직위가 바뀌었으면 줄을 나눠 적으세요. 오른쪽 "년 개월"은 시작일과 종료일로 자동 계산됩니다(첫날 포함). <b>담당 업무는 실무 경력을 바탕으로 구체적으로</b> 적어야 합니다(서식 작성방법 ⑦). "사무", "관리"처럼만 적으면 응시하려는 종목과 같은 분야인지 판단하기 어렵습니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>증명하는 회사</h2>' +
+        lf('orgName', '기관명 (회사명)', '폼다 주식회사') +
+        '<div class="row2">' + lf('orgCeo', '대표자', '김폼다') + lf('orgReg', '사업자등록번호', '123-45-67890') + '</div>' +
+        '<div class="row2">' + lf('orgTel', '전화번호', '02-0000-0000') + lf('orgAddr', '주소', '서울특별시 ...') + '</div>' +
+        '<p class="field-help need-warn" style="color:#b91c1c">큐넷은 <b>원본</b>만 받습니다(이메일·팩스 불가). 출력한 뒤 대표자 칸에 <b>회사 직인을 직접 찍어</b> 받으세요. 그래서 이 종류에는 도장 이미지 칸이 없습니다.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>제출·증명 날짜</h2>' +
+        '<div class="row2">' + dateF('date', '증명일 (회사가 확인한 날)') + dateF('qnSubDate', '제출일 (선택)') + '</div>' +
+        '<p class="field-help">제출일을 비우면 증명일과 같은 날로 들어갑니다. 응시자격 서류는 필기시험일(필기가 없으면 실기·면접 원서 접수 마감일)을 기준으로 심사합니다(국가기술자격법 시행규칙 제14조 제4항). 지금 다니는 회사라면 재직 종료일을 증명일과 같은 날로 적으세요.</p>' +
+      '</div>' +
+      '<div class="form-sec"><h2>행정정보 공동이용 동의 (뒤쪽)</h2>' +
+        '<div class="field"><div class="aw-chips small">' + multi('qnAgree', 'pension', '국민연금가입자가입증명') + multi('qnAgree', 'nhis', '건강보험자격득실확인서') + '</div>' +
+          '<p class="field-help">동의한 항목에 [√]가 찍힙니다. 동의하면 담당 직원이 국민연금가입자가입증명이나 건강보험자격득실확인서를 전산으로 확인하고, 동의하지 않으면 그 서류를 직접 떼어 내야 합니다(같은 규칙 제14조 제3항). 동의서 아래 "본인" 칸에는 출력한 뒤 서명합니다.</p></div>' +
+        '<p class="field-help"><b>함께 낼 서류</b>(큐넷 응시자격 인정범위): 4대보험 가입자는 4대보험 가입증명서(동의하면 생략), 4대보험에 가입하지 않았으면 업체 사업자등록증명원 등, 자영업자는 사업자등록증명원 또는 폐업사실증명원, 회사가 폐업해 확인해 줄 사람이 없으면 본인이 쓴 경력증명서와 공단 양식 사실확인서·입증자 본인서명사실확인서를 냅니다. 한국건설기술인협회 등 큐넷이 정한 협회가 발급한 경력증명서로도 증명할 수 있고, 이때는 4대보험 가입증명서를 내지 않습니다.</p>' +
+        '<p class="field-help">재직기간·소속·직위·담당업무가 모두 구체적으로 적힌 회사 경력증명서(근로기준법 제39조 사용증명서)도 이 서식을 낸 것으로 봅니다(같은 규칙 제14조 제2항 단서). 회사 양식으로 받으려면 위 종류에서 <b>경력증명서</b>를 고르세요.</p>' +
+      '</div>';
+  }
   function employmentForm(cfg, sealBlock) {
     var en = !!cfg.entrust;
     var pick = function (key, val, label) { return '<button type="button" data-pick="' + key + '" data-v="' + val + '" onclick="Formda.app.pickVal(\'' + key + '\', \'' + val + '\')">' + (label || val) + '</button>'; };
@@ -1106,6 +1146,7 @@
           sealBlock +
         '</div>';
     }
+    if (cfg.qnKind) return qnetForm(cfg);   // 12/24 큐넷 제출용 경력증명서(별지 제7호)
     if (cfg.empV2) return employmentForm(cfg, sealBlock);
     // 12/22 퇴직확인서: 제출처가 부르는 이름으로 제목을 고른다
     var rtPick = function (v) { return '<button type="button" data-pick="rtTitle" data-v="' + v + '" onclick="Formda.app.pickVal(\'rtTitle\', \'' + v + '\')">' + v + '</button>'; };
